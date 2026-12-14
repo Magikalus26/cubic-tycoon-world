@@ -59,6 +59,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 0063991fef20aee4682cdec3a377c419, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6069642446491348559}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 0063991fef20aee4682cdec3a377c419, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3709636395335910403}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 0063991fef20aee4682cdec3a377c419, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 69494134795389923}
   m_SourcePrefab: {fileID: 100100000, guid: 0063991fef20aee4682cdec3a377c419, type: 3}
 --- !u!1 &5763115253386590052 stripped
 GameObject:
@@ -84,7 +90,54 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.58
-  m_Height: 4.2
+  m_Radius: 0.68
+  m_Height: 4.6
   m_Direction: 1
-  m_Center: {x: 0, y: 2.1, z: 0}
+  m_Center: {x: 0, y: 2.3, z: 0}
+--- !u!114 &3709636395335910403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5763115253386590052}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
+  resourceType: 0
+  displayName: Sapin Neige
+  hitParticleColor: {r: 0.86, g: 0.94, b: 1, a: 1}
+  maxHealth: 3
+  currentHealth: 3
+  yieldPerHarvest: 1
+  respawnDelay: 30
+  hitBounceDuration: 0.14
+  hitBounceScale: 0.88
+  popDuration: 0.35
+--- !u!205 &69494134795389923
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5763115253386590052}
+  serializedVersion: 3
+  m_LocalReferencePoint: {x: 0, y: 5.035, z: 0}
+  m_Size: 10.070374
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.045
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 6123293203380672177}
+  m_Enabled: 1
+  m_GlobalIlluminationLOD: 0
+--- !u!23 &6123293203380672177 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 0063991fef20aee4682cdec3a377c419, type: 3}
+  m_PrefabInstance: {fileID: 4844706720321309237}
+  m_PrefabAsset: {fileID: 0}

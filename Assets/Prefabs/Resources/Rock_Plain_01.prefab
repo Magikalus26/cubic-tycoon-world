@@ -109,13 +109,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 0
-  displayName: Rocher
-  maxHealth: 80
-  currentHealth: 80
-  yieldPerHarvest: 4
+  resourceType: 1
+  displayName: Pierre
+  hitParticleColor: {r: 0.55, g: 0.58, b: 0.66, a: 1}
+  maxHealth: 3
+  currentHealth: 3
+  yieldPerHarvest: 1
+  respawnDelay: 30
   hitBounceDuration: 0.12
   hitBounceScale: 0.92
+  popDuration: 0.35
 --- !u!205 &7938751486651278379
 LODGroup:
   m_ObjectHideFlags: 0

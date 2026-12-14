@@ -104,13 +104,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 2
-  displayName: Gisement Cuivre
-  maxHealth: 130
-  currentHealth: 130
-  yieldPerHarvest: 5
+  resourceType: 3
+  displayName: Cuivre
+  hitParticleColor: {r: 0.98, g: 0.48, b: 0.16, a: 1}
+  maxHealth: 4
+  currentHealth: 4
+  yieldPerHarvest: 1
+  respawnDelay: 30
   hitBounceDuration: 0.12
   hitBounceScale: 0.92
+  popDuration: 0.35
 --- !u!205 &274326650396725040
 LODGroup:
   m_ObjectHideFlags: 0

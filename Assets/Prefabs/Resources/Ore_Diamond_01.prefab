@@ -109,13 +109,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 4
-  displayName: Gisement Diamant
-  maxHealth: 240
-  currentHealth: 240
-  yieldPerHarvest: 3
+  resourceType: 5
+  displayName: Diamant
+  hitParticleColor: {r: 0.18, g: 0.96, b: 1, a: 1}
+  maxHealth: 5
+  currentHealth: 5
+  yieldPerHarvest: 1
+  respawnDelay: 30
   hitBounceDuration: 0.12
   hitBounceScale: 0.92
+  popDuration: 0.35
 --- !u!205 &4584227119226783664
 LODGroup:
   m_ObjectHideFlags: 0

@@ -101,10 +101,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 0
-  displayName: Falaise Mousse
-  maxHealth: 200
-  currentHealth: 200
-  yieldPerHarvest: 12
+  resourceType: 1
+  displayName: Falaise
+  hitParticleColor: {r: 0.5, g: 0.56, b: 0.62, a: 1}
+  maxHealth: 5
+  currentHealth: 5
+  yieldPerHarvest: 2
+  respawnDelay: 30
   hitBounceDuration: 0.12
   hitBounceScale: 0.92
+  popDuration: 0.35
