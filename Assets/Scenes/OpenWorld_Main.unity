@@ -4628,6 +4628,12 @@ MonoBehaviour:
   inventory: {fileID: 1365267622}
   pickaxeRoot: {fileID: 1351581536}
   mineButton: {fileID: 755712320}
+  dropWoodPrefab: {fileID: 6472332279503153696, guid: 58ac5aac6c35f1b4ea2debcb5ecdd8ae, type: 3}
+  dropStonePrefab: {fileID: 6930524234839578443, guid: 4cfe0c91aaba1d541b5893e3a2b521e5, type: 3}
+  dropCoalPrefab: {fileID: 4529969132634592383, guid: 54849235921ff1349a249a24c38de0f8, type: 3}
+  dropCopperPrefab: {fileID: 1014336716131140237, guid: c6aaf2136cb018146846e8f1a66f016b, type: 3}
+  dropIronPrefab: {fileID: 1550700362487798179, guid: c7c54e6b3f6e7bb4f9c65262d3ae8433, type: 3}
+  dropDiamondPrefab: {fileID: 6910916398229044541, guid: 1766b2207fb5c054db510087c1e1071b, type: 3}
   targetHudRoot: {fileID: 559034688}
   targetNameText: {fileID: 1301591319}
   targetHealthFill: {fileID: 2070446735}

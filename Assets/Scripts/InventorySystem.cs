@@ -79,6 +79,20 @@ namespace CubicTycoon
         }
 
         /// <summary>
+        /// Checks whether at least 1 unit of the given resource can fit (matching stack or free slot).
+        /// Used by ResourceDrop before initiating magnetic pickup.
+        /// </summary>
+        public bool CanAddResource(ResourceType type)
+        {
+            for (int i = 0; i < _resourceSlots.Length; i++)
+            {
+                if (!_resourceSlots[i].hasItem || _resourceSlots[i].resourceType == type)
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Adds harvested resource into matching stack or first free slot (Slots 2..4).
         /// Returns false when all 3 resource slots are occupied by different resource types.
         /// </summary>

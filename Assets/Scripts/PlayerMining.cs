@@ -7,8 +7,11 @@ using UnityEngine.UI;
 namespace CubicTycoon
 {
     /// <summary>
-    /// First-person pickaxe controller, 4.5m resource raycast detector, diegetic target HP HUD,
-    /// cubic hit particles, procedural WebGL-friendly impact audio, and inventory harvesting loop.
+    /// First-person pickaxe controller with:
+    /// - Hybrid mining triggers: F key (hold = auto-swing every 0.45s), Left Mouse Click/Hold, and Mobile MINE button
+    /// - Dynamic 3-phase FPS pickaxe wind-up / strike / return animation + walk bobbing
+    /// - 4.5m resource raycast, diegetic target HP HUD, cubic hit particles & procedural Web Audio
+    /// - Spawns 2-3 parabolic floating ResourceDrops on node destruction + crystalline pickup chime & floating toast.
     /// </summary>
     public class PlayerMining : MonoBehaviour
     {
@@ -18,6 +21,14 @@ namespace CubicTycoon
         public InventorySystem inventory;
         public Transform pickaxeRoot;
         public TouchButtonHold mineButton;
+
+        [Header("3D Drop Prefabs (Spawned on Destruction)")]
+        public GameObject dropWoodPrefab;
+        public GameObject dropStonePrefab;
+        public GameObject dropCoalPrefab;
+        public GameObject dropCopperPrefab;
+        public GameObject dropIronPrefab;
+        public GameObject dropDiamondPrefab;
 
         [Header("Diegetic Target HUD")]
         public GameObject targetHudRoot;
@@ -31,8 +42,8 @@ namespace CubicTycoon
 
         [Header("Tuning")]
         [SerializeField] private float mineRange = 4.5f;
-        [SerializeField] private float swingDuration = 0.25f;
-        [SerializeField] private float swingCooldown = 0.28f;
+        [SerializeField] private float swingDuration = 0.36f;
+        [SerializeField] private float swingCooldown = 0.45f; // Auto-chain interval when holding F or MINE
         [SerializeField] private Vector3 restLocalPos = new Vector3(0.50f, -0.48f, 0.64f);
         [SerializeField] private Vector3 restLocalEuler = new Vector3(12f, -16f, 10f);
 
@@ -41,6 +52,7 @@ namespace CubicTycoon
         private AudioClip _stoneHitClip;
         private AudioClip _oreHitClip;
         private AudioClip _breakClip;
+        private AudioClip _pickupChimeClip;
 
         private ParticleSystem _hitParticles;
         private ParticleSystemRenderer _hitParticleRenderer;
@@ -54,6 +66,7 @@ namespace CubicTycoon
         private float _cooldownTimer;
         private float _bobPhase;
         private float _toastTimer;
+        private float _fullNotifyCooldown;
         private Vector2 _toastBasePos;
 
         private void Awake()
@@ -105,6 +118,7 @@ namespace CubicTycoon
         private void Update()
         {
             if (_cooldownTimer > 0f) _cooldownTimer -= Time.deltaTime;
+            if (_fullNotifyCooldown > 0f) _fullNotifyCooldown -= Time.deltaTime;
 
             UpdateTargetDetection();
             HandleMineInput();
@@ -139,13 +153,9 @@ namespace CubicTycoon
                 if (show)
                 {
                     if (targetNameText != null)
-                    {
                         targetNameText.text = $"{_currentTarget.displayName}  {_currentTarget.currentHealth}/{_currentTarget.maxHealth}";
-                    }
                     if (targetHealthFill != null)
-                    {
                         targetHealthFill.fillAmount = (float)_currentTarget.currentHealth / Mathf.Max(1, _currentTarget.maxHealth);
-                    }
                 }
             }
 
@@ -161,15 +171,22 @@ namespace CubicTycoon
         {
             bool wantMine = false;
 
-            // 1. Mobile MINE button (tap or hold for rhythmic mining)
+            // 1. Mobile MINE button (tap or hold -> auto-chains every 0.45s)
             if (mineButton != null && (mineButton.ConsumePressed() || mineButton.IsHeld))
             {
                 wantMine = true;
             }
 
-            // 2. Desktop Left Mouse Click (ignoring clicks over UI!)
+            // 2. Keyboard F key (tap or hold -> auto-chains every 0.45s)
+            Keyboard kb = Keyboard.current;
+            if (kb != null && (kb.fKey.wasPressedThisFrame || kb.fKey.isPressed))
+            {
+                wantMine = true;
+            }
+
+            // 3. Desktop Left Mouse Click/Hold (ignoring clicks over UI)
             Mouse mouse = Mouse.current;
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+            if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.leftButton.isPressed))
             {
                 bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
                 if (!overUI) wantMine = true;
@@ -192,34 +209,80 @@ namespace CubicTycoon
 
             if (_hasValidHit && _currentTarget != null)
             {
+                Vector3 strikeDir = playerCamera != null ? playerCamera.transform.forward : transform.forward;
                 EmitHitParticles(_currentHit.point, _currentHit.normal, _currentTarget.hitParticleColor);
                 PlayHitAudio(_currentTarget.resourceType, false);
 
-                bool broken = _currentTarget.TakeDamage(1);
+                bool broken = _currentTarget.TakeDamage(1, strikeDir);
                 if (broken)
                 {
-                    if (inventory != null)
-                    {
-                        bool added = inventory.TryAddResource(_currentTarget.resourceType, _currentTarget.yieldPerHarvest);
-                        if (added)
-                        {
-                            _currentTarget.BreakAndScheduleRespawn();
-                            PlayHitAudio(_currentTarget.resourceType, true);
-                            string matName = ResourceNode.GetMaterialDisplayName(_currentTarget.resourceType);
-                            ShowToast($"+{_currentTarget.yieldPerHarvest} {matName}", new Color(0.95f, 1.00f, 0.42f, 1f));
-                        }
-                        else
-                        {
-                            _currentTarget.RestoreLastHitPoint();
-                            ShowToast("Inventaire plein !", new Color(1.00f, 0.36f, 0.28f, 1f));
-                        }
-                    }
-                    else
-                    {
-                        _currentTarget.BreakAndScheduleRespawn();
-                    }
+                    PlayHitAudio(_currentTarget.resourceType, true);
+                    _currentTarget.DestroyAndSpawnDrops(strikeDir, SpawnDropsAt);
                 }
             }
+        }
+
+        /// <summary>
+        /// Spawns 2-3 parabolic 3D ResourceDrops arcing outward around the broken resource.
+        /// </summary>
+        public void SpawnDropsAt(Vector3 origin, ResourceType type, int count)
+        {
+            GameObject prefab = GetDropPrefab(type);
+            if (prefab == null) return;
+
+            Terrain terrain = Terrain.activeTerrain;
+            float baseAngle = Random.Range(0f, Mathf.PI * 2f);
+
+            for (int i = 0; i < count; i++)
+            {
+                float angle = baseAngle + i * (Mathf.PI * 2f / Mathf.Max(1, count)) + Random.Range(-0.45f, 0.45f);
+                float dist = Random.Range(1.1f, 2.2f);
+                Vector3 landingXZ = new Vector3(
+                    origin.x + Mathf.Cos(angle) * dist,
+                    origin.y,
+                    origin.z + Mathf.Sin(angle) * dist
+                );
+
+                GameObject dropGo = Instantiate(prefab, origin, Quaternion.identity);
+                var drop = dropGo.GetComponent<ResourceDrop>();
+                if (drop != null)
+                {
+                    drop.resourceType = type;
+                    drop.Launch(origin, landingXZ, terrain, this, inventory);
+                }
+            }
+        }
+
+        private GameObject GetDropPrefab(ResourceType type)
+        {
+            switch (type)
+            {
+                case ResourceType.Wood:    return dropWoodPrefab;
+                case ResourceType.Stone:   return dropStonePrefab;
+                case ResourceType.Coal:    return dropCoalPrefab;
+                case ResourceType.Copper:  return dropCopperPrefab;
+                case ResourceType.Iron:    return dropIronPrefab;
+                case ResourceType.Diamond: return dropDiamondPrefab;
+                default:                   return dropStonePrefab;
+            }
+        }
+
+        public void OnDropPickedUp(ResourceType type, int amount)
+        {
+            if (_audioSource != null && _pickupChimeClip != null)
+            {
+                _audioSource.pitch = Random.Range(0.96f, 1.10f);
+                _audioSource.PlayOneShot(_pickupChimeClip, 0.72f);
+            }
+            string matName = ResourceNode.GetMaterialDisplayName(type);
+            ShowToast($"+{amount} {matName}", new Color(0.95f, 1.00f, 0.42f, 1f));
+        }
+
+        public void NotifyInventoryFull()
+        {
+            if (_fullNotifyCooldown > 0f) return;
+            _fullNotifyCooldown = 2.0f;
+            ShowToast("Inventaire plein !", new Color(1.00f, 0.36f, 0.28f, 1f));
         }
 
         private void UpdatePickaxeMotion()
@@ -247,7 +310,7 @@ namespace CubicTycoon
                 bobOffset.y = Mathf.Sin(_bobPhase) * 0.005f;
             }
 
-            // Crisp swing curve (windup -> fast strike -> smooth spring return)
+            // Dynamic 3-phase FPS swing curve: back arming -> crisp forward/down chop -> fluid return
             Vector3 swingPos = Vector3.zero;
             Vector3 swingEuler = Vector3.zero;
             if (_swingTimer > 0f)
@@ -255,24 +318,28 @@ namespace CubicTycoon
                 _swingTimer -= Time.deltaTime;
                 float u = 1f - Mathf.Clamp01(_swingTimer / swingDuration);
                 float strike;
-                if (u < 0.22f)
+                if (u < 0.24f)
                 {
-                    float a = u / 0.22f;
-                    strike = -0.25f * Mathf.Sin(a * Mathf.PI * 0.5f); // quick wind-up
+                    // Light back-arming windup
+                    float a = u / 0.24f;
+                    strike = -0.32f * Mathf.Sin(a * Mathf.PI * 0.5f);
                 }
-                else if (u < 0.52f)
+                else if (u < 0.48f)
                 {
-                    float a = (u - 0.22f) / 0.30f;
-                    strike = Mathf.Lerp(-0.25f, 1.0f, a * a); // snappy downward strike
+                    // Fast crisp strike forward & downward
+                    float a = (u - 0.24f) / 0.24f;
+                    strike = Mathf.Lerp(-0.32f, 1.05f, a * a * (3f - 2f * a));
                 }
                 else
                 {
-                    float a = (u - 0.52f) / 0.48f;
-                    strike = Mathf.Lerp(1.0f, 0f, Mathf.SmoothStep(0f, 1f, a)); // return
+                    // Fluid damped spring return to rest
+                    float a = (u - 0.48f) / 0.52f;
+                    float easeOut = 1f - Mathf.Pow(1f - a, 3f);
+                    strike = Mathf.Lerp(1.05f, 0f, easeOut);
                 }
 
-                swingPos = new Vector3(-0.08f * strike, -0.06f * strike, 0.14f * strike);
-                swingEuler = new Vector3(68f * strike, -22f * strike, -14f * strike);
+                swingPos = new Vector3(-0.10f * strike, -0.07f * strike, 0.16f * strike);
+                swingEuler = new Vector3(72f * strike, -24f * strike, -16f * strike);
             }
 
             pickaxeRoot.localPosition = restLocalPos + bobOffset + swingPos;
@@ -295,22 +362,15 @@ namespace CubicTycoon
             _toastTimer -= Time.deltaTime;
             float u = 1f - Mathf.Clamp01(_toastTimer / 1.25f);
             if (floatingToastRect != null)
-            {
                 floatingToastRect.anchoredPosition = _toastBasePos + new Vector2(0f, u * 75f);
-            }
+
             Color c = floatingToastText.color;
             c.a = u < 0.7f ? 1f : Mathf.Lerp(1f, 0f, (u - 0.7f) / 0.3f);
             floatingToastText.color = c;
 
-            if (_toastTimer <= 0f)
-            {
-                floatingToastText.gameObject.SetActive(false);
-            }
+            if (_toastTimer <= 0f) floatingToastText.gameObject.SetActive(false);
         }
 
-        // =====================================================================
-        // POOLED CUBIC HIT PARTICLES (ZERO SHADOWS, ULTRA-LIGHT FOR iPHONE 16e)
-        // =====================================================================
         private void CreatePooledCubicParticles()
         {
             var go = new GameObject("MiningHitParticles");
@@ -322,7 +382,7 @@ namespace CubicTycoon
             main.loop = false;
             main.duration = 0.4f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.28f, 0.48f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 4.6f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 4.8f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.16f);
             main.gravityModifier = 1.8f;
             main.maxParticles = 40;
@@ -333,7 +393,6 @@ namespace CubicTycoon
 
             var emission = _hitParticles.emission;
             emission.enabled = false;
-
             var shape = _hitParticles.shape;
             shape.shapeType = ParticleSystemShapeType.Hemisphere;
             shape.radius = 0.14f;
@@ -364,12 +423,9 @@ namespace CubicTycoon
             if (_particleMat != null) _particleMat.color = col;
             var main = _hitParticles.main;
             main.startColor = col;
-            _hitParticles.Emit(10);
+            _hitParticles.Emit(11);
         }
 
-        // =====================================================================
-        // PROCEDURAL SYNTHESIZED IMPACT AUDIO (ZERO EXTERNAL FILES, WEBGL SAFE)
-        // =====================================================================
         private void GenerateProceduralAudioClips()
         {
             const int sr = 22050;
@@ -400,9 +456,19 @@ namespace CubicTycoon
             _breakClip = MakeSynthClip("BreakPop", sr, 0.18f, (t, n) =>
             {
                 float env = Mathf.Exp(-t * 16f);
-                float pop = Mathf.Sin(2f * Mathf.PI * (440f + t * 1400f) * t) * 0.45f
-                          + Mathf.Sin(2f * Mathf.PI * 880f * t) * 0.30f;
+                float pop = Mathf.Sin(2f * Mathf.PI * (420f + t * 1300f) * t) * 0.45f
+                          + Mathf.Sin(2f * Mathf.PI * 840f * t) * 0.30f;
                 return (pop + n * 0.25f * Mathf.Exp(-t * 45f)) * env * 0.75f;
+            });
+
+            // Crystalline pickup bell arpeggio (C6 -> E6 -> G6)
+            _pickupChimeClip = MakeSynthClip("PickupChime", sr, 0.20f, (t, n) =>
+            {
+                float f1 = t < 0.065f ? 1046.5f : (t < 0.13f ? 1318.5f : 1568.0f);
+                float env = Mathf.Exp(-t * 15f);
+                float bell = Mathf.Sin(2f * Mathf.PI * f1 * t) * 0.62f
+                           + Mathf.Sin(2f * Mathf.PI * (f1 * 2f) * t) * 0.24f;
+                return bell * env * 0.78f;
             });
         }
 

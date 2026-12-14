@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -14,8 +15,10 @@ namespace CubicTycoon
     }
 
     /// <summary>
-    /// Harvestable world resource (Tree, Rock, or Ore) with hit punch feedback,
-    /// diegetic HP info, and automatic 30-second Forager-style respawn with pop animation.
+    /// Harvestable world resource (Tree, Rock, or Ore) with:
+    /// - Hit wobble (X/Z tilt + punch scale) & 0.08s bright white hit flash (zero material leak via MPB)
+    /// - Destruction animation: 90-degree sideways timber fall (0.5s) for trees, elastic shatter shrink for rocks/ores
+    /// - Spawning 2-3 parabolic ResourceDrops + automatic 30s Forager-style respawn with pop animation.
     /// </summary>
     public class ResourceNode : MonoBehaviour
     {
@@ -24,110 +27,190 @@ namespace CubicTycoon
         public string displayName = "Pierre";
         public Color hitParticleColor = new Color(0.55f, 0.58f, 0.65f, 1f);
 
-        [Header("Health & Yield")]
+        [Header("Health & Drops")]
         public int maxHealth = 3;
         public int currentHealth = 3;
         public int yieldPerHarvest = 1;
+        public int minDrops = 2;
+        public int maxDrops = 3;
         public float respawnDelay = 30f;
 
-        [Header("Hit & Respawn Feedback")]
-        [SerializeField] private float hitBounceDuration = 0.14f;
-        [SerializeField] private float hitBounceScale = 0.88f;
+        [Header("Hit & Destruction Tuning")]
+        [SerializeField] private float hitBounceDuration = 0.22f;
+        [SerializeField] private float hitFlashDuration = 0.08f;
+        [SerializeField] private float treeFallDuration = 0.50f;
+        [SerializeField] private float rockBreakDuration = 0.18f;
         [SerializeField] private float popDuration = 0.35f;
 
-        public bool IsDepleted => _isDepleted;
+        public bool IsDepleted => _isDepleted || _isBreaking;
 
-        private Vector3 _baseScale;
+        private Vector3 _baseScale = Vector3.one;
+        private Quaternion _baseRotation = Quaternion.identity;
         private float _bounceTimer;
+        private float _flashTimer;
+        private Vector3 _wobbleAxis = Vector3.right;
         private bool _isDepleted;
+        private bool _isBreaking;
+
         private Renderer[] _renderers;
         private Collider[] _colliders;
-        private Coroutine _respawnRoutine;
+        private MaterialPropertyBlock _flashMpb;
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
         private void Awake()
         {
             _baseScale = transform.localScale;
             if (_baseScale.sqrMagnitude < 0.0001f) _baseScale = Vector3.one;
+            _baseRotation = transform.localRotation;
             currentHealth = maxHealth;
             _renderers = GetComponentsInChildren<Renderer>(true);
             _colliders = GetComponentsInChildren<Collider>(true);
+            _flashMpb = new MaterialPropertyBlock();
         }
 
         public void SetBaseScale(Vector3 scale)
         {
             _baseScale = scale;
             transform.localScale = scale;
+            _baseRotation = transform.localRotation;
         }
 
         private void Update()
         {
-            if (_bounceTimer > 0f && !_isDepleted)
+            if (_isDepleted || _isBreaking) return;
+
+            // 1. Hit wobble (X/Z tilt + vertical punch scale squash/rebound)
+            if (_bounceTimer > 0f)
             {
                 _bounceTimer -= Time.deltaTime;
-                float t = Mathf.Clamp01(_bounceTimer / hitBounceDuration);
-                float wave = Mathf.Sin(t * Mathf.PI);
-                float xz = Mathf.Lerp(1f, 1f + (1f - hitBounceScale) * 0.6f, wave);
-                float y = Mathf.Lerp(1f, hitBounceScale, wave);
-                transform.localScale = new Vector3(_baseScale.x * xz, _baseScale.y * y, _baseScale.z * xz);
+                float u = 1f - Mathf.Clamp01(_bounceTimer / hitBounceDuration);
+                float damp = 1f - u;
+                float osc = Mathf.Sin(u * Mathf.PI * 2.5f) * damp;
+                float punch = Mathf.Sin(u * Mathf.PI) * damp;
+
+                float tiltAngle = (resourceType == ResourceType.Wood ? 9.5f : 6.5f) * osc;
+                transform.localRotation = Quaternion.AngleAxis(tiltAngle, _wobbleAxis) * _baseRotation;
+
+                float squashY = 1f - 0.14f * punch;
+                float stretchXZ = 1f + 0.09f * punch;
+                transform.localScale = new Vector3(_baseScale.x * stretchXZ, _baseScale.y * squashY, _baseScale.z * stretchXZ);
+
                 if (_bounceTimer <= 0f)
                 {
+                    transform.localRotation = _baseRotation;
                     transform.localScale = _baseScale;
+                }
+            }
+
+            // 2. Fast 0.08s bright white flash via MaterialPropertyBlock (zero material leaks!)
+            if (_flashTimer > 0f)
+            {
+                _flashTimer -= Time.deltaTime;
+                if (_flashTimer <= 0f)
+                {
+                    ClearHitFlash();
                 }
             }
         }
 
         /// <summary>
-        /// Deals mining damage. Returns true if this hit reduced HP to 0 (ready to harvest).
+        /// Deals mining damage with directional wobble + white hit flash.
+        /// Returns true if HP reached 0.
         /// </summary>
-        public bool TakeDamage(int amount)
+        public bool TakeDamage(int amount, Vector3 hitDirectionWorld)
         {
-            if (_isDepleted) return false;
+            if (_isDepleted || _isBreaking) return false;
 
             currentHealth = Mathf.Max(0, currentHealth - Mathf.Max(1, amount));
             _bounceTimer = hitBounceDuration;
+
+            Vector3 flatDir = new Vector3(hitDirectionWorld.x, 0f, hitDirectionWorld.z);
+            if (flatDir.sqrMagnitude < 0.01f) flatDir = Vector3.forward;
+            _wobbleAxis = Vector3.Cross(Vector3.up, flatDir.normalized).normalized;
+
+            ApplyHitFlash();
             return currentHealth <= 0;
         }
 
-        /// <summary>
-        /// Called once the mined resource has been collected into the inventory (or confirmed broken).
-        /// Hides the node and respawns it automatically after respawnDelay (30s) with an elastic pop.
-        /// </summary>
-        public void BreakAndScheduleRespawn()
+        public void DestroyAndSpawnDrops(Vector3 pushDirWorld, Action<Vector3, ResourceType, int> spawnDropsCallback)
         {
-            if (_isDepleted) return;
-            _isDepleted = true;
+            if (_isDepleted || _isBreaking) return;
+            _isBreaking = true;
             _bounceTimer = 0f;
-            SetVisibleAndCollidable(false);
+            SetCollidersEnabled(false);
 
-            if (_respawnRoutine != null) StopCoroutine(_respawnRoutine);
-            _respawnRoutine = StartCoroutine(RespawnRoutine());
+            int dropCount = UnityEngine.Random.Range(minDrops, maxDrops + 1);
+            StartCoroutine(DestructionAndRespawnRoutine(pushDirWorld, dropCount, spawnDropsCallback));
         }
 
-        /// <summary>
-        /// Restores 1 HP if inventory was full so the player can retry after clearing space.
-        /// </summary>
-        public void RestoreLastHitPoint()
+        private IEnumerator DestructionAndRespawnRoutine(Vector3 pushDirWorld, int dropCount, Action<Vector3, ResourceType, int> spawnDropsCallback)
         {
-            if (!_isDepleted && currentHealth <= 0)
+            // Keep bright flash briefly on final blow then clear
+            yield return new WaitForSeconds(0.05f);
+            ClearHitFlash();
+
+            if (resourceType == ResourceType.Wood)
             {
-                currentHealth = 1;
-            }
-        }
+                // TREE: 90-degree sideways timber fall around its base over 0.5s!
+                Vector3 fallDir = new Vector3(pushDirWorld.x, 0f, pushDirWorld.z);
+                if (fallDir.sqrMagnitude < 0.01f) fallDir = transform.forward;
+                fallDir.Normalize();
+                Vector3 fallAxis = Vector3.Cross(Vector3.up, fallDir).normalized;
 
-        private IEnumerator RespawnRoutine()
-        {
+                float elapsed = 0f;
+                while (elapsed < treeFallDuration)
+                {
+                    elapsed += Time.deltaTime;
+                    float t = Mathf.Clamp01(elapsed / treeFallDuration);
+                    // Gravity acceleration curve (ease-in cubic)
+                    float angle = 90f * (t * t * (0.4f + 0.6f * t));
+                    transform.localRotation = Quaternion.AngleAxis(angle, fallAxis) * _baseRotation;
+                    yield return null;
+                }
+
+                // Spawn 2-3 Drop_Wood logs along the fallen trunk!
+                Vector3 dropOrigin = transform.position + fallDir * 1.4f + Vector3.up * 0.6f;
+                spawnDropsCallback?.Invoke(dropOrigin, resourceType, dropCount);
+            }
+            else
+            {
+                // ROCK / ORE: immediate burst of drops + rapid elastic shatter shrink!
+                Vector3 dropOrigin = transform.position + Vector3.up * 0.7f;
+                spawnDropsCallback?.Invoke(dropOrigin, resourceType, dropCount);
+
+                float elapsed = 0f;
+                while (elapsed < rockBreakDuration)
+                {
+                    elapsed += Time.deltaTime;
+                    float t = Mathf.Clamp01(elapsed / rockBreakDuration);
+                    float s = t < 0.30f
+                        ? Mathf.Lerp(1.0f, 1.16f, t / 0.30f)
+                        : Mathf.Lerp(1.16f, 0.02f, (t - 0.30f) / 0.70f);
+                    transform.localScale = _baseScale * s;
+                    yield return null;
+                }
+            }
+
+            // Hide and wait 30 seconds for Forager-style respawn
+            _isBreaking = false;
+            _isDepleted = true;
+            SetRenderersEnabled(false);
+
             yield return new WaitForSeconds(respawnDelay);
 
+            // Respawn with elastic pop animation
             currentHealth = maxHealth;
             _isDepleted = false;
-            SetVisibleAndCollidable(true);
+            transform.localRotation = _baseRotation;
+            transform.localScale = _baseScale * 0.01f;
+            SetRenderersEnabled(true);
+            SetCollidersEnabled(true);
 
-            // Elastic Forager-style pop-in animation (0 -> 1.18 -> 1.0)
-            float elapsed = 0f;
-            while (elapsed < popDuration)
+            float popElapsed = 0f;
+            while (popElapsed < popDuration)
             {
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / popDuration);
+                popElapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(popElapsed / popDuration);
                 float s = t < 0.65f
                     ? Mathf.Lerp(0.01f, 1.18f, Mathf.SmoothStep(0f, 1f, t / 0.65f))
                     : Mathf.Lerp(1.18f, 1.0f, (t - 0.65f) / 0.35f);
@@ -135,25 +218,40 @@ namespace CubicTycoon
                 yield return null;
             }
             transform.localScale = _baseScale;
-            _respawnRoutine = null;
         }
 
-        private void SetVisibleAndCollidable(bool active)
+        private void ApplyHitFlash()
         {
-            if (_renderers != null)
+            _flashTimer = hitFlashDuration;
+            if (_renderers == null) return;
+            _flashMpb.SetColor(EmissionColorId, new Color(0.85f, 0.85f, 0.85f, 1f));
+            for (int i = 0; i < _renderers.Length; i++)
             {
-                for (int i = 0; i < _renderers.Length; i++)
-                {
-                    if (_renderers[i] != null) _renderers[i].enabled = active;
-                }
+                if (_renderers[i] != null) _renderers[i].SetPropertyBlock(_flashMpb);
             }
-            if (_colliders != null)
+        }
+
+        private void ClearHitFlash()
+        {
+            if (_renderers == null) return;
+            for (int i = 0; i < _renderers.Length; i++)
             {
-                for (int i = 0; i < _colliders.Length; i++)
-                {
-                    if (_colliders[i] != null) _colliders[i].enabled = active;
-                }
+                if (_renderers[i] != null) _renderers[i].SetPropertyBlock(null);
             }
+        }
+
+        private void SetRenderersEnabled(bool active)
+        {
+            if (_renderers == null) return;
+            for (int i = 0; i < _renderers.Length; i++)
+                if (_renderers[i] != null) _renderers[i].enabled = active;
+        }
+
+        private void SetCollidersEnabled(bool active)
+        {
+            if (_colliders == null) return;
+            for (int i = 0; i < _colliders.Length; i++)
+                if (_colliders[i] != null) _colliders[i].enabled = active;
         }
 
         public static string GetMaterialDisplayName(ResourceType type)
