@@ -117,6 +117,7 @@ namespace CubicTycoon
             if (moved <= 0) return false;
 
             inventory.TryRemoveFromResourceSlot(playerResourceSlotIndex, moved, out _, out _);
+            SaveSystem.RequestImmediateSave();
             RefreshUI();
             return true;
         }
@@ -137,6 +138,7 @@ namespace CubicTycoon
             if (moved <= 0) return false;
 
             ActiveChest.TryRemoveFromSlot(chestSlotIndex, moved, out _, out _);
+            SaveSystem.RequestImmediateSave();
             RefreshUI();
             return true;
         }

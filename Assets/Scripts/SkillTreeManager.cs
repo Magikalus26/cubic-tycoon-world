@@ -198,6 +198,9 @@ namespace CubicTycoon
 
             var cu = FindAnyObjectByType<ChestUIManager>();
             if (cu != null && cu != keepOpen && cu.IsChestUIOpen) cu.CloseChest();
+
+            var us = FindAnyObjectByType<UpgradeStationUIManager>();
+            if (us != null && us != keepOpen && us.IsStationUIOpen) us.CloseStation();
         }
 
         public static void RefreshGlobalMenuState()
@@ -206,10 +209,12 @@ namespace CubicTycoon
             var inv = FindAnyObjectByType<InventorySystem>();
             var bm = FindAnyObjectByType<BuildMenuManager>();
             var cu = FindAnyObjectByType<ChestUIManager>();
+            var us = FindAnyObjectByType<UpgradeStationUIManager>();
             bool open = (st != null && st.IsSkillTreeOpen) ||
                         (inv != null && inv.IsBackpackOpen) ||
                         (bm != null && bm.IsBuildMenuOpen) ||
-                        (cu != null && cu.IsChestUIOpen);
+                        (cu != null && cu.IsChestUIOpen) ||
+                        (us != null && us.IsStationUIOpen);
             IsAnyMenuOpen = open;
 
             if (open)
@@ -241,6 +246,7 @@ namespace CubicTycoon
             UnlockedTierCount = tierIdx + 1;
             inventory.ExpandCapacity(tier.bonusSlots);
             SaveProgress();
+            SaveSystem.RequestImmediateSave();
 
             if (_audioSource != null && _unlockFanfareClip != null)
             {
@@ -249,6 +255,13 @@ namespace CubicTycoon
 
             RefreshUI();
             return true;
+        }
+
+        public void SetUnlockedTierCountFromSave(int count)
+        {
+            UnlockedTierCount = Mathf.Clamp(count, 0, _tiers != null ? _tiers.Length : 6);
+            PlayerPrefs.SetInt(SAVE_KEY, UnlockedTierCount);
+            RefreshUI();
         }
 
         public void ResetProgressForTest()

@@ -24,6 +24,7 @@ namespace CubicTycoon
         public TouchButtonHold mineButton;
         public BuildPlacementController placementController;
         public ChestUIManager chestUIManager;
+        public UpgradeStationUIManager upgradeStationUIManager;
 
         [Header("FPS Held Upgrade Card Viewmodels")]
         public Transform heldCardPivot;
@@ -81,9 +82,11 @@ namespace CubicTycoon
 
         public ResourceNode CurrentTarget => _currentTarget;
         public StorageChest CurrentChest => _currentChest;
+        public UpgradeStation CurrentStation => _currentStation;
 
         private ResourceNode _currentTarget;
         private StorageChest _currentChest;
+        private UpgradeStation _currentStation;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
 
@@ -193,6 +196,7 @@ namespace CubicTycoon
         {
             _currentTarget = null;
             _currentChest = null;
+            _currentStation = null;
             _hasValidHit = false;
 
             if (playerCamera != null)
@@ -201,26 +205,35 @@ namespace CubicTycoon
                 Vector3 camFwd = playerCamera.transform.forward;
                 Ray ray = new Ray(camPos, camFwd);
 
-                // 0. Check for placed StorageChest within 4.5m first (interaction or card upgrade)
-                int chestHits = Physics.SphereCastNonAlloc(
+                // 0. Check for placed StorageChest or UpgradeStation within 4.5m first
+                int interactHits = Physics.SphereCastNonAlloc(
                     ray, sphereCastRadius, _sphereHits, 4.5f, mineableLayers, QueryTriggerInteraction.Collide);
-                float bestChestDist = float.MaxValue;
-                for (int i = 0; i < chestHits; i++)
+                float bestInteractDist = float.MaxValue;
+                for (int i = 0; i < interactHits; i++)
                 {
                     Collider col = _sphereHits[i].collider;
                     if (col == null || col.transform.IsChildOf(transform)) continue;
                     StorageChest chest = col.GetComponentInParent<StorageChest>() ?? col.GetComponentInChildren<StorageChest>();
-                    if (chest != null && _sphereHits[i].distance < bestChestDist)
+                    if (chest != null && _sphereHits[i].distance < bestInteractDist)
                     {
-                        bestChestDist = _sphereHits[i].distance;
+                        bestInteractDist = _sphereHits[i].distance;
                         _currentChest = chest;
+                        _currentStation = null;
+                        continue;
+                    }
+                    UpgradeStation station = col.GetComponentInParent<UpgradeStation>() ?? col.GetComponentInChildren<UpgradeStation>();
+                    if (station != null && _sphereHits[i].distance < bestInteractDist)
+                    {
+                        bestInteractDist = _sphereHits[i].distance;
+                        _currentStation = station;
+                        _currentChest = null;
                     }
                 }
 
                 // 1. Primary generous SphereCast (radius 0.35m, range 5.5m, QueryTriggerInteraction.Collide)
                 //    Uses SphereCastNonAlloc so we safely skip PlayerFPS's own collider and Terrain,
                 //    and resolves ResourceNode via GetComponentInParent ?? GetComponentInChildren.
-                if (_currentChest == null)
+                if (_currentChest == null && _currentStation == null)
                 {
                     int hitCount = Physics.SphereCastNonAlloc(
                         ray, sphereCastRadius, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Collide);
@@ -312,11 +325,18 @@ namespace CubicTycoon
 
             if (targetHudRoot != null)
             {
-                bool show = _currentChest != null || _currentTarget != null;
+                bool show = _currentChest != null || _currentStation != null || _currentTarget != null;
                 if (targetHudRoot.activeSelf != show) targetHudRoot.SetActive(show);
                 if (show)
                 {
-                    if (_currentChest != null)
+                    if (_currentStation != null)
+                    {
+                        if (targetNameText != null)
+                            targetNameText.text = _currentStation.GetInteractionPrompt();
+                        if (targetHealthFill != null)
+                            targetHealthFill.fillAmount = 1.0f;
+                    }
+                    else if (_currentChest != null)
                     {
                         ResourceType cardType = ResourceType.Wood;
                         bool holdingCard = inventory != null && inventory.IsHoldingUpgradeCard(out cardType);
@@ -337,7 +357,7 @@ namespace CubicTycoon
 
             if (crosshairImage != null)
             {
-                crosshairImage.color = _currentChest != null
+                crosshairImage.color = (_currentChest != null || _currentStation != null)
                     ? new Color(0.28f, 0.94f, 1.00f, 1.0f)
                     : (_currentTarget != null
                         ? new Color(1.00f, 0.88f, 0.25f, 1.0f)
@@ -401,7 +421,14 @@ namespace CubicTycoon
 
             if (wantMine && _cooldownTimer <= 0f)
             {
-                // Chest interaction takes priority over pickaxe mining!
+                // Station or Chest interaction takes priority over pickaxe mining!
+                if (_currentStation != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    InteractWithCurrentStation();
+                    return;
+                }
+
                 if (_currentChest != null)
                 {
                     _cooldownTimer = 0.35f;
@@ -423,6 +450,19 @@ namespace CubicTycoon
                 }
                 TriggerSwing();
             }
+        }
+
+        public bool InteractWithCurrentStation()
+        {
+            if (_currentStation == null) return false;
+            if (upgradeStationUIManager == null)
+                upgradeStationUIManager = FindAnyObjectByType<UpgradeStationUIManager>();
+            if (upgradeStationUIManager != null)
+            {
+                upgradeStationUIManager.OpenStation();
+                return true;
+            }
+            return false;
         }
 
         public bool InteractWithCurrentChest()

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -6,12 +7,18 @@ using UnityEngine.UI;
 
 namespace CubicTycoon
 {
+    public enum BuildableKind
+    {
+        SmallChest,
+        UpgradeStation
+    }
+
     /// <summary>
-    /// Handles Ghost Preview placement of Storage Chests aligned on terrain:
-    /// - Translucent green (valid) / red (invalid: underwater or blocked) preview in front of player
-    /// - Rotate with R or mobile PIVOTER button (45 deg steps)
-    /// - Confirm with F / Left Click / mobile POSER button (deducts 10 Iron & spawns StorageChest)
-    /// - Cancel with Escape / Right Click / mobile ANNULER button
+    /// Handles Ghost Preview placement of all buildable structures aligned cleanly on terrain:
+    /// - SmallChest (10 Wood) & UpgradeStation (15 Wood + 5 Stone)
+    /// - Translucent green (valid) / red (invalid: underwater or blocked) ghost preview
+    /// - Rotate with R / PIVOTER (45 deg), Confirm with F / Click / POSER, Cancel with Escape / ANNULER
+    /// - Triggers immediate SaveSystem persistence on every successful build.
     /// </summary>
     public class BuildPlacementController : MonoBehaviour
     {
@@ -20,10 +27,13 @@ namespace CubicTycoon
         public InventorySystem inventory;
         public PlayerMining playerMining;
 
-        [Header("Prefabs & Costs")]
+        [Header("Buildable Prefabs")]
         public GameObject storageChestPrefab;
         public GameObject ghostVisualPrefab;
-        [SerializeField] private int chestWoodCost = 10;
+        public GameObject upgradeStationPrefab;
+        public GameObject upgradeStationGhostPrefab;
+
+        [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
         [SerializeField] private float waterElevation = 8.0f;
 
@@ -35,10 +45,14 @@ namespace CubicTycoon
         public Text placementHintText;
 
         public bool IsPlacing { get; private set; }
+        public BuildableKind CurrentKind { get; private set; }
         public StorageChest LastPlacedChest { get; private set; }
+        public UpgradeStation LastPlacedStation { get; private set; }
 
-        private GameObject _ghostInstance;
-        private Renderer[] _ghostRenderers;
+        private GameObject _activeGhost;
+        private GameObject _chestGhost;
+        private GameObject _stationGhost;
+        private Renderer[] _activeGhostRenderers;
         private Material _validMat;
         private Material _invalidMat;
         private float _yawAngle;
@@ -95,54 +109,89 @@ namespace CubicTycoon
                 else if (mouse.leftButton.wasPressedThisFrame)
                 {
                     if (!IsPointerOverPlacementUI(mouse.position.ReadValue()))
-                    {
                         TryConfirmPlacement();
-                    }
                 }
             }
         }
 
-        public bool BeginChestPlacement()
+        public bool BeginChestPlacement() => BeginPlacement(BuildableKind.SmallChest);
+
+        public bool BeginPlacement(BuildableKind kind)
         {
             if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
-            if (inventory == null || !inventory.HasResources(BuildMenuManager.PetitCoffreCosts))
+            List<ResourceCost> costs = GetCostsForKind(kind);
+            if (inventory == null || !inventory.HasResources(costs))
                 return false;
 
             SkillTreeManager.CloseAllMenusExcept(null);
+            CurrentKind = kind;
             IsPlacing = true;
             _yawAngle = playerCamera != null ? Mathf.Round(playerCamera.transform.eulerAngles.y / 45f) * 45f : 0f;
 
-            if (_ghostInstance == null && ghostVisualPrefab != null)
+            // Hide previous ghosts
+            if (_chestGhost != null) _chestGhost.SetActive(false);
+            if (_stationGhost != null) _stationGhost.SetActive(false);
+
+            if (kind == BuildableKind.SmallChest)
             {
-                _ghostInstance = Instantiate(ghostVisualPrefab);
-                _ghostInstance.name = "Chest_GhostPreview";
-                var cols = _ghostInstance.GetComponentsInChildren<Collider>(true);
-                for (int i = 0; i < cols.Length; i++) Destroy(cols[i]);
-                _ghostRenderers = _ghostInstance.GetComponentsInChildren<Renderer>(true);
-                foreach (var r in _ghostRenderers)
-                {
-                    r.shadowCastingMode = ShadowCastingMode.Off;
-                    r.receiveShadows = false;
-                }
+                if (_chestGhost == null && ghostVisualPrefab != null)
+                    _chestGhost = CreateGhostInstance(ghostVisualPrefab, "Chest_GhostPreview");
+                _activeGhost = _chestGhost;
+            }
+            else
+            {
+                GameObject src = upgradeStationGhostPrefab != null ? upgradeStationGhostPrefab : upgradeStationPrefab;
+                if (_stationGhost == null && src != null)
+                    _stationGhost = CreateGhostInstance(src, "UpgradeStation_GhostPreview");
+                _activeGhost = _stationGhost;
             }
 
-            if (_ghostInstance != null) _ghostInstance.SetActive(true);
+            if (_activeGhost != null)
+            {
+                _activeGhost.SetActive(true);
+                _activeGhostRenderers = _activeGhost.GetComponentsInChildren<Renderer>(true);
+            }
+
             if (placementHudBar != null) placementHudBar.SetActive(true);
             UpdateGhostPose();
             return true;
         }
 
+        private static GameObject CreateGhostInstance(GameObject prefab, string name)
+        {
+            GameObject go = Instantiate(prefab);
+            go.name = name;
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (var st in go.GetComponentsInChildren<UpgradeStation>(true)) Destroy(st);
+            foreach (var ch in go.GetComponentsInChildren<StorageChest>(true)) Destroy(ch);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            return go;
+        }
+
+        private static List<ResourceCost> GetCostsForKind(BuildableKind kind)
+        {
+            return kind == BuildableKind.UpgradeStation
+                ? BuildMenuManager.UpgradeStationCosts
+                : BuildMenuManager.PetitCoffreCosts;
+        }
+
         public void RotateGhost()
         {
             _yawAngle = (_yawAngle + 45f) % 360f;
-            if (_ghostInstance != null)
-                _ghostInstance.transform.rotation = Quaternion.Euler(0f, _yawAngle, 0f);
+            if (_activeGhost != null)
+                _activeGhost.transform.rotation = Quaternion.Euler(0f, _yawAngle, 0f);
         }
 
         public void CancelPlacement()
         {
             IsPlacing = false;
-            if (_ghostInstance != null) _ghostInstance.SetActive(false);
+            if (_chestGhost != null) _chestGhost.SetActive(false);
+            if (_stationGhost != null) _stationGhost.SetActive(false);
+            _activeGhost = null;
             if (placementHudBar != null) placementHudBar.SetActive(false);
         }
 
@@ -155,24 +204,37 @@ namespace CubicTycoon
                 if (playerMining != null) playerMining.ShowExternalToast("Zone bloquée ou sous l'eau !", new Color(1f, 0.35f, 0.28f));
                 return false;
             }
-            if (inventory == null || !inventory.ConsumeResources(BuildMenuManager.PetitCoffreCosts))
+
+            List<ResourceCost> costs = GetCostsForKind(CurrentKind);
+            if (inventory == null || !inventory.ConsumeResources(costs))
             {
-                if (playerMining != null) playerMining.ShowExternalToast($"Il faut {chestWoodCost} Bois !", new Color(1f, 0.35f, 0.28f));
+                if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
                 CancelPlacement();
                 return false;
             }
 
-            GameObject placed = Instantiate(storageChestPrefab, _currentPlacementPos, Quaternion.Euler(0f, _yawAngle, 0f));
-            placed.name = "StorageChest_Placed";
-            LastPlacedChest = placed.GetComponent<StorageChest>();
+            if (CurrentKind == BuildableKind.SmallChest)
+            {
+                GameObject placed = Instantiate(storageChestPrefab, _currentPlacementPos, Quaternion.Euler(0f, _yawAngle, 0f));
+                placed.name = "StorageChest_Placed";
+                LastPlacedChest = placed.GetComponent<StorageChest>();
+                if (playerMining != null)
+                    playerMining.ShowExternalToast("Petit Coffre posé ! (6 slots)", new Color(0.45f, 1.0f, 0.55f));
+            }
+            else
+            {
+                GameObject placed = Instantiate(upgradeStationPrefab, _currentPlacementPos, Quaternion.Euler(0f, _yawAngle, 0f));
+                placed.name = "UpgradeStation_Placed";
+                LastPlacedStation = placed.GetComponent<UpgradeStation>();
+                if (playerMining != null)
+                    playerMining.ShowExternalToast("Station d'Amélioration posée !", new Color(0.32f, 0.94f, 1.0f));
+            }
 
             if (_audioSource != null && _placeClip != null)
                 _audioSource.PlayOneShot(_placeClip, 0.8f);
 
             SpawnBuildDust(_currentPlacementPos);
-
-            if (playerMining != null)
-                playerMining.ShowExternalToast("Petit Coffre posé ! (6 slots)", new Color(0.45f, 1.0f, 0.55f));
+            SaveSystem.RequestImmediateSave();
 
             CancelPlacement();
             return true;
@@ -196,34 +258,39 @@ namespace CubicTycoon
 
             _currentPlacementPos = new Vector3(targetXZ.x, groundY, targetXZ.z);
 
-            // Validate: above water & no overlap with other chests / mineables / player
+            Vector3 halfExt = CurrentKind == BuildableKind.UpgradeStation
+                ? new Vector3(0.68f, 0.55f, 0.48f)
+                : new Vector3(0.55f, 0.42f, 0.42f);
+
             bool aboveWater = groundY >= waterElevation + 0.35f;
             bool clear = true;
-            Collider[] overlaps = Physics.OverlapBox(_currentPlacementPos + Vector3.up * 0.55f, new Vector3(0.55f, 0.42f, 0.42f), Quaternion.Euler(0f, _yawAngle, 0f), ~0, QueryTriggerInteraction.Ignore);
+            Collider[] overlaps = Physics.OverlapBox(_currentPlacementPos + Vector3.up * 0.60f, halfExt, Quaternion.Euler(0f, _yawAngle, 0f), ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < overlaps.Length; i++)
             {
                 var c = overlaps[i];
                 if (c == null || c is TerrainCollider) continue;
-                if (c.GetComponentInParent<PlayerFPSController>() != null) { clear = false; break; }
-                if (c.GetComponentInParent<StorageChest>() != null || c.GetComponentInParent<ResourceNode>() != null)
+                if (c.GetComponentInParent<PlayerFPSController>() != null ||
+                    c.GetComponentInParent<StorageChest>() != null ||
+                    c.GetComponentInParent<UpgradeStation>() != null ||
+                    c.GetComponentInParent<ResourceNode>() != null)
                 {
                     clear = false;
                     break;
                 }
             }
 
-            _canPlaceHere = aboveWater && clear && inventory != null && inventory.HasResources(BuildMenuManager.PetitCoffreCosts);
+            _canPlaceHere = aboveWater && clear && inventory != null && inventory.HasResources(GetCostsForKind(CurrentKind));
 
-            if (_ghostInstance != null)
+            if (_activeGhost != null)
             {
-                _ghostInstance.transform.position = _currentPlacementPos;
-                _ghostInstance.transform.rotation = Quaternion.Euler(0f, _yawAngle, 0f);
+                _activeGhost.transform.position = _currentPlacementPos;
+                _activeGhost.transform.rotation = Quaternion.Euler(0f, _yawAngle, 0f);
                 Material mat = _canPlaceHere ? _validMat : _invalidMat;
-                if (_ghostRenderers != null && mat != null)
+                if (_activeGhostRenderers != null && mat != null)
                 {
-                    for (int i = 0; i < _ghostRenderers.Length; i++)
+                    for (int i = 0; i < _activeGhostRenderers.Length; i++)
                     {
-                        var r = _ghostRenderers[i];
+                        var r = _activeGhostRenderers[i];
                         if (r == null) continue;
                         var mats = r.sharedMaterials;
                         for (int m = 0; m < mats.Length; m++) mats[m] = mat;
@@ -234,8 +301,9 @@ namespace CubicTycoon
 
             if (placementHintText != null)
             {
+                string label = CurrentKind == BuildableKind.UpgradeStation ? "STATION" : "COFFRE";
                 placementHintText.text = _canPlaceHere
-                    ? "POSER COFFRE : [F / Clic]  •  PIVOTER : [R]  •  ANNULER : [Échap]"
+                    ? $"POSER {label} : [F / Clic]  •  PIVOTER : [R]  •  ANNULER : [Échap]"
                     : "Emplacement invalide (eau ou obstacle)";
                 placementHintText.color = _canPlaceHere ? Color.white : new Color(1f, 0.45f, 0.40f);
             }
@@ -245,7 +313,7 @@ namespace CubicTycoon
         {
             if (EventSystem.current == null) return false;
             var ped = new PointerEventData(EventSystem.current) { position = pos };
-            var results = new System.Collections.Generic.List<RaycastResult>();
+            var results = new List<RaycastResult>();
             EventSystem.current.RaycastAll(ped, results);
             for (int i = 0; i < results.Count; i++)
             {
@@ -263,7 +331,7 @@ namespace CubicTycoon
             if (s == null) s = Shader.Find("Sprites/Default");
             var m = new Material(s);
             m.color = tint;
-            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f); // Transparent
+            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
             if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);
             m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
             m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);

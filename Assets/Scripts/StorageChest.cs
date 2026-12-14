@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -210,8 +211,37 @@ namespace CubicTycoon
             }
 
             OnChestChanged?.Invoke();
+            SaveSystem.RequestImmediateSave();
             feedbackMessage = $"{GetTierDisplayName(CurrentTier)} ! ({SlotCapacity} slots)";
             return true;
+        }
+
+        public void RestoreFromSave(ChestTier tier, List<SaveSystem.SavedSlotData> savedItems)
+        {
+            CurrentTier = tier;
+            RebuildVisualForTier(CurrentTier);
+
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                _slots[i].hasItem = false;
+                _slots[i].count = 0;
+            }
+
+            if (savedItems != null)
+            {
+                int cap = SlotCapacity;
+                for (int i = 0; i < savedItems.Count; i++)
+                {
+                    var sl = savedItems[i];
+                    if (sl.slotIndex >= 0 && sl.slotIndex < cap && sl.count > 0)
+                    {
+                        _slots[sl.slotIndex].hasItem = true;
+                        _slots[sl.slotIndex].resourceType = (ResourceType)sl.resourceType;
+                        _slots[sl.slotIndex].count = Mathf.Min(sl.count, maxStackPerSlot);
+                    }
+                }
+            }
+            OnChestChanged?.Invoke();
         }
 
         private void RebuildVisualForTier(ChestTier tier)

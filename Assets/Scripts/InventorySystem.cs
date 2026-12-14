@@ -497,6 +497,34 @@ namespace CubicTycoon
             return true;
         }
 
+        public void ClearAllResourceSlots()
+        {
+            for (int i = 0; i < _resourceSlots.Length; i++)
+            {
+                _resourceSlots[i].hasItem = false;
+                _resourceSlots[i].count = 0;
+            }
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+        }
+
+        public void SetResourceSlotRaw(int resourceSlotIndex, ResourceType type, int count)
+        {
+            if (resourceSlotIndex < 0 || resourceSlotIndex >= _resourceSlots.Length) return;
+            if (count <= 0)
+            {
+                _resourceSlots[resourceSlotIndex].hasItem = false;
+                _resourceSlots[resourceSlotIndex].count = 0;
+            }
+            else
+            {
+                _resourceSlots[resourceSlotIndex].hasItem = true;
+                _resourceSlots[resourceSlotIndex].resourceType = type;
+                _resourceSlots[resourceSlotIndex].count = Mathf.Min(count, maxStackPerSlot);
+            }
+            OnInventoryChanged?.Invoke();
+        }
+
         public int MaxStackPerSlot => maxStackPerSlot;
 
         public Sprite GetIcon(ResourceType type)
