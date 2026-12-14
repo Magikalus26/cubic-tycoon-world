@@ -6,24 +6,72 @@ using UnityEngine.UI;
 namespace CubicTycoon
 {
     /// <summary>
-    /// Top-right BUILD HUD button (B shortcut) and clean 4-category Build Menu:
-    /// 0: Machine -> Station d'Amélioration (15 Bois + 5 Pierre)
-    /// 1: Automatisation -> Bientôt disponible
-    /// 2: Stockage -> Petit Coffre (6 slots, 10 Bois)
-    /// 3: Énergie -> Bientôt disponible
-    /// (Chest Upgrade Cards are now crafted physically at a placed Upgrade_Station!)
+    /// Top-right BUILD HUD button (B shortcut) and full 4-category Industrial Build Menu:
+    /// 0: Machine        -> Station d'Amélioration (15 Bois + 5 Pierre) | Four à Énergie (20 Pierre + 15 Cuivre + 10 Fer)
+    /// 1: Automatisation -> Pipe_Item x4 (4 Cuivre + 4 Fer) | Pipe_Energy x4 (4 Cuivre + 2 Charbon) | Pipe_Fluid x4 (4 Fer + 4 Pierre)
+    /// 2: Stockage       -> Petit Coffre (10 Bois, 6 slots)
+    /// 3: Énergie        -> Générateur Charbon (15 Pierre + 10 Fer) | Panneau Solaire (10 Cuivre + 10 Fer + 5 Diamant) | Éolienne (20 Fer + 15 Bois + 5 Cuivre)
     /// </summary>
     public class BuildMenuManager : MonoBehaviour
     {
+        // --- Machine Tab ---
         public static readonly List<ResourceCost> UpgradeStationCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.Wood, 15),
             new ResourceCost(ResourceType.Stone, 5)
         };
 
+        public static readonly List<ResourceCost> ElectricFurnaceCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Stone, 20),
+            new ResourceCost(ResourceType.Copper, 15),
+            new ResourceCost(ResourceType.Iron, 10)
+        };
+
+        // --- Automatisation Tab (packs of 4 pipes) ---
+        public static readonly List<ResourceCost> PipeItemPackCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Copper, 4),
+            new ResourceCost(ResourceType.Iron, 4)
+        };
+
+        public static readonly List<ResourceCost> PipeEnergyPackCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Copper, 4),
+            new ResourceCost(ResourceType.Coal, 2)
+        };
+
+        public static readonly List<ResourceCost> PipeFluidPackCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Iron, 4),
+            new ResourceCost(ResourceType.Stone, 4)
+        };
+
+        // --- Stockage Tab ---
         public static readonly List<ResourceCost> PetitCoffreCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.Wood, 10)
+        };
+
+        // --- Énergie Tab ---
+        public static readonly List<ResourceCost> CoalGenCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Stone, 15),
+            new ResourceCost(ResourceType.Iron, 10)
+        };
+
+        public static readonly List<ResourceCost> SolarGenCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Copper, 10),
+            new ResourceCost(ResourceType.Iron, 10),
+            new ResourceCost(ResourceType.Diamond, 5)
+        };
+
+        public static readonly List<ResourceCost> WindGenCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Iron, 20),
+            new ResourceCost(ResourceType.Wood, 15),
+            new ResourceCost(ResourceType.Copper, 5)
         };
 
         [Header("Core References")]
@@ -43,18 +91,43 @@ namespace CubicTycoon
         public Image[] tabBackgrounds;
         public GameObject[] tabPages;
 
-        [Header("Machine Tab: Station d'Amélioration (15 Bois + 5 Pierre)")]
+        [Header("Tab 0 — Machine")]
         public Text stationCostText;
         public Button placeStationButton;
         public Text placeStationButtonLabel;
+        public Text furnaceCostText;
+        public Button placeFurnaceButton;
+        public Text placeFurnaceButtonLabel;
 
-        [Header("Stockage Tab: Petit Coffre (10 Bois)")]
+        [Header("Tab 1 — Automatisation (Pipes x4)")]
+        public Text pipeItemCostText;
+        public Button pipeItemButton;
+        public Text pipeItemButtonLabel;
+        public Text pipeEnergyCostText;
+        public Button pipeEnergyButton;
+        public Text pipeEnergyButtonLabel;
+        public Text pipeFluidCostText;
+        public Button pipeFluidButton;
+        public Text pipeFluidButtonLabel;
+
+        [Header("Tab 2 — Stockage")]
         public Text chestCostText;
         public Button placeChestButton;
         public Text placeChestButtonLabel;
 
+        [Header("Tab 3 — Énergie")]
+        public Text coalGenCostText;
+        public Button placeCoalGenButton;
+        public Text placeCoalGenButtonLabel;
+        public Text solarGenCostText;
+        public Button placeSolarGenButton;
+        public Text placeSolarGenButtonLabel;
+        public Text windGenCostText;
+        public Button placeWindGenButton;
+        public Text placeWindGenButtonLabel;
+
         public bool IsBuildMenuOpen => buildMenuPanel != null && buildMenuPanel.activeSelf;
-        public int ActiveTabIndex { get; private set; } = 0; // Machine tab by default
+        public int ActiveTabIndex { get; private set; } = 0;
 
         private static readonly Color TabActiveColor = new Color(0.98f, 0.72f, 0.14f, 1.0f);
         private static readonly Color TabIdleColor   = new Color(0.16f, 0.24f, 0.38f, 0.94f);
@@ -90,12 +163,26 @@ namespace CubicTycoon
                 }
             }
 
-            if (placeStationButton != null) placeStationButton.onClick.AddListener(() => TryStartPlaceUpgradeStation());
-            if (placeChestButton != null) placeChestButton.onClick.AddListener(() => TryStartPlaceChest());
+            // Tab 0 — Machine
+            if (placeStationButton != null) placeStationButton.onClick.AddListener(() => TryStartPlace(BuildableKind.UpgradeStation));
+            if (placeFurnaceButton != null) placeFurnaceButton.onClick.AddListener(() => TryStartPlace(BuildableKind.ElectricFurnace));
+
+            // Tab 1 — Automatisation
+            if (pipeItemButton != null) pipeItemButton.onClick.AddListener(() => TryCraftOrPlacePipe(PipeKind.Item));
+            if (pipeEnergyButton != null) pipeEnergyButton.onClick.AddListener(() => TryCraftOrPlacePipe(PipeKind.Energy));
+            if (pipeFluidButton != null) pipeFluidButton.onClick.AddListener(() => TryCraftOrPlacePipe(PipeKind.Fluid));
+
+            // Tab 2 — Stockage
+            if (placeChestButton != null) placeChestButton.onClick.AddListener(() => TryStartPlace(BuildableKind.SmallChest));
+
+            // Tab 3 — Énergie
+            if (placeCoalGenButton != null) placeCoalGenButton.onClick.AddListener(() => TryStartPlace(BuildableKind.CoalGenerator));
+            if (placeSolarGenButton != null) placeSolarGenButton.onClick.AddListener(() => TryStartPlace(BuildableKind.SolarGenerator));
+            if (placeWindGenButton != null) placeWindGenButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WindGenerator));
 
             if (inventory != null) inventory.OnInventoryChanged += RefreshUI;
             if (buildMenuPanel != null) buildMenuPanel.SetActive(false);
-            OnTabChanged(0); // Machine tab
+            OnTabChanged(0);
         }
 
         private void OnDestroy()
@@ -163,32 +250,104 @@ namespace CubicTycoon
             RefreshUI();
         }
 
-        public bool TryStartPlaceUpgradeStation()
+        public static List<ResourceCost> GetCostsForBuildable(BuildableKind kind)
         {
-            ResolveReferences();
-            if (inventory == null || placementController == null) return false;
-            if (!inventory.HasResources(UpgradeStationCosts))
+            switch (kind)
             {
-                if (playerMining != null) playerMining.ShowExternalToast("Il faut 15 Bois + 5 Pierre !", new Color(1f, 0.35f, 0.28f));
-                RefreshUI();
-                return false;
+                case BuildableKind.UpgradeStation:  return UpgradeStationCosts;
+                case BuildableKind.ElectricFurnace: return ElectricFurnaceCosts;
+                case BuildableKind.SmallChest:      return PetitCoffreCosts;
+                case BuildableKind.CoalGenerator:   return CoalGenCosts;
+                case BuildableKind.SolarGenerator:  return SolarGenCosts;
+                case BuildableKind.WindGenerator:   return WindGenCosts;
+                case BuildableKind.PipeItem:        return new List<ResourceCost> { new ResourceCost(ResourceType.PipeItem, 1) };
+                case BuildableKind.PipeEnergy:      return new List<ResourceCost> { new ResourceCost(ResourceType.PipeEnergy, 1) };
+                case BuildableKind.PipeFluid:       return new List<ResourceCost> { new ResourceCost(ResourceType.PipeFluid, 1) };
+                default:                            return PetitCoffreCosts;
             }
-            CloseBuildMenu();
-            return placementController.BeginPlacement(BuildableKind.UpgradeStation);
         }
 
-        public bool TryStartPlaceChest()
+        public static List<ResourceCost> GetPipePackCosts(PipeKind kind)
+        {
+            switch (kind)
+            {
+                case PipeKind.Energy: return PipeEnergyPackCosts;
+                case PipeKind.Fluid:  return PipeFluidPackCosts;
+                default:              return PipeItemPackCosts;
+            }
+        }
+
+        public static ResourceType GetPipeResourceType(PipeKind kind)
+        {
+            switch (kind)
+            {
+                case PipeKind.Energy: return ResourceType.PipeEnergy;
+                case PipeKind.Fluid:  return ResourceType.PipeFluid;
+                default:              return ResourceType.PipeItem;
+            }
+        }
+
+        public static BuildableKind GetPipeBuildableKind(PipeKind kind)
+        {
+            switch (kind)
+            {
+                case PipeKind.Energy: return BuildableKind.PipeEnergy;
+                case PipeKind.Fluid:  return BuildableKind.PipeFluid;
+                default:              return BuildableKind.PipeItem;
+            }
+        }
+
+        public bool TryStartPlaceUpgradeStation() => TryStartPlace(BuildableKind.UpgradeStation);
+        public bool TryStartPlaceChest()          => TryStartPlace(BuildableKind.SmallChest);
+
+        public bool TryStartPlace(BuildableKind kind)
         {
             ResolveReferences();
             if (inventory == null || placementController == null) return false;
-            if (!inventory.HasResources(PetitCoffreCosts))
+            var costs = GetCostsForBuildable(kind);
+            if (!inventory.HasResources(costs))
             {
-                if (playerMining != null) playerMining.ShowExternalToast("Il faut 10 Bois !", new Color(1f, 0.35f, 0.28f));
+                if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
                 RefreshUI();
                 return false;
             }
             CloseBuildMenu();
-            return placementController.BeginPlacement(BuildableKind.SmallChest);
+            return placementController.BeginPlacement(kind);
+        }
+
+        /// <summary>
+        /// If player already holds pipes in inventory -> immediately enters Ghost Placement.
+        /// Otherwise crafts a pack of 4 pipes into inventory and starts Ghost Placement!
+        /// </summary>
+        public bool TryCraftOrPlacePipe(PipeKind kind)
+        {
+            ResolveReferences();
+            if (inventory == null || placementController == null) return false;
+
+            ResourceType pipeRes = GetPipeResourceType(kind);
+            if (inventory.GetResourceCount(pipeRes) <= 0)
+            {
+                var packCosts = GetPipePackCosts(kind);
+                if (!inventory.HasResources(packCosts))
+                {
+                    if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
+                    RefreshUI();
+                    return false;
+                }
+                if (!inventory.CanAddResource(pipeRes))
+                {
+                    if (playerMining != null) playerMining.NotifyInventoryFull();
+                    return false;
+                }
+                if (!inventory.ConsumeResources(packCosts)) return false;
+                inventory.TryAddResource(pipeRes, 4);
+                SaveSystem.RequestImmediateSave();
+                if (playerMining != null)
+                    playerMining.ShowExternalToast($"+4 {ResourceNode.GetMaterialDisplayName(pipeRes)} !", new Color(0.45f, 0.96f, 1.0f));
+            }
+
+            CloseBuildMenu();
+            return placementController.BeginPlacement(GetPipeBuildableKind(kind));
         }
 
         public void RefreshUI()
@@ -196,40 +355,71 @@ namespace CubicTycoon
             ResolveReferences();
             if (inventory == null) return;
 
-            // 1. Machine Tab: Station d'Amélioration (15 Bois + 5 Pierre)
-            int woodCount = inventory.GetResourceCount(ResourceType.Wood);
-            int stoneCount = inventory.GetResourceCount(ResourceType.Stone);
-            bool canBuildStation = inventory.HasResources(UpgradeStationCosts);
-            if (stationCostText != null)
-            {
-                string wHex = woodCount >= 15 ? "#6DFF7C" : "#FF6E64";
-                string sHex = stoneCount >= 5 ? "#6DFF7C" : "#FF6E64";
-                stationCostText.text = $"Coût : <color={wHex}>{woodCount}/15 Bois</color>  +  <color={sHex}>{stoneCount}/5 Pierre</color>";
-            }
-            if (placeStationButton != null)
-            {
-                placeStationButton.interactable = canBuildStation;
-                var img = placeStationButton.GetComponent<Image>();
-                if (img != null) img.color = canBuildStation ? BtnReadyColor : BtnLockedColor;
-            }
-            if (placeStationButtonLabel != null)
-                placeStationButtonLabel.text = canBuildStation ? "CONSTRUIRE" : "15 BOIS + 5 PIERRE";
+            // Tab 0 — Machine
+            UpdateBuildableTile(UpgradeStationCosts, stationCostText, placeStationButton, placeStationButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(ElectricFurnaceCosts, furnaceCostText, placeFurnaceButton, placeFurnaceButtonLabel, "CONSTRUIRE");
 
-            // 2. Stockage Tab: Petit Coffre (10 Bois)
-            bool canBuildChest = inventory.HasResources(PetitCoffreCosts);
-            if (chestCostText != null)
+            // Tab 1 — Automatisation (Pipes x4 or Place from Stock)
+            UpdatePipeTile(PipeKind.Item, pipeItemCostText, pipeItemButton, pipeItemButtonLabel);
+            UpdatePipeTile(PipeKind.Energy, pipeEnergyCostText, pipeEnergyButton, pipeEnergyButtonLabel);
+            UpdatePipeTile(PipeKind.Fluid, pipeFluidCostText, pipeFluidButton, pipeFluidButtonLabel);
+
+            // Tab 2 — Stockage
+            UpdateBuildableTile(PetitCoffreCosts, chestCostText, placeChestButton, placeChestButtonLabel, "CONSTRUIRE", "  •  6 cases");
+
+            // Tab 3 — Énergie
+            UpdateBuildableTile(CoalGenCosts, coalGenCostText, placeCoalGenButton, placeCoalGenButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(SolarGenCosts, solarGenCostText, placeSolarGenButton, placeSolarGenButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(WindGenCosts, windGenCostText, placeWindGenButton, placeWindGenButtonLabel, "CONSTRUIRE");
+        }
+
+        private void UpdateBuildableTile(List<ResourceCost> costs, Text costText, Button btn, Text btnLabel, string readyText, string suffix = "")
+        {
+            bool canAfford = inventory.HasResources(costs);
+            if (costText != null) costText.text = FormatCostLine(costs) + suffix;
+            if (btn != null)
             {
-                string cHex = canBuildChest ? "#6DFF7C" : "#FF6E64";
-                chestCostText.text = $"Coût : <color={cHex}>{woodCount}/10 Bois</color>  •  Capacité : 6 cases";
+                btn.interactable = canAfford;
+                var img = btn.GetComponent<Image>();
+                if (img != null) img.color = canAfford ? BtnReadyColor : BtnLockedColor;
             }
-            if (placeChestButton != null)
+            if (btnLabel != null)
+                btnLabel.text = canAfford ? readyText : "RESSOURCES MANQUANTES";
+        }
+
+        private void UpdatePipeTile(PipeKind kind, Text costText, Button btn, Text btnLabel)
+        {
+            ResourceType pipeRes = GetPipeResourceType(kind);
+            int inStock = inventory.GetResourceCount(pipeRes);
+            var packCosts = GetPipePackCosts(kind);
+            bool canAffordPack = inventory.HasResources(packCosts);
+            bool ready = inStock > 0 || canAffordPack;
+
+            if (costText != null)
+                costText.text = $"Lot x4 : {FormatCostLine(packCosts)}\n<color=#FFE675>En stock : {inStock}</color>";
+
+            if (btn != null)
             {
-                placeChestButton.interactable = canBuildChest;
-                var img = placeChestButton.GetComponent<Image>();
-                if (img != null) img.color = canBuildChest ? BtnReadyColor : BtnLockedColor;
+                btn.interactable = ready;
+                var img = btn.GetComponent<Image>();
+                if (img != null) img.color = ready ? BtnReadyColor : BtnLockedColor;
             }
-            if (placeChestButtonLabel != null)
-                placeChestButtonLabel.text = canBuildChest ? "CONSTRUIRE" : "10 BOIS REQUIS";
+            if (btnLabel != null)
+                btnLabel.text = inStock > 0 ? $"PLACER ({inStock})" : (canAffordPack ? "FABRIQUER x4 & PLACER" : "RESSOURCES MANQUANTES");
+        }
+
+        private string FormatCostLine(List<ResourceCost> costs)
+        {
+            if (costs == null || costs.Count == 0) return "";
+            var parts = new string[costs.Count];
+            for (int i = 0; i < costs.Count; i++)
+            {
+                var c = costs[i];
+                int owned = inventory.GetResourceCount(c.resourceType);
+                string hex = owned >= c.amount ? "#6DFF7C" : "#FF6E64";
+                parts[i] = $"<color={hex}>{owned}/{c.amount} {ResourceNode.GetMaterialDisplayName(c.resourceType)}</color>";
+            }
+            return string.Join("  +  ", parts);
         }
     }
 }

@@ -10,15 +10,22 @@ namespace CubicTycoon
     public enum BuildableKind
     {
         SmallChest,
-        UpgradeStation
+        UpgradeStation,
+        ElectricFurnace,
+        CoalGenerator,
+        SolarGenerator,
+        WindGenerator,
+        PipeItem,
+        PipeEnergy,
+        PipeFluid
     }
 
     /// <summary>
-    /// Handles Ghost Preview placement of all buildable structures aligned cleanly on terrain:
-    /// - SmallChest (10 Wood) & UpgradeStation (15 Wood + 5 Stone)
-    /// - Translucent green (valid) / red (invalid: underwater or blocked) ghost preview
-    /// - Rotate with R / PIVOTER (45 deg), Confirm with F / Click / POSER, Cancel with Escape / ANNULER
-    /// - Triggers immediate SaveSystem persistence on every successful build.
+    /// Universal Ghost Preview placement controller for all Stage 1 & Stage 2 buildings and Pipes:
+    /// - SmallChest, UpgradeStation, ElectricFurnace, Coal/Solar/Wind Generators, Pipe_Item/Energy/Fluid
+    /// - Translucent green (valid) / red (invalid) ghost aligned to Terrain.SampleHeight (pipes float at +0.65m machine port height)
+    /// - Rotate R / PIVOTER (45 deg), Confirm F / Click / POSER, Cancel Escape / ANNULER
+    /// - Automatically stays in placement mode while placing Pipes if more pipes remain in inventory!
     /// </summary>
     public class BuildPlacementController : MonoBehaviour
     {
@@ -32,6 +39,13 @@ namespace CubicTycoon
         public GameObject ghostVisualPrefab;
         public GameObject upgradeStationPrefab;
         public GameObject upgradeStationGhostPrefab;
+        public GameObject electricFurnacePrefab;
+        public GameObject coalGeneratorPrefab;
+        public GameObject solarGeneratorPrefab;
+        public GameObject windGeneratorPrefab;
+        public GameObject pipeItemPrefab;
+        public GameObject pipeEnergyPrefab;
+        public GameObject pipeFluidPrefab;
 
         [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
@@ -48,10 +62,12 @@ namespace CubicTycoon
         public BuildableKind CurrentKind { get; private set; }
         public StorageChest LastPlacedChest { get; private set; }
         public UpgradeStation LastPlacedStation { get; private set; }
+        public ElectricFurnace LastPlacedFurnace { get; private set; }
+        public PowerGenerator LastPlacedGenerator { get; private set; }
+        public PipeNode LastPlacedPipe { get; private set; }
 
+        private readonly Dictionary<BuildableKind, GameObject> _ghostCache = new Dictionary<BuildableKind, GameObject>();
         private GameObject _activeGhost;
-        private GameObject _chestGhost;
-        private GameObject _stationGhost;
         private Renderer[] _activeGhostRenderers;
         private Material _validMat;
         private Material _invalidMat;
@@ -116,10 +132,15 @@ namespace CubicTycoon
 
         public bool BeginChestPlacement() => BeginPlacement(BuildableKind.SmallChest);
 
+        public static bool IsPipeKind(BuildableKind kind)
+        {
+            return kind == BuildableKind.PipeItem || kind == BuildableKind.PipeEnergy || kind == BuildableKind.PipeFluid;
+        }
+
         public bool BeginPlacement(BuildableKind kind)
         {
             if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
-            List<ResourceCost> costs = GetCostsForKind(kind);
+            List<ResourceCost> costs = BuildMenuManager.GetCostsForBuildable(kind);
             if (inventory == null || !inventory.HasResources(costs))
                 return false;
 
@@ -128,24 +149,20 @@ namespace CubicTycoon
             IsPlacing = true;
             _yawAngle = playerCamera != null ? Mathf.Round(playerCamera.transform.eulerAngles.y / 45f) * 45f : 0f;
 
-            // Hide previous ghosts
-            if (_chestGhost != null) _chestGhost.SetActive(false);
-            if (_stationGhost != null) _stationGhost.SetActive(false);
+            foreach (var kv in _ghostCache)
+                if (kv.Value != null) kv.Value.SetActive(false);
 
-            if (kind == BuildableKind.SmallChest)
+            if (!_ghostCache.TryGetValue(kind, out GameObject ghost) || ghost == null)
             {
-                if (_chestGhost == null && ghostVisualPrefab != null)
-                    _chestGhost = CreateGhostInstance(ghostVisualPrefab, "Chest_GhostPreview");
-                _activeGhost = _chestGhost;
-            }
-            else
-            {
-                GameObject src = upgradeStationGhostPrefab != null ? upgradeStationGhostPrefab : upgradeStationPrefab;
-                if (_stationGhost == null && src != null)
-                    _stationGhost = CreateGhostInstance(src, "UpgradeStation_GhostPreview");
-                _activeGhost = _stationGhost;
+                GameObject src = GetGhostSourcePrefab(kind);
+                if (src != null)
+                {
+                    ghost = CreateGhostInstance(src, $"Ghost_{kind}");
+                    _ghostCache[kind] = ghost;
+                }
             }
 
+            _activeGhost = ghost;
             if (_activeGhost != null)
             {
                 _activeGhost.SetActive(true);
@@ -157,26 +174,52 @@ namespace CubicTycoon
             return true;
         }
 
+        private GameObject GetGhostSourcePrefab(BuildableKind kind)
+        {
+            switch (kind)
+            {
+                case BuildableKind.SmallChest:      return ghostVisualPrefab != null ? ghostVisualPrefab : storageChestPrefab;
+                case BuildableKind.UpgradeStation:  return upgradeStationGhostPrefab != null ? upgradeStationGhostPrefab : upgradeStationPrefab;
+                case BuildableKind.ElectricFurnace: return electricFurnacePrefab;
+                case BuildableKind.CoalGenerator:   return coalGeneratorPrefab;
+                case BuildableKind.SolarGenerator:  return solarGeneratorPrefab;
+                case BuildableKind.WindGenerator:   return windGeneratorPrefab;
+                case BuildableKind.PipeItem:        return pipeItemPrefab;
+                case BuildableKind.PipeEnergy:      return pipeEnergyPrefab;
+                case BuildableKind.PipeFluid:       return pipeFluidPrefab;
+                default:                            return ghostVisualPrefab;
+            }
+        }
+
+        private GameObject GetRuntimePrefab(BuildableKind kind)
+        {
+            switch (kind)
+            {
+                case BuildableKind.SmallChest:      return storageChestPrefab;
+                case BuildableKind.UpgradeStation:  return upgradeStationPrefab;
+                case BuildableKind.ElectricFurnace: return electricFurnacePrefab;
+                case BuildableKind.CoalGenerator:   return coalGeneratorPrefab;
+                case BuildableKind.SolarGenerator:  return solarGeneratorPrefab;
+                case BuildableKind.WindGenerator:   return windGeneratorPrefab;
+                case BuildableKind.PipeItem:        return pipeItemPrefab;
+                case BuildableKind.PipeEnergy:      return pipeEnergyPrefab;
+                case BuildableKind.PipeFluid:       return pipeFluidPrefab;
+                default:                            return storageChestPrefab;
+            }
+        }
+
         private static GameObject CreateGhostInstance(GameObject prefab, string name)
         {
             GameObject go = Instantiate(prefab);
             go.name = name;
             foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
-            foreach (var st in go.GetComponentsInChildren<UpgradeStation>(true)) Destroy(st);
-            foreach (var ch in go.GetComponentsInChildren<StorageChest>(true)) Destroy(ch);
+            foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) Destroy(mb);
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 r.receiveShadows = false;
             }
             return go;
-        }
-
-        private static List<ResourceCost> GetCostsForKind(BuildableKind kind)
-        {
-            return kind == BuildableKind.UpgradeStation
-                ? BuildMenuManager.UpgradeStationCosts
-                : BuildMenuManager.PetitCoffreCosts;
         }
 
         public void RotateGhost()
@@ -189,8 +232,8 @@ namespace CubicTycoon
         public void CancelPlacement()
         {
             IsPlacing = false;
-            if (_chestGhost != null) _chestGhost.SetActive(false);
-            if (_stationGhost != null) _stationGhost.SetActive(false);
+            foreach (var kv in _ghostCache)
+                if (kv.Value != null) kv.Value.SetActive(false);
             _activeGhost = null;
             if (placementHudBar != null) placementHudBar.SetActive(false);
         }
@@ -205,7 +248,7 @@ namespace CubicTycoon
                 return false;
             }
 
-            List<ResourceCost> costs = GetCostsForKind(CurrentKind);
+            List<ResourceCost> costs = BuildMenuManager.GetCostsForBuildable(CurrentKind);
             if (inventory == null || !inventory.ConsumeResources(costs))
             {
                 if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
@@ -213,28 +256,64 @@ namespace CubicTycoon
                 return false;
             }
 
-            if (CurrentKind == BuildableKind.SmallChest)
+            GameObject prefab = GetRuntimePrefab(CurrentKind);
+            if (prefab == null)
             {
-                GameObject placed = Instantiate(storageChestPrefab, _currentPlacementPos, Quaternion.Euler(0f, _yawAngle, 0f));
-                placed.name = "StorageChest_Placed";
-                LastPlacedChest = placed.GetComponent<StorageChest>();
-                if (playerMining != null)
-                    playerMining.ShowExternalToast("Petit Coffre posé ! (6 slots)", new Color(0.45f, 1.0f, 0.55f));
+                CancelPlacement();
+                return false;
             }
-            else
+
+            GameObject placed = Instantiate(prefab, _currentPlacementPos, Quaternion.Euler(0f, _yawAngle, 0f));
+            placed.name = $"{CurrentKind}_Placed";
+
+            string toast = "Construit !";
+            switch (CurrentKind)
             {
-                GameObject placed = Instantiate(upgradeStationPrefab, _currentPlacementPos, Quaternion.Euler(0f, _yawAngle, 0f));
-                placed.name = "UpgradeStation_Placed";
-                LastPlacedStation = placed.GetComponent<UpgradeStation>();
-                if (playerMining != null)
-                    playerMining.ShowExternalToast("Station d'Amélioration posée !", new Color(0.32f, 0.94f, 1.0f));
+                case BuildableKind.SmallChest:
+                    LastPlacedChest = placed.GetComponent<StorageChest>();
+                    toast = "Petit Coffre posé ! (6 slots)";
+                    break;
+                case BuildableKind.UpgradeStation:
+                    LastPlacedStation = placed.GetComponent<UpgradeStation>();
+                    toast = "Station d'Amélioration posée !";
+                    break;
+                case BuildableKind.ElectricFurnace:
+                    LastPlacedFurnace = placed.GetComponent<ElectricFurnace>();
+                    toast = "Four à Énergie posé ! (20 FE/t)";
+                    break;
+                case BuildableKind.CoalGenerator:
+                case BuildableKind.SolarGenerator:
+                case BuildableKind.WindGenerator:
+                    LastPlacedGenerator = placed.GetComponent<PowerGenerator>();
+                    toast = $"{PowerGenerator.GetDisplayName(LastPlacedGenerator.generatorKind)} posé !";
+                    break;
+                case BuildableKind.PipeItem:
+                case BuildableKind.PipeEnergy:
+                case BuildableKind.PipeFluid:
+                    LastPlacedPipe = placed.GetComponent<PipeNode>();
+                    if (LastPlacedPipe != null) LastPlacedPipe.RefreshConnectionsAndNotifyNeighbors();
+                    toast = $"{PipeNode.GetPipeKindName(LastPlacedPipe.pipeKind)} posé !";
+                    break;
             }
+
+            // Notify any nearby existing pipes that a new machine/chest was placed next to them!
+            PipeNode.RefreshAllPipesInScene();
 
             if (_audioSource != null && _placeClip != null)
                 _audioSource.PlayOneShot(_placeClip, 0.8f);
 
             SpawnBuildDust(_currentPlacementPos);
             SaveSystem.RequestImmediateSave();
+
+            if (playerMining != null)
+                playerMining.ShowExternalToast(toast, new Color(0.42f, 1.0f, 0.62f));
+
+            // Keep placement mode open for continuous Pipe building if player still has pipes!
+            if (IsPipeKind(CurrentKind) && inventory.HasResources(BuildMenuManager.GetCostsForBuildable(CurrentKind)))
+            {
+                UpdateGhostPose();
+                return true;
+            }
 
             CancelPlacement();
             return true;
@@ -244,27 +323,43 @@ namespace CubicTycoon
         {
             if (playerCamera == null) return;
 
+            bool isPipe = IsPipeKind(CurrentKind);
             Vector3 camPos = playerCamera.transform.position;
             Vector3 flatFwd = playerCamera.transform.forward;
             flatFwd.y = 0f;
             if (flatFwd.sqrMagnitude < 0.001f) flatFwd = Vector3.forward;
             flatFwd.Normalize();
 
-            Vector3 targetXZ = camPos + flatFwd * placementDistance;
+            float dist = isPipe ? 3.2f : placementDistance;
+            Vector3 targetXZ = camPos + flatFwd * dist;
+
+            // Snap pipes cleanly to a 1.0m grid so straight lines between machines align effortlessly!
+            if (isPipe)
+            {
+                targetXZ.x = Mathf.Round(targetXZ.x);
+                targetXZ.z = Mathf.Round(targetXZ.z);
+            }
+
             Terrain terrain = Terrain.activeTerrain;
             float groundY = terrain != null
                 ? terrain.SampleHeight(targetXZ) + terrain.transform.position.y
                 : camPos.y - 1.7f;
 
-            _currentPlacementPos = new Vector3(targetXZ.x, groundY, targetXZ.z);
+            _currentPlacementPos = new Vector3(targetXZ.x, groundY + (isPipe ? 0.65f : 0f), targetXZ.z);
 
-            Vector3 halfExt = CurrentKind == BuildableKind.UpgradeStation
-                ? new Vector3(0.68f, 0.55f, 0.48f)
-                : new Vector3(0.55f, 0.42f, 0.42f);
+            Vector3 halfExt = isPipe
+                ? new Vector3(0.22f, 0.22f, 0.22f)
+                : new Vector3(0.58f, 0.50f, 0.50f);
 
             bool aboveWater = groundY >= waterElevation + 0.35f;
             bool clear = true;
-            Collider[] overlaps = Physics.OverlapBox(_currentPlacementPos + Vector3.up * 0.60f, halfExt, Quaternion.Euler(0f, _yawAngle, 0f), ~0, QueryTriggerInteraction.Ignore);
+            Collider[] overlaps = Physics.OverlapBox(
+                _currentPlacementPos + (isPipe ? Vector3.zero : Vector3.up * 0.60f),
+                halfExt,
+                Quaternion.Euler(0f, _yawAngle, 0f),
+                ~0,
+                QueryTriggerInteraction.Ignore);
+
             for (int i = 0; i < overlaps.Length; i++)
             {
                 var c = overlaps[i];
@@ -272,6 +367,9 @@ namespace CubicTycoon
                 if (c.GetComponentInParent<PlayerFPSController>() != null ||
                     c.GetComponentInParent<StorageChest>() != null ||
                     c.GetComponentInParent<UpgradeStation>() != null ||
+                    c.GetComponentInParent<ElectricFurnace>() != null ||
+                    c.GetComponentInParent<PowerGenerator>() != null ||
+                    c.GetComponentInParent<PipeNode>() != null ||
                     c.GetComponentInParent<ResourceNode>() != null)
                 {
                     clear = false;
@@ -279,7 +377,7 @@ namespace CubicTycoon
                 }
             }
 
-            _canPlaceHere = aboveWater && clear && inventory != null && inventory.HasResources(GetCostsForKind(CurrentKind));
+            _canPlaceHere = aboveWater && clear && inventory != null && inventory.HasResources(BuildMenuManager.GetCostsForBuildable(CurrentKind));
 
             if (_activeGhost != null)
             {
@@ -301,9 +399,8 @@ namespace CubicTycoon
 
             if (placementHintText != null)
             {
-                string label = CurrentKind == BuildableKind.UpgradeStation ? "STATION" : "COFFRE";
                 placementHintText.text = _canPlaceHere
-                    ? $"POSER {label} : [F / Clic]  •  PIVOTER : [R]  •  ANNULER : [Échap]"
+                    ? "POSER : [F / Clic]  •  PIVOTER : [R]  •  ANNULER : [Échap]"
                     : "Emplacement invalide (eau ou obstacle)";
                 placementHintText.color = _canPlaceHere ? Color.white : new Color(1f, 0.45f, 0.40f);
             }

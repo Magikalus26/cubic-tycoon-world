@@ -50,6 +50,13 @@ namespace CubicTycoon
         public Sprite cardCopperIcon;
         public Sprite cardIronIcon;
         public Sprite cardDiamondIcon;
+        public Sprite copperIngotIcon;
+        public Sprite ironIngotIcon;
+        public Sprite steelIngotIcon;
+        public Sprite pipeItemIcon;
+        public Sprite pipeEnergyIcon;
+        public Sprite pipeFluidIcon;
+        public Sprite wrenchIcon;
 
         public int MaxSlots { get; private set; } = BASE_SLOTS;
         public int ResourceSlotCapacity => Mathf.Max(0, MaxSlots - 1);
@@ -450,6 +457,17 @@ namespace CubicTycoon
             return false;
         }
 
+        public bool IsHoldingWrench()
+        {
+            return TryGetHeldItem(out ResourceType t) && ResourceNode.IsWrench(t);
+        }
+
+        public bool IsHoldingPipe(out PipeKind kind)
+        {
+            kind = PipeKind.Item;
+            return TryGetHeldItem(out ResourceType t) && ResourceNode.IsPipeItem(t, out kind);
+        }
+
         public bool ConsumeOneFromSelectedSlot()
         {
             if (SelectedSlotIndex <= 0) return false;
@@ -540,6 +558,13 @@ namespace CubicTycoon
                 case ResourceType.CardCopper:  return cardCopperIcon;
                 case ResourceType.CardIron:    return cardIronIcon;
                 case ResourceType.CardDiamond: return cardDiamondIcon;
+                case ResourceType.CopperIngot: return copperIngotIcon;
+                case ResourceType.IronIngot:   return ironIngotIcon;
+                case ResourceType.SteelIngot:  return steelIngotIcon;
+                case ResourceType.PipeItem:    return pipeItemIcon;
+                case ResourceType.PipeEnergy:  return pipeEnergyIcon;
+                case ResourceType.PipeFluid:   return pipeFluidIcon;
+                case ResourceType.Wrench:      return wrenchIcon;
                 default:                       return null;
             }
         }

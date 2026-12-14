@@ -30,6 +30,12 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Iron, 10)
         };
 
+        public static readonly List<ResourceCost> WrenchCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Iron, 5),
+            new ResourceCost(ResourceType.Copper, 3)
+        };
+
         [Header("Core References")]
         public InventorySystem inventory;
         public PlayerMining playerMining;
@@ -38,13 +44,15 @@ namespace CubicTycoon
         public GameObject stationPanelRoot;
         public Button closeButton;
 
-        [Header("3 Upgrade Card Tiles")]
+        [Header("3 Upgrade Card Tiles + Wrench Tile")]
         public Text cardCopperCostText;
         public Button craftCardCopperButton;
         public Text cardIronCostText;
         public Button craftCardIronButton;
         public Text cardDiamondCostText;
         public Button craftCardDiamondButton;
+        public Text wrenchCostText;
+        public Button craftWrenchButton;
 
         public bool IsStationUIOpen => stationPanelRoot != null && stationPanelRoot.activeSelf;
 
@@ -77,6 +85,7 @@ namespace CubicTycoon
             if (craftCardCopperButton != null) craftCardCopperButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardCopper));
             if (craftCardIronButton != null) craftCardIronButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardIron));
             if (craftCardDiamondButton != null) craftCardDiamondButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardDiamond));
+            if (craftWrenchButton != null) craftWrenchButton.onClick.AddListener(() => TryCraftCard(ResourceType.Wrench));
 
             if (inventory != null) inventory.OnInventoryChanged += RefreshUI;
             if (stationPanelRoot != null) stationPanelRoot.SetActive(false);
@@ -119,6 +128,7 @@ namespace CubicTycoon
                 case ResourceType.CardCopper:  return CardCopperCosts;
                 case ResourceType.CardIron:    return CardIronCosts;
                 case ResourceType.CardDiamond: return CardDiamondCosts;
+                case ResourceType.Wrench:      return WrenchCosts;
                 default:                       return CardCopperCosts;
             }
         }
@@ -166,6 +176,7 @@ namespace CubicTycoon
             UpdateCardTile(CardCopperCosts, cardCopperCostText, craftCardCopperButton);
             UpdateCardTile(CardIronCosts, cardIronCostText, craftCardIronButton);
             UpdateCardTile(CardDiamondCosts, cardDiamondCostText, craftCardDiamondButton);
+            UpdateCardTile(WrenchCosts, wrenchCostText, craftWrenchButton);
         }
 
         private void UpdateCardTile(List<ResourceCost> costs, Text costLabel, Button btn)

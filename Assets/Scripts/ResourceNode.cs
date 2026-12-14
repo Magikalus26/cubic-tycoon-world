@@ -14,7 +14,14 @@ namespace CubicTycoon
         Diamond,
         CardCopper,
         CardIron,
-        CardDiamond
+        CardDiamond,
+        CopperIngot,
+        IronIngot,
+        SteelIngot,
+        PipeItem,
+        PipeEnergy,
+        PipeFluid,
+        Wrench
     }
 
     /// <summary>
@@ -282,6 +289,19 @@ namespace CubicTycoon
                    type == ResourceType.CardDiamond;
         }
 
+        public static bool IsWrench(ResourceType type) => type == ResourceType.Wrench;
+
+        public static bool IsPipeItem(ResourceType type, out PipeKind kind)
+        {
+            switch (type)
+            {
+                case ResourceType.PipeItem:   kind = PipeKind.Item;   return true;
+                case ResourceType.PipeEnergy: kind = PipeKind.Energy; return true;
+                case ResourceType.PipeFluid:  kind = PipeKind.Fluid;  return true;
+                default:                      kind = PipeKind.Item;   return false;
+            }
+        }
+
         public static string GetMaterialDisplayName(ResourceType type)
         {
             switch (type)
@@ -295,6 +315,13 @@ namespace CubicTycoon
                 case ResourceType.CardCopper:  return "Carte Cuivre";
                 case ResourceType.CardIron:    return "Carte Fer";
                 case ResourceType.CardDiamond: return "Carte Diamant";
+                case ResourceType.CopperIngot: return "Lingot Cuivre";
+                case ResourceType.IronIngot:   return "Lingot Fer";
+                case ResourceType.SteelIngot:  return "Lingot Acier";
+                case ResourceType.PipeItem:    return "Tuyau Objet";
+                case ResourceType.PipeEnergy:  return "Tuyau Énergie";
+                case ResourceType.PipeFluid:   return "Tuyau Fluide";
+                case ResourceType.Wrench:      return "Clé à molette";
                 default:                       return "Ressource";
             }
         }

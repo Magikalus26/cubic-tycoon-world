@@ -25,14 +25,18 @@ namespace CubicTycoon
         public BuildPlacementController placementController;
         public ChestUIManager chestUIManager;
         public UpgradeStationUIManager upgradeStationUIManager;
+        public MachineUIManager machineUIManager;
 
-        [Header("FPS Held Upgrade Card Viewmodels")]
+        [Header("FPS Held Upgrade Card & Wrench Viewmodels")]
         public Transform heldCardPivot;
         public GameObject cardCopperVisual;
         public GameObject cardIronVisual;
         public GameObject cardDiamondVisual;
+        public Transform heldWrenchPivot;
         [SerializeField] private Vector3 cardRestLocalPos = new Vector3(0.36f, -0.30f, 0.52f);
         [SerializeField] private Vector3 cardRestLocalEuler = new Vector3(8f, -20f, 5f);
+        [SerializeField] private Vector3 wrenchRestLocalPos = new Vector3(0.42f, -0.40f, 0.56f);
+        [SerializeField] private Vector3 wrenchRestLocalEuler = new Vector3(14f, -24f, 8f);
 
         [Header("3D Drop Prefabs (Spawned on Destruction)")]
         public GameObject dropWoodPrefab;
@@ -83,10 +87,16 @@ namespace CubicTycoon
         public ResourceNode CurrentTarget => _currentTarget;
         public StorageChest CurrentChest => _currentChest;
         public UpgradeStation CurrentStation => _currentStation;
+        public ElectricFurnace CurrentFurnace => _currentFurnace;
+        public PowerGenerator CurrentGenerator => _currentGenerator;
+        public PipeNode CurrentPipe => _currentPipe;
 
         private ResourceNode _currentTarget;
         private StorageChest _currentChest;
         private UpgradeStation _currentStation;
+        private ElectricFurnace _currentFurnace;
+        private PowerGenerator _currentGenerator;
+        private PipeNode _currentPipe;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
 
@@ -137,6 +147,11 @@ namespace CubicTycoon
                 heldCardPivot.localPosition = cardRestLocalPos;
                 heldCardPivot.localRotation = Quaternion.Euler(cardRestLocalEuler);
             }
+            if (heldWrenchPivot != null)
+            {
+                heldWrenchPivot.localPosition = wrenchRestLocalPos;
+                heldWrenchPivot.localRotation = Quaternion.Euler(wrenchRestLocalEuler);
+            }
         }
 
         private void OnDestroy()
@@ -157,13 +172,17 @@ namespace CubicTycoon
         {
             ResourceType cardType = ResourceType.Wood;
             bool holdingCard = inventory != null && inventory.IsHoldingUpgradeCard(out cardType);
-            bool showPickaxe = !holdingCard && (inventory == null || inventory.IsPickaxeEquipped);
+            bool holdingWrench = !holdingCard && inventory != null && inventory.IsHoldingWrench();
+            bool showPickaxe = !holdingCard && !holdingWrench && (inventory == null || inventory.IsPickaxeEquipped);
 
             if (pickaxeRoot != null)
                 pickaxeRoot.gameObject.SetActive(showPickaxe);
 
             if (heldCardPivot != null)
                 heldCardPivot.gameObject.SetActive(holdingCard);
+
+            if (heldWrenchPivot != null)
+                heldWrenchPivot.gameObject.SetActive(holdingWrench);
 
             if (cardCopperVisual != null)
                 cardCopperVisual.SetActive(holdingCard && cardType == ResourceType.CardCopper);
@@ -197,6 +216,9 @@ namespace CubicTycoon
             _currentTarget = null;
             _currentChest = null;
             _currentStation = null;
+            _currentFurnace = null;
+            _currentGenerator = null;
+            _currentPipe = null;
             _hasValidHit = false;
 
             if (playerCamera != null)
@@ -205,7 +227,7 @@ namespace CubicTycoon
                 Vector3 camFwd = playerCamera.transform.forward;
                 Ray ray = new Ray(camPos, camFwd);
 
-                // 0. Check for placed StorageChest or UpgradeStation within 4.5m first
+                // 0. Check for interactive buildings & pipes within 4.5m first
                 int interactHits = Physics.SphereCastNonAlloc(
                     ray, sphereCastRadius, _sphereHits, 4.5f, mineableLayers, QueryTriggerInteraction.Collide);
                 float bestInteractDist = float.MaxValue;
@@ -213,27 +235,52 @@ namespace CubicTycoon
                 {
                     Collider col = _sphereHits[i].collider;
                     if (col == null || col.transform.IsChildOf(transform)) continue;
-                    StorageChest chest = col.GetComponentInParent<StorageChest>() ?? col.GetComponentInChildren<StorageChest>();
-                    if (chest != null && _sphereHits[i].distance < bestInteractDist)
+                    float d = _sphereHits[i].distance;
+                    if (d >= bestInteractDist) continue;
+
+                    PipeNode pipe = col.GetComponentInParent<PipeNode>() ?? col.GetComponentInChildren<PipeNode>();
+                    if (pipe != null)
                     {
-                        bestInteractDist = _sphereHits[i].distance;
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
+                        _currentPipe = pipe;
+                        continue;
+                    }
+                    StorageChest chest = col.GetComponentInParent<StorageChest>() ?? col.GetComponentInChildren<StorageChest>();
+                    if (chest != null)
+                    {
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
                         _currentChest = chest;
-                        _currentStation = null;
                         continue;
                     }
                     UpgradeStation station = col.GetComponentInParent<UpgradeStation>() ?? col.GetComponentInChildren<UpgradeStation>();
-                    if (station != null && _sphereHits[i].distance < bestInteractDist)
+                    if (station != null)
                     {
-                        bestInteractDist = _sphereHits[i].distance;
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
                         _currentStation = station;
-                        _currentChest = null;
+                        continue;
+                    }
+                    ElectricFurnace furnace = col.GetComponentInParent<ElectricFurnace>() ?? col.GetComponentInChildren<ElectricFurnace>();
+                    if (furnace != null)
+                    {
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
+                        _currentFurnace = furnace;
+                        continue;
+                    }
+                    PowerGenerator gen = col.GetComponentInParent<PowerGenerator>() ?? col.GetComponentInChildren<PowerGenerator>();
+                    if (gen != null)
+                    {
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
+                        _currentGenerator = gen;
                     }
                 }
 
                 // 1. Primary generous SphereCast (radius 0.35m, range 5.5m, QueryTriggerInteraction.Collide)
-                //    Uses SphereCastNonAlloc so we safely skip PlayerFPS's own collider and Terrain,
-                //    and resolves ResourceNode via GetComponentInParent ?? GetComponentInChildren.
-                if (_currentChest == null && _currentStation == null)
+                if (!HasAnyInteractiveTarget)
                 {
                     int hitCount = Physics.SphereCastNonAlloc(
                         ray, sphereCastRadius, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Collide);
@@ -325,25 +372,37 @@ namespace CubicTycoon
 
             if (targetHudRoot != null)
             {
-                bool show = _currentChest != null || _currentStation != null || _currentTarget != null;
+                bool show = HasAnyInteractiveTarget || _currentTarget != null;
                 if (targetHudRoot.activeSelf != show) targetHudRoot.SetActive(show);
                 if (show)
                 {
-                    if (_currentStation != null)
+                    if (_currentPipe != null)
                     {
-                        if (targetNameText != null)
-                            targetNameText.text = _currentStation.GetInteractionPrompt();
-                        if (targetHealthFill != null)
-                            targetHealthFill.fillAmount = 1.0f;
+                        bool holdWrench = inventory != null && inventory.IsHoldingWrench();
+                        if (targetNameText != null) targetNameText.text = _currentPipe.GetInteractionPrompt(holdWrench);
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1.0f;
+                    }
+                    else if (_currentFurnace != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentFurnace.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentFurnace.EnergyStored / Mathf.Max(1f, _currentFurnace.EnergyCapacity);
+                    }
+                    else if (_currentGenerator != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentGenerator.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentGenerator.EnergyStored / Mathf.Max(1f, _currentGenerator.EnergyCapacity);
+                    }
+                    else if (_currentStation != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentStation.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1.0f;
                     }
                     else if (_currentChest != null)
                     {
                         ResourceType cardType = ResourceType.Wood;
                         bool holdingCard = inventory != null && inventory.IsHoldingUpgradeCard(out cardType);
-                        if (targetNameText != null)
-                            targetNameText.text = _currentChest.GetInteractionPrompt(holdingCard, cardType);
-                        if (targetHealthFill != null)
-                            targetHealthFill.fillAmount = 1.0f;
+                        if (targetNameText != null) targetNameText.text = _currentChest.GetInteractionPrompt(holdingCard, cardType);
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1.0f;
                     }
                     else if (_currentTarget != null)
                     {
@@ -357,12 +416,24 @@ namespace CubicTycoon
 
             if (crosshairImage != null)
             {
-                crosshairImage.color = (_currentChest != null || _currentStation != null)
+                crosshairImage.color = HasAnyInteractiveTarget
                     ? new Color(0.28f, 0.94f, 1.00f, 1.0f)
                     : (_currentTarget != null
                         ? new Color(1.00f, 0.88f, 0.25f, 1.0f)
                         : new Color(1.00f, 1.00f, 1.00f, 0.85f));
             }
+        }
+
+        private bool HasAnyInteractiveTarget =>
+            _currentPipe != null || _currentChest != null || _currentStation != null || _currentFurnace != null || _currentGenerator != null;
+
+        private void ClearInteractiveTargets()
+        {
+            _currentPipe = null;
+            _currentChest = null;
+            _currentStation = null;
+            _currentFurnace = null;
+            _currentGenerator = null;
         }
 
         private bool IsPointerOverInteractiveUI(Vector2 screenPos)
@@ -421,18 +492,52 @@ namespace CubicTycoon
 
             if (wantMine && _cooldownTimer <= 0f)
             {
-                // Station or Chest interaction takes priority over pickaxe mining!
+                // Pipe / Machine / Station / Chest interactions take priority over mining!
+                if (_currentPipe != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    InteractWithCurrentPipe();
+                    return;
+                }
+                if (_currentFurnace != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    InteractWithCurrentFurnace();
+                    return;
+                }
+                if (_currentGenerator != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    InteractWithCurrentGenerator();
+                    return;
+                }
                 if (_currentStation != null)
                 {
                     _cooldownTimer = 0.35f;
                     InteractWithCurrentStation();
                     return;
                 }
-
                 if (_currentChest != null)
                 {
                     _cooldownTimer = 0.35f;
                     InteractWithCurrentChest();
+                    return;
+                }
+
+                // If holding a Pipe in hotbar -> launch Pipe Ghost Placement directly!
+                if (inventory != null && inventory.IsHoldingPipe(out PipeKind heldPipeKind))
+                {
+                    _cooldownTimer = 0.35f;
+                    if (placementController != null)
+                        placementController.BeginPlacement(BuildMenuManager.GetPipeBuildableKind(heldPipeKind));
+                    return;
+                }
+
+                // If holding Wrench and not aiming at a Pipe -> brief hint
+                if (inventory != null && inventory.IsHoldingWrench())
+                {
+                    _cooldownTimer = 0.35f;
+                    ShowExternalToast("Visez un Tuyau pour changer Extraction / Insertion !", new Color(1.0f, 0.82f, 0.32f));
                     return;
                 }
 
@@ -450,6 +555,51 @@ namespace CubicTycoon
                 }
                 TriggerSwing();
             }
+        }
+
+        public bool InteractWithCurrentPipe()
+        {
+            if (_currentPipe == null) return false;
+            if (inventory == null || !inventory.IsHoldingWrench())
+            {
+                ShowExternalToast("Équipez la Clé à molette pour régler le tuyau !", new Color(1.0f, 0.78f, 0.28f));
+                return false;
+            }
+            _currentPipe.CycleModeWithWrench(out string msg);
+            PlayHitAudio(ResourceType.Iron, false);
+            ShowExternalToast(msg, new Color(0.45f, 0.96f, 1.0f));
+            return true;
+        }
+
+        public bool InteractWithCurrentFurnace()
+        {
+            if (_currentFurnace == null) return false;
+            if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+            if (machineUIManager != null)
+            {
+                machineUIManager.OpenFurnace(_currentFurnace);
+                return true;
+            }
+            return false;
+        }
+
+        public bool InteractWithCurrentGenerator()
+        {
+            if (_currentGenerator == null) return false;
+            if (_currentGenerator.generatorKind == GeneratorKind.Coal)
+            {
+                if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                if (machineUIManager != null)
+                {
+                    machineUIManager.OpenCoalGenerator(_currentGenerator);
+                    return true;
+                }
+            }
+            else
+            {
+                ShowExternalToast(_currentGenerator.GetInteractionPrompt(), new Color(0.45f, 0.96f, 1.0f));
+            }
+            return true;
         }
 
         public bool InteractWithCurrentStation()
@@ -587,7 +737,8 @@ namespace CubicTycoon
         {
             bool pickActive = pickaxeRoot != null && pickaxeRoot.gameObject.activeSelf;
             bool cardActive = heldCardPivot != null && heldCardPivot.gameObject.activeSelf;
-            if (!pickActive && !cardActive) return;
+            bool wrenchActive = heldWrenchPivot != null && heldWrenchPivot.gameObject.activeSelf;
+            if (!pickActive && !cardActive && !wrenchActive) return;
 
             // 1. Idle breathing & smooth walk bobbing / sway
             float horizSpeed = 0f;
@@ -674,6 +825,12 @@ namespace CubicTycoon
             {
                 heldCardPivot.localPosition = cardRestLocalPos + bobOffset * 0.7f;
                 heldCardPivot.localRotation = Quaternion.Euler(cardRestLocalEuler + swayEuler * 0.8f);
+            }
+
+            if (heldWrenchPivot != null && heldWrenchPivot.gameObject.activeSelf)
+            {
+                heldWrenchPivot.localPosition = wrenchRestLocalPos + bobOffset * 0.85f;
+                heldWrenchPivot.localRotation = Quaternion.Euler(wrenchRestLocalEuler + swayEuler);
             }
         }
 

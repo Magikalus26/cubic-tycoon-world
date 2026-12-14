@@ -27,12 +27,21 @@ namespace CubicTycoon
         [Serializable]
         public class SavedBuildingData
         {
-            public string buildingType; // "StorageChest" or "UpgradeStation"
+            public string buildingType; // "StorageChest", "UpgradeStation", "ElectricFurnace", "CoalGenerator", "SolarGenerator", "WindGenerator", "PipeNode"
             public float posX;
             public float posY;
             public float posZ;
             public float rotY;
-            public int tier;            // ChestTier for chests
+            public int tier;            // ChestTier for chests, GeneratorKind for gens, PipeKind for pipes
+            public int subMode;         // PipeEndpointMode for pipes
+            public float energyStored;
+            public int coalStored;
+            public float burnTime;
+            public int furnaceInType;
+            public int furnaceInCount;
+            public int furnaceOutType;
+            public int furnaceOutCount;
+            public float furnaceProgress;
             public List<SavedSlotData> storedItems = new List<SavedSlotData>();
         }
 
@@ -62,6 +71,13 @@ namespace CubicTycoon
         [Header("Buildable Prefabs for Restoration")]
         public GameObject storageChestPrefab;
         public GameObject upgradeStationPrefab;
+        public GameObject electricFurnacePrefab;
+        public GameObject coalGeneratorPrefab;
+        public GameObject solarGeneratorPrefab;
+        public GameObject windGeneratorPrefab;
+        public GameObject pipeItemPrefab;
+        public GameObject pipeEnergyPrefab;
+        public GameObject pipeFluidPrefab;
 
         [Header("Manual Save & Reset UI")]
         public Button saveButton;
@@ -268,8 +284,68 @@ namespace CubicTycoon
                     posX = st.transform.position.x,
                     posY = st.transform.position.y,
                     posZ = st.transform.position.z,
-                    rotY = st.transform.eulerAngles.y,
-                    tier = 0
+                    rotY = st.transform.eulerAngles.y
+                });
+            }
+
+            // Save all placed PowerGenerators (Coal, Solar, Wind + EnergyBuffer + Coal fuel)
+            var gens = FindObjectsByType<PowerGenerator>();
+            for (int i = 0; i < gens.Length; i++)
+            {
+                var g = gens[i];
+                if (g == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = "PowerGenerator",
+                    posX = g.transform.position.x,
+                    posY = g.transform.position.y,
+                    posZ = g.transform.position.z,
+                    rotY = g.transform.eulerAngles.y,
+                    tier = (int)g.generatorKind,
+                    energyStored = g.EnergyStored,
+                    coalStored = g.CoalStored,
+                    burnTime = g.BurnTimeRemaining
+                });
+            }
+
+            // Save all placed ElectricFurnaces (EnergyBuffer + input/coal/output/progress)
+            var furnaces = FindObjectsByType<ElectricFurnace>();
+            for (int i = 0; i < furnaces.Length; i++)
+            {
+                var f = furnaces[i];
+                if (f == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = "ElectricFurnace",
+                    posX = f.transform.position.x,
+                    posY = f.transform.position.y,
+                    posZ = f.transform.position.z,
+                    rotY = f.transform.eulerAngles.y,
+                    energyStored = f.EnergyStored,
+                    furnaceInType = (int)f.InputType,
+                    furnaceInCount = f.InputCount,
+                    coalStored = f.SecondaryCoalCount,
+                    furnaceOutType = (int)f.OutputType,
+                    furnaceOutCount = f.OutputCount,
+                    furnaceProgress = f.SmeltProgress
+                });
+            }
+
+            // Save all placed PipeNodes (PipeKind + Wrench-configured Extract/Insert/Disconnected mode)
+            var pipes = FindObjectsByType<PipeNode>();
+            for (int i = 0; i < pipes.Length; i++)
+            {
+                var p = pipes[i];
+                if (p == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = "PipeNode",
+                    posX = p.transform.position.x,
+                    posY = p.transform.position.y,
+                    posZ = p.transform.position.z,
+                    rotY = p.transform.eulerAngles.y,
+                    tier = (int)p.pipeKind,
+                    subMode = (int)p.endpointMode
                 });
             }
 
@@ -362,9 +438,43 @@ namespace CubicTycoon
                         GameObject go = Instantiate(upgradeStationPrefab, pos, rot);
                         go.name = "UpgradeStation_Saved";
                     }
+                    else if (b.buildingType == "PowerGenerator")
+                    {
+                        GeneratorKind gk = (GeneratorKind)Mathf.Clamp(b.tier, 0, 2);
+                        GameObject pref = gk == GeneratorKind.Solar ? solarGeneratorPrefab : (gk == GeneratorKind.Wind ? windGeneratorPrefab : coalGeneratorPrefab);
+                        if (pref != null)
+                        {
+                            GameObject go = Instantiate(pref, pos, rot);
+                            go.name = $"Gen_{gk}_Saved";
+                            var gen = go.GetComponent<PowerGenerator>();
+                            if (gen != null) gen.RestoreState(b.energyStored, b.coalStored, b.burnTime);
+                        }
+                    }
+                    else if (b.buildingType == "ElectricFurnace" && electricFurnacePrefab != null)
+                    {
+                        GameObject go = Instantiate(electricFurnacePrefab, pos, rot);
+                        go.name = "ElectricFurnace_Saved";
+                        var fur = go.GetComponent<ElectricFurnace>();
+                        if (fur != null)
+                            fur.RestoreState(b.energyStored, (ResourceType)b.furnaceInType, b.furnaceInCount, b.coalStored, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
+                    }
+                    else if (b.buildingType == "PipeNode")
+                    {
+                        PipeKind pk = (PipeKind)Mathf.Clamp(b.tier, 0, 2);
+                        GameObject pref = pk == PipeKind.Energy ? pipeEnergyPrefab : (pk == PipeKind.Fluid ? pipeFluidPrefab : pipeItemPrefab);
+                        if (pref != null)
+                        {
+                            GameObject go = Instantiate(pref, pos, rot);
+                            go.name = $"Pipe_{pk}_Saved";
+                            var pn = go.GetComponent<PipeNode>();
+                            if (pn != null) pn.SetModeFromSave((PipeEndpointMode)Mathf.Clamp(b.subMode, 0, 2));
+                        }
+                    }
                 }
             }
 
+            Physics.SyncTransforms();
+            PipeNode.RefreshAllPipesInScene();
             return true;
         }
 
@@ -418,6 +528,30 @@ namespace CubicTycoon
                 if (stations[i] == null) continue;
                 stations[i].gameObject.SetActive(false);
                 Destroy(stations[i].gameObject);
+            }
+
+            var gens = FindObjectsByType<PowerGenerator>();
+            for (int i = 0; i < gens.Length; i++)
+            {
+                if (gens[i] == null) continue;
+                gens[i].gameObject.SetActive(false);
+                Destroy(gens[i].gameObject);
+            }
+
+            var furnaces = FindObjectsByType<ElectricFurnace>();
+            for (int i = 0; i < furnaces.Length; i++)
+            {
+                if (furnaces[i] == null) continue;
+                furnaces[i].gameObject.SetActive(false);
+                Destroy(furnaces[i].gameObject);
+            }
+
+            var pipes = FindObjectsByType<PipeNode>();
+            for (int i = 0; i < pipes.Length; i++)
+            {
+                if (pipes[i] == null) continue;
+                pipes[i].gameObject.SetActive(false);
+                Destroy(pipes[i].gameObject);
             }
         }
     }

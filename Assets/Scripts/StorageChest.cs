@@ -18,7 +18,7 @@ namespace CubicTycoon
     /// Placeable storage chest with 4 visual/capacity tiers (Basic 6 -> Copper 9 -> Iron 12 -> Diamond 15),
     /// articulated Lid opening animation (55 deg), item preservation across upgrades, and golden flash + particles + SFX.
     /// </summary>
-    public class StorageChest : MonoBehaviour
+    public class StorageChest : MonoBehaviour, IItemContainer
     {
         public const int MAX_CHEST_SLOTS = 15;
 
@@ -443,6 +443,27 @@ namespace CubicTycoon
             }
             OnChestChanged?.Invoke();
             return true;
+        }
+
+        // IItemContainer implementation for Pipe_Item automation
+        public bool TryInsertItem(ResourceType type, int amount)
+        {
+            return TryAddItems(type, amount) > 0;
+        }
+
+        public bool TryExtractItem(out ResourceType type, int maxAmount, out int extracted)
+        {
+            type = ResourceType.Wood;
+            extracted = 0;
+            int cap = SlotCapacity;
+            for (int i = 0; i < cap; i++)
+            {
+                if (_slots[i].hasItem && _slots[i].count > 0)
+                {
+                    return TryRemoveFromSlot(i, maxAmount, out type, out extracted);
+                }
+            }
+            return false;
         }
 
         private static AudioClip CreateWoodCreakClip()
