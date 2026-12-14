@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -6,14 +7,43 @@ namespace CubicTycoon
 {
     /// <summary>
     /// Top-right BUILD HUD button (B shortcut) and 5-category Build Menu:
-    /// 0: Machine (Bientôt disponible)
-    /// 1: Automatisation (Bientôt disponible)
-    /// 2: Stockage -> Petit Coffre (6 slots, 10 Fer) -> starts Ghost Placement mode
-    /// 3: Énergie (Bientôt disponible)
+    /// 0: Machine (Bientôt disponible — unified ResourceCost ready)
+    /// 1: Automatisation (Bientôt disponible — unified ResourceCost ready)
+    /// 2: Stockage -> Petit Coffre (6 slots, ResourceType.Wood x10) -> starts Ghost Placement mode
+    /// 3: Énergie (Bientôt disponible — unified ResourceCost ready)
     /// 4: Amélioration -> 3 equipable Chest Upgrade Cards (Cuivre, Fer, Diamant) crafted into player inventory.
+    /// All checks & deductions strictly use InventorySystem.GetResourceCount / HasResources / ConsumeResources.
     /// </summary>
     public class BuildMenuManager : MonoBehaviour
     {
+        public static readonly List<ResourceCost> PetitCoffreCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 10)
+        };
+
+        public static readonly List<ResourceCost> CardCopperCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Copper, 10),
+            new ResourceCost(ResourceType.Wood, 5)
+        };
+
+        public static readonly List<ResourceCost> CardIronCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Iron, 15),
+            new ResourceCost(ResourceType.Copper, 5)
+        };
+
+        public static readonly List<ResourceCost> CardDiamondCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Diamond, 10),
+            new ResourceCost(ResourceType.Iron, 10)
+        };
+
+        // Placeholder recipe lists for future tabs (all using the exact same unified ResourceCost structure)
+        public static readonly List<ResourceCost> MachinePlaceholderCosts = new List<ResourceCost>();
+        public static readonly List<ResourceCost> AutomationPlaceholderCosts = new List<ResourceCost>();
+        public static readonly List<ResourceCost> EnergyPlaceholderCosts = new List<ResourceCost>();
+
         [Header("Core References")]
         public InventorySystem inventory;
         public BuildPlacementController placementController;
@@ -45,7 +75,7 @@ namespace CubicTycoon
         public Button craftCardDiamondButton;
 
         public bool IsBuildMenuOpen => buildMenuPanel != null && buildMenuPanel.activeSelf;
-        public int ActiveTabIndex { get; private set; } = 2; // Default to Stockage so player sees Chest right away!
+        public int ActiveTabIndex { get; private set; } = 2; // Stockage by default
 
         private AudioSource _audioSource;
         private AudioClip _craftClip;
@@ -57,6 +87,8 @@ namespace CubicTycoon
 
         private void Awake()
         {
+            ResolveReferences();
+
             _audioSource = gameObject.AddComponent<AudioSource>();
             _audioSource.playOnAwake = false;
             _audioSource.spatialBlend = 0f;
@@ -64,8 +96,17 @@ namespace CubicTycoon
             _craftClip = CreateCraftChimeClip();
         }
 
+        private void ResolveReferences()
+        {
+            if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
+            if (placementController == null) placementController = FindAnyObjectByType<BuildPlacementController>();
+            if (playerMining == null) playerMining = FindAnyObjectByType<PlayerMining>();
+        }
+
         private void Start()
         {
+            ResolveReferences();
+
             if (openBuildButton != null) openBuildButton.onClick.AddListener(ToggleBuildMenu);
             if (closeBuildButton != null) closeBuildButton.onClick.AddListener(CloseBuildMenu);
 
@@ -75,7 +116,7 @@ namespace CubicTycoon
                 {
                     int captured = i;
                     if (tabButtons[i] != null)
-                        tabButtons[i].onClick.AddListener(() => SelectTab(captured));
+                        tabButtons[i].onClick.AddListener(() => OnTabChanged(captured));
                 }
             }
 
@@ -86,7 +127,7 @@ namespace CubicTycoon
 
             if (inventory != null) inventory.OnInventoryChanged += RefreshUI;
             if (buildMenuPanel != null) buildMenuPanel.SetActive(false);
-            SelectTab(2); // Stockage
+            OnTabChanged(2); // Stockage
         }
 
         private void OnDestroy()
@@ -119,6 +160,7 @@ namespace CubicTycoon
 
         public void OpenBuildMenu()
         {
+            ResolveReferences();
             if (buildMenuPanel == null) return;
             if (placementController != null && placementController.IsPlacing)
                 placementController.CancelPlacement();
@@ -136,8 +178,11 @@ namespace CubicTycoon
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
-        public void SelectTab(int index)
+        public void SelectTab(int index) => OnTabChanged(index);
+
+        public void OnTabChanged(int index)
         {
+            ResolveReferences();
             if (tabPages == null || index < 0 || index >= tabPages.Length) return;
             ActiveTabIndex = index;
 
@@ -150,12 +195,25 @@ namespace CubicTycoon
             RefreshUI();
         }
 
+        public static List<ResourceCost> GetCardCosts(ResourceType cardType)
+        {
+            switch (cardType)
+            {
+                case ResourceType.CardCopper:  return CardCopperCosts;
+                case ResourceType.CardIron:    return CardIronCosts;
+                case ResourceType.CardDiamond: return CardDiamondCosts;
+                default:                       return CardCopperCosts;
+            }
+        }
+
         public bool TryStartPlaceChest()
         {
+            ResolveReferences();
             if (inventory == null || placementController == null) return false;
-            if (!inventory.HasEnough(ResourceType.Wood, 10))
+            if (!inventory.HasResources(PetitCoffreCosts))
             {
                 if (playerMining != null) playerMining.ShowExternalToast("Il faut 10 Bois !", new Color(1f, 0.35f, 0.28f));
+                RefreshUI();
                 return false;
             }
             CloseBuildMenu();
@@ -164,15 +222,14 @@ namespace CubicTycoon
 
         public bool TryCraftCard(ResourceType cardType)
         {
+            ResolveReferences();
             if (inventory == null) return false;
 
-            ResourceType c1Type; int c1Amt;
-            ResourceType c2Type; int c2Amt;
-            GetCardRecipe(cardType, out c1Type, out c1Amt, out c2Type, out c2Amt);
-
-            if (!inventory.HasEnough(c1Type, c1Amt) || !inventory.HasEnough(c2Type, c2Amt))
+            List<ResourceCost> costs = GetCardCosts(cardType);
+            if (!inventory.HasResources(costs))
             {
                 if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
+                RefreshUI();
                 return false;
             }
 
@@ -182,8 +239,9 @@ namespace CubicTycoon
                 return false;
             }
 
-            inventory.ConsumeResource(c1Type, c1Amt);
-            inventory.ConsumeResource(c2Type, c2Amt);
+            if (!inventory.ConsumeResources(costs))
+                return false;
+
             inventory.TryAddResource(cardType, 1);
 
             if (_audioSource != null && _craftClip != null)
@@ -196,27 +254,14 @@ namespace CubicTycoon
             return true;
         }
 
-        public static void GetCardRecipe(ResourceType cardType, out ResourceType r1, out int a1, out ResourceType r2, out int a2)
-        {
-            switch (cardType)
-            {
-                case ResourceType.CardCopper:
-                    r1 = ResourceType.Copper; a1 = 10; r2 = ResourceType.Wood; a2 = 5; return;
-                case ResourceType.CardIron:
-                    r1 = ResourceType.Iron; a1 = 15; r2 = ResourceType.Copper; a2 = 5; return;
-                case ResourceType.CardDiamond:
-                default:
-                    r1 = ResourceType.Diamond; a1 = 10; r2 = ResourceType.Iron; a2 = 10; return;
-            }
-        }
-
         public void RefreshUI()
         {
+            ResolveReferences();
             if (inventory == null) return;
 
-            // 1. Petit Coffre (10 Bois)
-            int woodCount = inventory.GetCount(ResourceType.Wood);
-            bool canBuildChest = woodCount >= 10;
+            // 1. Tab Stockage: Petit Coffre (ResourceType.Wood = 10)
+            int woodCount = inventory.GetResourceCount(ResourceType.Wood);
+            bool canBuildChest = inventory.HasResources(PetitCoffreCosts);
             if (chestCostText != null)
             {
                 string cHex = canBuildChest ? "#6DFF7C" : "#FF6E64";
@@ -229,28 +274,27 @@ namespace CubicTycoon
                 if (img != null) img.color = canBuildChest ? BtnReadyColor : BtnLockedColor;
             }
             if (placeChestButtonLabel != null)
-                placeChestButtonLabel.text = canBuildChest ? "PLACER COFFRE" : "10 BOIS REQUIS";
+                placeChestButtonLabel.text = canBuildChest ? "CONSTRUIRE" : "10 BOIS REQUIS";
 
-            // 2. 3 Upgrade Cards
-            UpdateCardButton(ResourceType.CardCopper, cardCopperCostText, craftCardCopperButton);
-            UpdateCardButton(ResourceType.CardIron, cardIronCostText, craftCardIronButton);
-            UpdateCardButton(ResourceType.CardDiamond, cardDiamondCostText, craftCardDiamondButton);
+            // 2. Tab Amélioration: 3 Upgrade Cards (strictly using HasResources & GetResourceCount)
+            UpdateCardButton(CardCopperCosts, cardCopperCostText, craftCardCopperButton);
+            UpdateCardButton(CardIronCosts, cardIronCostText, craftCardIronButton);
+            UpdateCardButton(CardDiamondCosts, cardDiamondCostText, craftCardDiamondButton);
         }
 
-        private void UpdateCardButton(ResourceType cardType, Text costLabel, Button btn)
+        private void UpdateCardButton(List<ResourceCost> costs, Text costLabel, Button btn)
         {
-            GetCardRecipe(cardType, out ResourceType r1, out int a1, out ResourceType r2, out int a2);
-            int h1 = inventory.GetCount(r1);
-            int h2 = inventory.GetCount(r2);
-            bool ok1 = h1 >= a1;
-            bool ok2 = h2 >= a2;
-            bool canCraft = ok1 && ok2;
+            bool canCraft = inventory.HasResources(costs);
 
-            if (costLabel != null)
+            if (costLabel != null && costs != null && costs.Count >= 2)
             {
-                string hex1 = ok1 ? "#6DFF7C" : "#FF6E64";
-                string hex2 = ok2 ? "#6DFF7C" : "#FF6E64";
-                costLabel.text = $"<color={hex1}>{h1}/{a1} {ResourceNode.GetMaterialDisplayName(r1)}</color>   +   <color={hex2}>{h2}/{a2} {ResourceNode.GetMaterialDisplayName(r2)}</color>";
+                var c1 = costs[0];
+                var c2 = costs[1];
+                int h1 = inventory.GetResourceCount(c1.resourceType);
+                int h2 = inventory.GetResourceCount(c2.resourceType);
+                string hex1 = h1 >= c1.amount ? "#6DFF7C" : "#FF6E64";
+                string hex2 = h2 >= c2.amount ? "#6DFF7C" : "#FF6E64";
+                costLabel.text = $"<color={hex1}>{h1}/{c1.amount} {ResourceNode.GetMaterialDisplayName(c1.resourceType)}</color>   +   <color={hex2}>{h2}/{c2.amount} {ResourceNode.GetMaterialDisplayName(c2.resourceType)}</color>";
             }
 
             if (btn != null)

@@ -18,6 +18,23 @@ namespace CubicTycoon
     }
 
     /// <summary>
+    /// Single unified resource cost entry shared by InventorySystem, BuildMenuManager,
+    /// BuildPlacementController, and SkillTreeManager (zero string-based comparisons).
+    /// </summary>
+    [Serializable]
+    public struct ResourceCost
+    {
+        public ResourceType resourceType;
+        public int amount;
+
+        public ResourceCost(ResourceType type, int amount)
+        {
+            this.resourceType = type;
+            this.amount = amount;
+        }
+    }
+
+    /// <summary>
     /// Harvestable world resource (Tree, Rock, or Ore) with:
     /// - Hit wobble (X/Z tilt + punch scale) & 0.08s bright white hit flash (zero material leak via MPB)
     /// - Destruction animation: 90-degree sideways timber fall (0.5s) for trees, elastic shatter shrink for rocks/ores

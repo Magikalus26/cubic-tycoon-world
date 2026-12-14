@@ -50,6 +50,8 @@ namespace CubicTycoon
         private void Awake()
         {
             if (playerCamera == null) playerCamera = Camera.main;
+            if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
+            if (playerMining == null) playerMining = FindAnyObjectByType<PlayerMining>();
 
             _audioSource = gameObject.AddComponent<AudioSource>();
             _audioSource.playOnAwake = false;
@@ -102,7 +104,8 @@ namespace CubicTycoon
 
         public bool BeginChestPlacement()
         {
-            if (inventory == null || !inventory.HasEnough(ResourceType.Wood, chestWoodCost))
+            if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
+            if (inventory == null || !inventory.HasResources(BuildMenuManager.PetitCoffreCosts))
                 return false;
 
             SkillTreeManager.CloseAllMenusExcept(null);
@@ -152,7 +155,7 @@ namespace CubicTycoon
                 if (playerMining != null) playerMining.ShowExternalToast("Zone bloquée ou sous l'eau !", new Color(1f, 0.35f, 0.28f));
                 return false;
             }
-            if (inventory == null || !inventory.ConsumeResource(ResourceType.Wood, chestWoodCost))
+            if (inventory == null || !inventory.ConsumeResources(BuildMenuManager.PetitCoffreCosts))
             {
                 if (playerMining != null) playerMining.ShowExternalToast($"Il faut {chestWoodCost} Bois !", new Color(1f, 0.35f, 0.28f));
                 CancelPlacement();
@@ -209,7 +212,7 @@ namespace CubicTycoon
                 }
             }
 
-            _canPlaceHere = aboveWater && clear && inventory != null && inventory.HasEnough(ResourceType.Wood, chestWoodCost);
+            _canPlaceHere = aboveWater && clear && inventory != null && inventory.HasResources(BuildMenuManager.PetitCoffreCosts);
 
             if (_ghostInstance != null)
             {

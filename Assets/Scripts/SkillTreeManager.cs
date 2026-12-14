@@ -13,19 +13,6 @@ namespace CubicTycoon
     public class SkillTreeManager : MonoBehaviour
     {
         [Serializable]
-        public struct ResourceCost
-        {
-            public ResourceType resourceType;
-            public int amount;
-
-            public ResourceCost(ResourceType t, int a)
-            {
-                resourceType = t;
-                amount = a;
-            }
-        }
-
-        [Serializable]
         public class SkillTierDef
         {
             public string title;
@@ -234,16 +221,11 @@ namespace CubicTycoon
 
         public bool CanAffordTier(int tierIdx)
         {
+            if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
             if (inventory == null || _tiers == null || tierIdx < 0 || tierIdx >= _tiers.Length) return false;
             if (tierIdx != UnlockedTierCount) return false; // Must unlock sequentially!
 
-            var costs = _tiers[tierIdx].costs;
-            for (int i = 0; i < costs.Length; i++)
-            {
-                if (!inventory.HasEnough(costs[i].resourceType, costs[i].amount))
-                    return false;
-            }
-            return true;
+            return inventory.HasResources(_tiers[tierIdx].costs);
         }
 
         public bool TryUnlockTier(int tierIdx)
@@ -252,12 +234,9 @@ namespace CubicTycoon
 
             SkillTierDef tier = _tiers[tierIdx];
 
-            // Deduct exact resources from inventory
-            for (int i = 0; i < tier.costs.Length; i++)
-            {
-                if (!inventory.ConsumeResource(tier.costs[i].resourceType, tier.costs[i].amount))
-                    return false;
-            }
+            // Atomically deduct exact resources via unified InventorySystem.ConsumeResources
+            if (!inventory.ConsumeResources(tier.costs))
+                return false;
 
             UnlockedTierCount = tierIdx + 1;
             inventory.ExpandCapacity(tier.bonusSlots);

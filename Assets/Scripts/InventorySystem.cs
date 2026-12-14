@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -248,21 +249,87 @@ namespace CubicTycoon
             return remaining == 0;
         }
 
-        public int GetCount(ResourceType type)
+        /// <summary>
+        /// Single source of truth for counting any ResourceType across all unlocked inventory slots.
+        /// </summary>
+        public int GetResourceCount(ResourceType type)
         {
             int total = 0;
             int cap = ResourceSlotCapacity;
             for (int i = 0; i < cap; i++)
             {
-                if (_resourceSlots[i].hasItem && _resourceSlots[i].resourceType == type)
+                if (_resourceSlots[i].hasItem && _resourceSlots[i].count > 0 && _resourceSlots[i].resourceType == type)
                     total += _resourceSlots[i].count;
             }
             return total;
         }
 
+        public int GetCount(ResourceType type) => GetResourceCount(type);
+
         public bool HasEnough(ResourceType type, int amount)
         {
-            return GetCount(type) >= amount;
+            return GetResourceCount(type) >= amount;
+        }
+
+        /// <summary>
+        /// Checks whether the player holds all required ResourceCost entries simultaneously.
+        /// </summary>
+        public bool HasResources(List<ResourceCost> costs)
+        {
+            if (costs == null || costs.Count == 0) return true;
+            for (int i = 0; i < costs.Count; i++)
+            {
+                if (costs[i].amount > 0 && GetResourceCount(costs[i].resourceType) < costs[i].amount)
+                    return false;
+            }
+            return true;
+        }
+
+        public bool HasResources(ResourceCost[] costs)
+        {
+            if (costs == null || costs.Length == 0) return true;
+            for (int i = 0; i < costs.Length; i++)
+            {
+                if (costs[i].amount > 0 && GetResourceCount(costs[i].resourceType) < costs[i].amount)
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Atomically verifies and consumes all ResourceCost entries in one batch.
+        /// Returns false without modifying inventory if any single resource is insufficient.
+        /// </summary>
+        public bool ConsumeResources(List<ResourceCost> costs)
+        {
+            if (!HasResources(costs)) return false;
+            if (costs == null || costs.Count == 0) return true;
+
+            for (int i = 0; i < costs.Count; i++)
+            {
+                if (costs[i].amount > 0)
+                    DeductInternal(costs[i].resourceType, costs[i].amount);
+            }
+
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            return true;
+        }
+
+        public bool ConsumeResources(ResourceCost[] costs)
+        {
+            if (!HasResources(costs)) return false;
+            if (costs == null || costs.Length == 0) return true;
+
+            for (int i = 0; i < costs.Length; i++)
+            {
+                if (costs[i].amount > 0)
+                    DeductInternal(costs[i].resourceType, costs[i].amount);
+            }
+
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            return true;
         }
 
         /// <summary>
@@ -274,6 +341,14 @@ namespace CubicTycoon
             if (amount <= 0) return true;
             if (!HasEnough(type, amount)) return false;
 
+            DeductInternal(type, amount);
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            return true;
+        }
+
+        private void DeductInternal(ResourceType type, int amount)
+        {
             int remaining = amount;
             int cap = ResourceSlotCapacity;
             for (int i = cap - 1; i >= 0 && remaining > 0; i--)
@@ -290,10 +365,6 @@ namespace CubicTycoon
                     }
                 }
             }
-
-            RefreshAllUI();
-            OnInventoryChanged?.Invoke();
-            return true;
         }
 
         public void RefreshAllUI()

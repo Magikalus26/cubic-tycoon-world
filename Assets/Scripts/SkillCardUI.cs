@@ -72,7 +72,7 @@ namespace CubicTycoon
             string tierName,
             int bonusSlots,
             int resultingTotalSlots,
-            SkillTreeManager.ResourceCost[] costs,
+            ResourceCost[] costs,
             InventorySystem inv,
             SkillCardState state)
         {
@@ -81,8 +81,8 @@ namespace CubicTycoon
             if (bonusText != null) bonusText.text = $"+{bonusSlots} Cases  →  {resultingTotalSlots} Slots";
 
             // Render cost rows with icons & live color-coded counters
-            SetCostRow(costRow1, costIcon1, costText1, costs != null && costs.Length > 0 ? costs[0] : (SkillTreeManager.ResourceCost?)null, inv, state);
-            SetCostRow(costRow2, costIcon2, costText2, costs != null && costs.Length > 1 ? costs[1] : (SkillTreeManager.ResourceCost?)null, inv, state);
+            SetCostRow(costRow1, costIcon1, costText1, costs != null && costs.Length > 0 ? costs[0] : (ResourceCost?)null, inv, state);
+            SetCostRow(costRow2, costIcon2, costText2, costs != null && costs.Length > 1 ? costs[1] : (ResourceCost?)null, inv, state);
 
             // Visual card & button state
             switch (state)
@@ -119,7 +119,7 @@ namespace CubicTycoon
 
         private static void SetCostRow(
             GameObject row, Image icon, Text label,
-            SkillTreeManager.ResourceCost? cost, InventorySystem inv, SkillCardState state)
+            ResourceCost? cost, InventorySystem inv, SkillCardState state)
         {
             if (row == null) return;
             if (!cost.HasValue)
@@ -136,7 +136,7 @@ namespace CubicTycoon
                 icon.enabled = icon.sprite != null;
             }
 
-            int owned = inv != null ? inv.GetCount(c.resourceType) : 0;
+            int owned = inv != null ? inv.GetResourceCount(c.resourceType) : 0;
             string matName = ResourceNode.GetMaterialDisplayName(c.resourceType);
 
             if (label != null)
