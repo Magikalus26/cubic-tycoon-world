@@ -14144,8 +14144,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1351581536}
-  m_Layer: 0
-  m_Name: PickaxeHolder
+  m_Layer: 2
+  m_Name: PickaxePivot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -14159,8 +14159,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1351581535}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.09105402, y: -0.1469056, z: 0.10032693, w: 0.97982776}
-  m_LocalPosition: {x: 0.5, y: -0.48, z: 0.64}
+  m_LocalRotation: {x: 0.1347501, y: -0.24894956, z: 0.10460384, w: 0.9533754}
+  m_LocalPosition: {x: 0.44, y: -0.46, z: 0.56}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -14336,10 +14336,10 @@ MonoBehaviour:
   mineableLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  swingDuration: 0.25
-  swingCooldown: 0.28
-  restLocalPos: {x: 0.42, y: -0.34, z: 0.66}
-  restLocalEuler: {x: -8, y: -18, z: 12}
+  swingDuration: 0.44
+  swingCooldown: 0.45
+  restLocalPos: {x: 0.44, y: -0.46, z: 0.56}
+  restLocalEuler: {x: 18, y: -28, z: 8}
 --- !u!114 &1365267622
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22896,15 +22896,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.72
+      value: 0.68
       objectReference: {fileID: 0}
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.72
+      value: 0.68
       objectReference: {fileID: 0}
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.72
+      value: 0.68
       objectReference: {fileID: 0}
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -22912,7 +22912,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.095199995
       objectReference: {fileID: 0}
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalPosition.z
@@ -22920,7 +22920,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.7547096
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalRotation.x
@@ -22928,7 +22928,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.656059
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7117102766412774703, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_LocalRotation.z
@@ -22949,6 +22949,10 @@ PrefabInstance:
     - target: {fileID: 7606254240415868821, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
       propertyPath: m_Name
       value: Pickaxe_Basic
+      objectReference: {fileID: 0}
+    - target: {fileID: 7606254240415868821, guid: 0184c5b9d448db14d96d4cca038c961f, type: 3}
+      propertyPath: m_Layer
+      value: 2
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

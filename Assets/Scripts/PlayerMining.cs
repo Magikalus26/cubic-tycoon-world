@@ -47,10 +47,10 @@ namespace CubicTycoon
         [SerializeField] private float coneFallbackRange = 4.5f;
         [SerializeField] private float coneFallbackHalfAngle = 25f;
         [SerializeField] private LayerMask mineableLayers = ~0;
-        [SerializeField] private float swingDuration = 0.36f;
-        [SerializeField] private float swingCooldown = 0.45f; // Auto-chain interval when holding F or MINE
-        [SerializeField] private Vector3 restLocalPos = new Vector3(0.50f, -0.48f, 0.64f);
-        [SerializeField] private Vector3 restLocalEuler = new Vector3(12f, -16f, 10f);
+        [SerializeField] private float swingDuration = 0.44f;   // 0.10s windup + 0.14s strike + 0.20s return
+        [SerializeField] private float swingCooldown = 0.45f;   // Auto-chain interval when holding F or MINE
+        [SerializeField] private Vector3 restLocalPos = new Vector3(0.44f, -0.46f, 0.56f);
+        [SerializeField] private Vector3 restLocalEuler = new Vector3(18f, -28f, 8f);
 
         private readonly RaycastHit[] _sphereHits = new RaycastHit[24];
         private readonly Collider[] _overlapCols = new Collider[32];
@@ -428,7 +428,7 @@ namespace CubicTycoon
         {
             if (pickaxeRoot == null || !pickaxeRoot.gameObject.activeSelf) return;
 
-            // Gentle walk bobbing
+            // 1. Idle breathing & smooth walk bobbing / sway
             float horizSpeed = 0f;
             if (characterController != null && characterController.isGrounded)
             {
@@ -437,52 +437,74 @@ namespace CubicTycoon
             }
 
             Vector3 bobOffset = Vector3.zero;
+            Vector3 swayEuler = Vector3.zero;
             if (horizSpeed > 0.4f)
             {
-                _bobPhase += Time.deltaTime * Mathf.Clamp(horizSpeed * 1.45f, 6f, 13f);
-                bobOffset.x = Mathf.Cos(_bobPhase) * 0.018f;
-                bobOffset.y = Mathf.Abs(Mathf.Sin(_bobPhase)) * 0.024f;
+                _bobPhase += Time.deltaTime * Mathf.Clamp(horizSpeed * 1.45f, 6.5f, 12.5f);
+                float cos = Mathf.Cos(_bobPhase);
+                float sin = Mathf.Sin(_bobPhase);
+                bobOffset.x = cos * 0.016f;
+                bobOffset.y = Mathf.Abs(sin) * 0.020f;
+                swayEuler.z = -cos * 2.2f;
+                swayEuler.x = Mathf.Abs(sin) * 1.8f;
             }
             else
             {
-                _bobPhase += Time.deltaTime * 1.6f;
-                bobOffset.y = Mathf.Sin(_bobPhase) * 0.005f;
+                _bobPhase += Time.deltaTime * 1.7f;
+                float breath = Mathf.Sin(_bobPhase);
+                bobOffset.y = breath * 0.005f;
+                bobOffset.x = Mathf.Cos(_bobPhase * 0.5f) * 0.0025f;
+                swayEuler.x = breath * 0.6f;
             }
 
-            // Dynamic 3-phase FPS swing curve: back arming -> crisp forward/down chop -> fluid return
+            // 2. Crisp 3-phase FPS pickaxe swing around rest rotation:
+            //    Phase 1 (0.10s): Fast back-arming windup (X=-22, Z=-10)
+            //    Phase 2 (0.14s): Sharp forward/inward strike (X=+58, Y=-42, Z=+25)
+            //    Phase 3 (0.20s): Smooth elastic return to rest (0, 0, 0)
             Vector3 swingPos = Vector3.zero;
             Vector3 swingEuler = Vector3.zero;
             if (_swingTimer > 0f)
             {
-                _swingTimer -= Time.deltaTime;
-                float u = 1f - Mathf.Clamp01(_swingTimer / swingDuration);
-                float strike;
-                if (u < 0.24f)
+                _swingTimer = Mathf.Max(0f, _swingTimer - Time.deltaTime);
+                float elapsed = swingDuration - _swingTimer;
+
+                const float tWindup = 0.10f;
+                const float tStrike = 0.14f;
+                const float tReturn = 0.20f;
+
+                Vector3 windupRot = new Vector3(-22f, 0f, -10f);
+                Vector3 strikeRot = new Vector3(58f, -42f, 25f);
+                Vector3 windupPos = new Vector3(0.02f, 0.03f, -0.04f);
+                Vector3 strikePos = new Vector3(-0.08f, -0.04f, 0.10f);
+
+                if (elapsed < tWindup)
                 {
-                    // Light back-arming windup
-                    float a = u / 0.24f;
-                    strike = -0.32f * Mathf.Sin(a * Mathf.PI * 0.5f);
+                    float a = Mathf.Clamp01(elapsed / tWindup);
+                    float ease = Mathf.Sin(a * Mathf.PI * 0.5f);
+                    swingEuler = Vector3.Lerp(Vector3.zero, windupRot, ease);
+                    swingPos = Vector3.Lerp(Vector3.zero, windupPos, ease);
                 }
-                else if (u < 0.48f)
+                else if (elapsed < tWindup + tStrike)
                 {
-                    // Fast crisp strike forward & downward
-                    float a = (u - 0.24f) / 0.24f;
-                    strike = Mathf.Lerp(-0.32f, 1.05f, a * a * (3f - 2f * a));
+                    float a = Mathf.Clamp01((elapsed - tWindup) / tStrike);
+                    // Fast accelerating snap into impact
+                    float snap = a * a * (3f - 2f * a);
+                    swingEuler = Vector3.Lerp(windupRot, strikeRot, snap);
+                    swingPos = Vector3.Lerp(windupPos, strikePos, snap);
                 }
                 else
                 {
-                    // Fluid damped spring return to rest
-                    float a = (u - 0.48f) / 0.52f;
-                    float easeOut = 1f - Mathf.Pow(1f - a, 3f);
-                    strike = Mathf.Lerp(1.05f, 0f, easeOut);
+                    float a = Mathf.Clamp01((elapsed - tWindup - tStrike) / tReturn);
+                    // Smooth elastic ease-out back to rest pose
+                    float inv = 1f - a;
+                    float elastic = 1f - (inv * inv * inv) + Mathf.Sin(a * Mathf.PI) * 0.06f * inv;
+                    swingEuler = Vector3.LerpUnclamped(strikeRot, Vector3.zero, elastic);
+                    swingPos = Vector3.LerpUnclamped(strikePos, Vector3.zero, elastic);
                 }
-
-                swingPos = new Vector3(-0.10f * strike, -0.07f * strike, 0.16f * strike);
-                swingEuler = new Vector3(72f * strike, -24f * strike, -16f * strike);
             }
 
             pickaxeRoot.localPosition = restLocalPos + bobOffset + swingPos;
-            pickaxeRoot.localRotation = Quaternion.Euler(restLocalEuler + swingEuler);
+            pickaxeRoot.localRotation = Quaternion.Euler(restLocalEuler + swayEuler + swingEuler);
         }
 
         private void ShowToast(string message, Color color)
