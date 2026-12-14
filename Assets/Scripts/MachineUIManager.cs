@@ -26,6 +26,16 @@ namespace CubicTycoon
             ResourceType.ChickenDiamond
         };
 
+        public static readonly ResourceType[] AllFilterableResources =
+        {
+            ResourceType.Wood, ResourceType.Stone, ResourceType.Coal,
+            ResourceType.Copper, ResourceType.Iron, ResourceType.Diamond,
+            ResourceType.CopperDust, ResourceType.IronDust,
+            ResourceType.CopperIngot, ResourceType.IronIngot, ResourceType.SteelIngot,
+            ResourceType.ChickenWood, ResourceType.ChickenStone, ResourceType.ChickenCoal,
+            ResourceType.ChickenCopper, ResourceType.ChickenIron, ResourceType.ChickenDiamond
+        };
+
         [Header("Core References")]
         public InventorySystem inventory;
         public PlayerMining playerMining;
@@ -130,6 +140,21 @@ namespace CubicTycoon
         public Text[] roostCollectorSlotCounts;
         public Button roostCollectorCollectAllBtn;
 
+        [Header("Wireless Flux Channel & Filter Panel (8 Channels)")]
+        public GameObject fluxPanelRoot;
+        public Button fluxCloseButton;
+        public Text fluxTitleText;
+        public Text fluxLinkedBlockText;
+        public Image fluxGlobalEnergyFill;
+        public Text fluxGlobalEnergyText;
+        public Button[] fluxChannelButtons;
+        public Outline[] fluxChannelOutlines;
+        public GameObject fluxFilterRowRoot;
+        public Button fluxFilterToggleBtn;
+        public Text fluxFilterStatusText;
+        public Button fluxFilterPrevBtn;
+        public Button fluxFilterNextBtn;
+
         public bool IsMachineUIOpen =>
             (furnacePanelRoot != null && furnacePanelRoot.activeSelf) ||
             (coalGenPanelRoot != null && coalGenPanelRoot.activeSelf) ||
@@ -137,7 +162,8 @@ namespace CubicTycoon
             (sawmillPanelRoot != null && sawmillPanelRoot.activeSelf) ||
             (roostSinglePanelRoot != null && roostSinglePanelRoot.activeSelf) ||
             (roostBreederPanelRoot != null && roostBreederPanelRoot.activeSelf) ||
-            (roostCollectorPanelRoot != null && roostCollectorPanelRoot.activeSelf);
+            (roostCollectorPanelRoot != null && roostCollectorPanelRoot.activeSelf) ||
+            (fluxPanelRoot != null && fluxPanelRoot.activeSelf);
 
         public ElectricFurnace ActiveFurnace { get; private set; }
         public PowerGenerator ActiveCoalGen { get; private set; }
@@ -146,6 +172,7 @@ namespace CubicTycoon
         public RoostSingle ActiveRoostSingle { get; private set; }
         public RoostBreeder ActiveRoostBreeder { get; private set; }
         public RoostCollector ActiveRoostCollector { get; private set; }
+        public FluxNode ActiveFluxNode { get; private set; }
 
         private void Awake()
         {
@@ -162,6 +189,7 @@ namespace CubicTycoon
             if (roostSingleCloseButton != null) roostSingleCloseButton.onClick.AddListener(CloseAll);
             if (roostBreederCloseButton != null) roostBreederCloseButton.onClick.AddListener(CloseAll);
             if (roostCollectorCloseButton != null) roostCollectorCloseButton.onClick.AddListener(CloseAll);
+            if (fluxCloseButton != null) fluxCloseButton.onClick.AddListener(CloseAll);
 
             // Electric Furnace
             if (furnaceInputSlotBtn != null) furnaceInputSlotBtn.onClick.AddListener(WithdrawFurnaceInput);
@@ -217,6 +245,20 @@ namespace CubicTycoon
             // Roost Collector
             if (roostCollectorCollectAllBtn != null) roostCollectorCollectAllBtn.onClick.AddListener(CollectAllFromRoostCollector);
 
+            // Wireless Flux Channels & Resource Filter
+            if (fluxChannelButtons != null)
+            {
+                for (int i = 0; i < fluxChannelButtons.Length; i++)
+                {
+                    int ch = i;
+                    if (fluxChannelButtons[i] != null)
+                        fluxChannelButtons[i].onClick.AddListener(() => SelectFluxChannel(ch));
+                }
+            }
+            if (fluxFilterToggleBtn != null) fluxFilterToggleBtn.onClick.AddListener(ToggleFluxFilter);
+            if (fluxFilterPrevBtn != null) fluxFilterPrevBtn.onClick.AddListener(() => CycleFluxFilterResource(-1));
+            if (fluxFilterNextBtn != null) fluxFilterNextBtn.onClick.AddListener(() => CycleFluxFilterResource(1));
+
             HideAllPanels();
         }
 
@@ -229,6 +271,7 @@ namespace CubicTycoon
             if (roostSinglePanelRoot != null) roostSinglePanelRoot.SetActive(false);
             if (roostBreederPanelRoot != null) roostBreederPanelRoot.SetActive(false);
             if (roostCollectorPanelRoot != null) roostCollectorPanelRoot.SetActive(false);
+            if (fluxPanelRoot != null) fluxPanelRoot.SetActive(false);
         }
 
         private void Update()
@@ -249,6 +292,7 @@ namespace CubicTycoon
             if (ActiveRoostSingle != null && roostSinglePanelRoot != null && roostSinglePanelRoot.activeSelf) RefreshRoostSingleUI();
             if (ActiveRoostBreeder != null && roostBreederPanelRoot != null && roostBreederPanelRoot.activeSelf) RefreshRoostBreederUI();
             if (ActiveRoostCollector != null && roostCollectorPanelRoot != null && roostCollectorPanelRoot.activeSelf) RefreshRoostCollectorUI();
+            if (ActiveFluxNode != null && fluxPanelRoot != null && fluxPanelRoot.activeSelf) RefreshFluxUI();
         }
 
         public void OpenFurnace(ElectricFurnace furnace)
@@ -328,6 +372,18 @@ namespace CubicTycoon
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
+        public void OpenFluxNode(FluxNode flux)
+        {
+            if (flux == null || fluxPanelRoot == null) return;
+            SkillTreeManager.CloseAllMenusExcept(this);
+            CloseAll();
+            ActiveFluxNode = flux;
+            flux.ScanAdjacentBlock();
+            fluxPanelRoot.SetActive(true);
+            RefreshFluxUI();
+            SkillTreeManager.RefreshGlobalMenuState();
+        }
+
         public void CloseAll()
         {
             ActiveFurnace = null;
@@ -337,6 +393,7 @@ namespace CubicTycoon
             ActiveRoostSingle = null;
             ActiveRoostBreeder = null;
             ActiveRoostCollector = null;
+            ActiveFluxNode = null;
             HideAllPanels();
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -518,6 +575,31 @@ namespace CubicTycoon
             RefreshRoostCollectorUI();
         }
 
+        // --- Wireless Flux Channel & Filter Actions ---
+        public void SelectFluxChannel(int channelIdx)
+        {
+            if (ActiveFluxNode == null) return;
+            ActiveFluxNode.SetChannel(channelIdx);
+            RefreshFluxUI();
+        }
+
+        public void ToggleFluxFilter()
+        {
+            if (ActiveFluxNode == null) return;
+            ActiveFluxNode.SetFilter(!ActiveFluxNode.filterEnabled, ActiveFluxNode.filterResource);
+            RefreshFluxUI();
+        }
+
+        public void CycleFluxFilterResource(int delta)
+        {
+            if (ActiveFluxNode == null) return;
+            int idx = System.Array.IndexOf(AllFilterableResources, ActiveFluxNode.filterResource);
+            if (idx < 0) idx = 0;
+            idx = (idx + delta + AllFilterableResources.Length) % AllFilterableResources.Length;
+            ActiveFluxNode.SetFilter(true, AllFilterableResources[idx]);
+            RefreshFluxUI();
+        }
+
         // --- Refresh Methods ---
         private void RefreshFurnaceUI()
         {
@@ -638,6 +720,53 @@ namespace CubicTycoon
             }
             if (roostCollectorCollectAllBtn != null)
                 roostCollectorCollectAllBtn.interactable = ActiveRoostCollector.GetTotalStoredCount() > 0;
+        }
+
+        private void RefreshFluxUI()
+        {
+            if (ActiveFluxNode == null) return;
+            var mgr = FluxNetworkManager.Instance;
+            float fe = mgr != null ? mgr.GlobalEnergyStored : 0f;
+            float cap = mgr != null ? mgr.GlobalEnergyCapacity : 0f;
+
+            if (fluxTitleText != null)
+                fluxTitleText.text = FluxNode.GetKindDisplayName(ActiveFluxNode.nodeKind).ToUpper();
+
+            if (fluxLinkedBlockText != null)
+            {
+                string link = ActiveFluxNode.nodeKind == FluxNodeKind.Controller
+                    ? $"Réseau Sans Fil : {mgr?.PlugCount ?? 0} Plugs • {mgr?.PointCount ?? 0} Points • {mgr?.ControllerCount ?? 0} Controller(s)"
+                    : $"Bloc connecté : {ActiveFluxNode.LinkedBlockLabel}   •   Actif : {FluxNetworkManager.GetChannelName(ActiveFluxNode.channelIndex)}";
+                fluxLinkedBlockText.text = link;
+            }
+
+            if (fluxGlobalEnergyFill != null)
+                fluxGlobalEnergyFill.fillAmount = cap > 0f ? Mathf.Clamp01(fe / cap) : 0f;
+
+            if (fluxGlobalEnergyText != null)
+                fluxGlobalEnergyText.text = cap > 0f
+                    ? $"BATTERIE GLOBALE FLUX : {Mathf.RoundToInt(fe):N0} / {Mathf.RoundToInt(cap):N0} FE"
+                    : "BATTERIE GLOBALE : 0 FE (Posez un Flux Controller pour +100 000 FE)";
+
+            if (fluxChannelOutlines != null)
+            {
+                for (int i = 0; i < fluxChannelOutlines.Length; i++)
+                {
+                    if (fluxChannelOutlines[i] == null) continue;
+                    bool sel = i == ActiveFluxNode.channelIndex;
+                    fluxChannelOutlines[i].effectColor = sel ? Color.white : new Color(0f, 0f, 0f, 0.45f);
+                    fluxChannelOutlines[i].effectDistance = sel ? new Vector2(4f, -4f) : new Vector2(1.5f, -1.5f);
+                }
+            }
+
+            bool showFilter = ActiveFluxNode.nodeKind != FluxNodeKind.Controller;
+            if (fluxFilterRowRoot != null) fluxFilterRowRoot.SetActive(showFilter);
+            if (showFilter && fluxFilterStatusText != null)
+            {
+                fluxFilterStatusText.text = ActiveFluxNode.filterEnabled
+                    ? $"FILTRE ACTIF : {ResourceNode.GetMaterialDisplayName(ActiveFluxNode.filterResource).ToUpper()}"
+                    : "FILTRE : TOUT TRANSFÉRER";
+            }
         }
 
         private void SetSlot(Image img, Text cnt, bool active, ResourceType type, int count)

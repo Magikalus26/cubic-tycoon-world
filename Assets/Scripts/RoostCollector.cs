@@ -85,7 +85,6 @@ namespace CubicTycoon
                     if (added > 0)
                     {
                         collectedAny = true;
-                        PipeFlowVisualizer.SpawnPulse(r.transform.position + Vector3.up * 0.7f, myPos + Vector3.up * 1.1f, PipeKind.Item);
                     }
                 }
             }

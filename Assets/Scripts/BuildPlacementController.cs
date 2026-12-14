@@ -15,9 +15,9 @@ namespace CubicTycoon
         CoalGenerator,
         SolarGenerator,
         WindGenerator,
-        PipeItem,
-        PipeEnergy,
-        PipeFluid,
+        FluxPlug,
+        FluxPoint,
+        FluxController,
         WaterWheel,
         AutoSawmill,
         RoostSingle,
@@ -49,9 +49,9 @@ namespace CubicTycoon
         public GameObject coalGeneratorPrefab;
         public GameObject solarGeneratorPrefab;
         public GameObject windGeneratorPrefab;
-        public GameObject pipeItemPrefab;
-        public GameObject pipeEnergyPrefab;
-        public GameObject pipeFluidPrefab;
+        public GameObject fluxPlugPrefab;
+        public GameObject fluxPointPrefab;
+        public GameObject fluxControllerPrefab;
         public GameObject waterWheelPrefab;
         public GameObject autoSawmillPrefab;
         public GameObject roostSinglePrefab;
@@ -76,7 +76,7 @@ namespace CubicTycoon
         public UpgradeStation LastPlacedStation { get; private set; }
         public ElectricFurnace LastPlacedFurnace { get; private set; }
         public PowerGenerator LastPlacedGenerator { get; private set; }
-        public PipeNode LastPlacedPipe { get; private set; }
+        public FluxNode LastPlacedFlux { get; private set; }
         public AutoSawmill LastPlacedSawmill { get; private set; }
         public RoostSingle LastPlacedRoostSingle { get; private set; }
         public RoostBreeder LastPlacedRoostBreeder { get; private set; }
@@ -149,9 +149,9 @@ namespace CubicTycoon
 
         public bool BeginChestPlacement() => BeginPlacement(BuildableKind.SmallChest);
 
-        public static bool IsPipeKind(BuildableKind kind)
+        public static bool IsSmallFluxModule(BuildableKind kind)
         {
-            return kind == BuildableKind.PipeItem || kind == BuildableKind.PipeEnergy || kind == BuildableKind.PipeFluid;
+            return kind == BuildableKind.FluxPlug || kind == BuildableKind.FluxPoint;
         }
 
         public bool BeginPlacement(BuildableKind kind)
@@ -201,9 +201,9 @@ namespace CubicTycoon
                 case BuildableKind.CoalGenerator:   return coalGeneratorPrefab;
                 case BuildableKind.SolarGenerator:  return solarGeneratorPrefab;
                 case BuildableKind.WindGenerator:   return windGeneratorPrefab;
-                case BuildableKind.PipeItem:        return pipeItemPrefab;
-                case BuildableKind.PipeEnergy:      return pipeEnergyPrefab;
-                case BuildableKind.PipeFluid:       return pipeFluidPrefab;
+                case BuildableKind.FluxPlug:        return fluxPlugPrefab;
+                case BuildableKind.FluxPoint:       return fluxPointPrefab;
+                case BuildableKind.FluxController:  return fluxControllerPrefab;
                 case BuildableKind.WaterWheel:      return waterWheelPrefab;
                 case BuildableKind.AutoSawmill:     return autoSawmillPrefab;
                 case BuildableKind.RoostSingle:     return roostSinglePrefab;
@@ -224,9 +224,9 @@ namespace CubicTycoon
                 case BuildableKind.CoalGenerator:   return coalGeneratorPrefab;
                 case BuildableKind.SolarGenerator:  return solarGeneratorPrefab;
                 case BuildableKind.WindGenerator:   return windGeneratorPrefab;
-                case BuildableKind.PipeItem:        return pipeItemPrefab;
-                case BuildableKind.PipeEnergy:      return pipeEnergyPrefab;
-                case BuildableKind.PipeFluid:       return pipeFluidPrefab;
+                case BuildableKind.FluxPlug:        return fluxPlugPrefab;
+                case BuildableKind.FluxPoint:       return fluxPointPrefab;
+                case BuildableKind.FluxController:  return fluxControllerPrefab;
                 case BuildableKind.WaterWheel:      return waterWheelPrefab;
                 case BuildableKind.AutoSawmill:     return autoSawmillPrefab;
                 case BuildableKind.RoostSingle:     return roostSinglePrefab;
@@ -337,17 +337,20 @@ namespace CubicTycoon
                     LastPlacedCrusher = placed.GetComponent<OreCrusher>();
                     toast = "Broyeur x2 posé ! (25 FE/t)";
                     break;
-                case BuildableKind.PipeItem:
-                case BuildableKind.PipeEnergy:
-                case BuildableKind.PipeFluid:
-                    LastPlacedPipe = placed.GetComponent<PipeNode>();
-                    if (LastPlacedPipe != null) LastPlacedPipe.RefreshConnectionsAndNotifyNeighbors();
-                    toast = $"{PipeNode.GetPipeKindName(LastPlacedPipe.pipeKind)} posé !";
+                case BuildableKind.FluxPlug:
+                case BuildableKind.FluxPoint:
+                case BuildableKind.FluxController:
+                    LastPlacedFlux = placed.GetComponent<FluxNode>();
+                    if (LastPlacedFlux != null) LastPlacedFlux.ScanAdjacentBlock();
+                    toast = LastPlacedFlux != null
+                        ? $"{FluxNode.GetKindDisplayName(LastPlacedFlux.nodeKind)} posé !"
+                        : "Module Flux posé !";
                     break;
             }
 
-            // Notify any nearby existing pipes that a new machine/chest was placed next to them!
-            PipeNode.RefreshAllPipesInScene();
+            // Notify all wireless Flux Plugs & Points that a new machine/chest/module was placed!
+            Physics.SyncTransforms();
+            FluxNetworkManager.RefreshAllNodeLinks();
 
             if (_audioSource != null && _placeClip != null)
                 _audioSource.PlayOneShot(_placeClip, 0.8f);
@@ -358,13 +361,6 @@ namespace CubicTycoon
             if (playerMining != null)
                 playerMining.ShowExternalToast(toast, new Color(0.42f, 1.0f, 0.62f));
 
-            // Keep placement mode open for continuous Pipe building if player still has pipes!
-            if (IsPipeKind(CurrentKind) && inventory.HasResources(BuildMenuManager.GetCostsForBuildable(CurrentKind)))
-            {
-                UpdateGhostPose();
-                return true;
-            }
-
             CancelPlacement();
             return true;
         }
@@ -373,70 +369,88 @@ namespace CubicTycoon
         {
             if (playerCamera == null) return;
 
-            bool isPipe = IsPipeKind(CurrentKind);
+            bool isSmallFlux = IsSmallFluxModule(CurrentKind);
+            bool isWaterWheel = CurrentKind == BuildableKind.WaterWheel;
             Vector3 camPos = playerCamera.transform.position;
             Vector3 flatFwd = playerCamera.transform.forward;
             flatFwd.y = 0f;
             if (flatFwd.sqrMagnitude < 0.001f) flatFwd = Vector3.forward;
             flatFwd.Normalize();
 
-            float dist = isPipe ? 3.2f : placementDistance;
-            Vector3 targetXZ = camPos + flatFwd * dist;
+            Terrain terrain = Terrain.activeTerrain;
+            bool snappedToMachine = false;
 
-            // Snap pipes cleanly to a 1.0m grid so straight lines between machines align effortlessly!
-            if (isPipe)
+            // Smart Snap for Flux_Plug & Flux_Point: allow attaching directly on top of or against any machine/chest!
+            if (isSmallFlux && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit hit, 5.5f, ~0, QueryTriggerInteraction.Ignore))
             {
-                targetXZ.x = Mathf.Round(targetXZ.x);
-                targetXZ.z = Mathf.Round(targetXZ.z);
+                if (hit.collider != null &&
+                    (hit.collider.GetComponentInParent<IEnergyContainer>() != null ||
+                     hit.collider.GetComponentInParent<IItemContainer>() != null ||
+                     hit.collider.GetComponentInParent<IFluidContainer>() != null))
+                {
+                    if (hit.normal.y > 0.6f)
+                        _currentPlacementPos = new Vector3(hit.point.x, hit.collider.bounds.max.y, hit.point.z);
+                    else
+                        _currentPlacementPos = hit.point + hit.normal * 0.28f;
+                    snappedToMachine = true;
+                }
             }
 
-            Terrain terrain = Terrain.activeTerrain;
-            float groundY = terrain != null
-                ? terrain.SampleHeight(targetXZ) + terrain.transform.position.y
-                : camPos.y - 1.7f;
+            float groundY;
+            if (!snappedToMachine)
+            {
+                float dist = isSmallFlux ? 3.0f : placementDistance;
+                Vector3 targetXZ = camPos + flatFwd * dist;
+                groundY = terrain != null
+                    ? terrain.SampleHeight(targetXZ) + terrain.transform.position.y
+                    : camPos.y - 1.7f;
 
-            bool isWaterWheel = CurrentKind == BuildableKind.WaterWheel;
-            float placedY = isPipe
-                ? groundY + 0.65f
-                : (isWaterWheel ? Mathf.Max(groundY, waterElevation - 0.55f) : groundY);
-            _currentPlacementPos = new Vector3(targetXZ.x, placedY, targetXZ.z);
+                float placedY = isWaterWheel ? Mathf.Max(groundY, waterElevation - 0.55f) : groundY;
+                _currentPlacementPos = new Vector3(targetXZ.x, placedY, targetXZ.z);
+            }
+            else
+            {
+                groundY = _currentPlacementPos.y;
+            }
 
-            Vector3 halfExt = isPipe
-                ? new Vector3(0.22f, 0.22f, 0.22f)
+            Vector3 halfExt = isSmallFlux
+                ? new Vector3(0.24f, 0.24f, 0.24f)
                 : new Vector3(0.58f, 0.50f, 0.50f);
 
-            // WaterWheel can be placed right in the river/ocean OR along its shore (<= waterElevation + 3.0m)
-            bool validElevation = isWaterWheel
+            bool validElevation = snappedToMachine || (isWaterWheel
                 ? groundY <= waterElevation + 3.0f
-                : groundY >= waterElevation + 0.35f;
+                : groundY >= waterElevation + 0.35f);
 
             bool clear = true;
-            Collider[] overlaps = Physics.OverlapBox(
-                _currentPlacementPos + (isPipe ? Vector3.zero : Vector3.up * 0.60f),
-                halfExt,
-                Quaternion.Euler(0f, _yawAngle, 0f),
-                ~0,
-                QueryTriggerInteraction.Ignore);
-
-            for (int i = 0; i < overlaps.Length; i++)
+            if (!snappedToMachine)
             {
-                var c = overlaps[i];
-                if (c == null || c is TerrainCollider) continue;
-                if (c.GetComponentInParent<PlayerFPSController>() != null ||
-                    c.GetComponentInParent<StorageChest>() != null ||
-                    c.GetComponentInParent<UpgradeStation>() != null ||
-                    c.GetComponentInParent<ElectricFurnace>() != null ||
-                    c.GetComponentInParent<PowerGenerator>() != null ||
-                    c.GetComponentInParent<AutoSawmill>() != null ||
-                    c.GetComponentInParent<RoostSingle>() != null ||
-                    c.GetComponentInParent<RoostBreeder>() != null ||
-                    c.GetComponentInParent<RoostCollector>() != null ||
-                    c.GetComponentInParent<OreCrusher>() != null ||
-                    c.GetComponentInParent<PipeNode>() != null ||
-                    c.GetComponentInParent<ResourceNode>() != null)
+                Collider[] overlaps = Physics.OverlapBox(
+                    _currentPlacementPos + (isSmallFlux ? Vector3.up * 0.28f : Vector3.up * 0.60f),
+                    halfExt,
+                    Quaternion.Euler(0f, _yawAngle, 0f),
+                    ~0,
+                    QueryTriggerInteraction.Ignore);
+
+                for (int i = 0; i < overlaps.Length; i++)
                 {
-                    clear = false;
-                    break;
+                    var c = overlaps[i];
+                    if (c == null || c is TerrainCollider) continue;
+                    if (c.GetComponentInParent<PlayerFPSController>() != null ||
+                        c.GetComponentInParent<StorageChest>() != null ||
+                        c.GetComponentInParent<UpgradeStation>() != null ||
+                        c.GetComponentInParent<ElectricFurnace>() != null ||
+                        c.GetComponentInParent<PowerGenerator>() != null ||
+                        c.GetComponentInParent<AutoSawmill>() != null ||
+                        c.GetComponentInParent<RoostSingle>() != null ||
+                        c.GetComponentInParent<RoostBreeder>() != null ||
+                        c.GetComponentInParent<RoostCollector>() != null ||
+                        c.GetComponentInParent<OreCrusher>() != null ||
+                        c.GetComponentInParent<FluxNode>() != null ||
+                        c.GetComponentInParent<ResourceNode>() != null)
+                    {
+                        clear = false;
+                        break;
+                    }
                 }
             }
 

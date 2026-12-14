@@ -445,7 +445,7 @@ namespace CubicTycoon
             return true;
         }
 
-        // IItemContainer implementation for Pipe_Item automation
+        // IItemContainer implementation for wireless Flux Networks automation
         public bool TryInsertItem(ResourceType type, int amount)
         {
             return TryAddItems(type, amount) > 0;
@@ -461,6 +461,20 @@ namespace CubicTycoon
                 if (_slots[i].hasItem && _slots[i].count > 0)
                 {
                     return TryRemoveFromSlot(i, maxAmount, out type, out extracted);
+                }
+            }
+            return false;
+        }
+
+        public bool TryExtractSpecificItem(ResourceType filter, int maxAmount, out int extracted)
+        {
+            extracted = 0;
+            int cap = SlotCapacity;
+            for (int i = 0; i < cap; i++)
+            {
+                if (_slots[i].hasItem && _slots[i].count > 0 && _slots[i].resourceType == filter)
+                {
+                    return TryRemoveFromSlot(i, maxAmount, out _, out extracted);
                 }
             }
             return false;

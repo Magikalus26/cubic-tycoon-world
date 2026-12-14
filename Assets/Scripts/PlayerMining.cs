@@ -27,16 +27,13 @@ namespace CubicTycoon
         public UpgradeStationUIManager upgradeStationUIManager;
         public MachineUIManager machineUIManager;
 
-        [Header("FPS Held Upgrade Card & Wrench Viewmodels")]
+        [Header("FPS Held Upgrade Card Viewmodels")]
         public Transform heldCardPivot;
         public GameObject cardCopperVisual;
         public GameObject cardIronVisual;
         public GameObject cardDiamondVisual;
-        public Transform heldWrenchPivot;
         [SerializeField] private Vector3 cardRestLocalPos = new Vector3(0.36f, -0.30f, 0.52f);
         [SerializeField] private Vector3 cardRestLocalEuler = new Vector3(8f, -20f, 5f);
-        [SerializeField] private Vector3 wrenchRestLocalPos = new Vector3(0.42f, -0.40f, 0.56f);
-        [SerializeField] private Vector3 wrenchRestLocalEuler = new Vector3(14f, -24f, 8f);
 
         [Header("3D Drop Prefabs (Spawned on Destruction)")]
         public GameObject dropWoodPrefab;
@@ -89,7 +86,7 @@ namespace CubicTycoon
         public UpgradeStation CurrentStation => _currentStation;
         public ElectricFurnace CurrentFurnace => _currentFurnace;
         public PowerGenerator CurrentGenerator => _currentGenerator;
-        public PipeNode CurrentPipe => _currentPipe;
+        public FluxNode CurrentFlux => _currentFlux;
         public OreCrusher CurrentCrusher => _currentCrusher;
         public AutoSawmill CurrentSawmill => _currentSawmill;
         public RoostSingle CurrentRoostSingle => _currentRoostSingle;
@@ -101,7 +98,7 @@ namespace CubicTycoon
         private UpgradeStation _currentStation;
         private ElectricFurnace _currentFurnace;
         private PowerGenerator _currentGenerator;
-        private PipeNode _currentPipe;
+        private FluxNode _currentFlux;
         private OreCrusher _currentCrusher;
         private AutoSawmill _currentSawmill;
         private RoostSingle _currentRoostSingle;
@@ -157,11 +154,6 @@ namespace CubicTycoon
                 heldCardPivot.localPosition = cardRestLocalPos;
                 heldCardPivot.localRotation = Quaternion.Euler(cardRestLocalEuler);
             }
-            if (heldWrenchPivot != null)
-            {
-                heldWrenchPivot.localPosition = wrenchRestLocalPos;
-                heldWrenchPivot.localRotation = Quaternion.Euler(wrenchRestLocalEuler);
-            }
         }
 
         private void OnDestroy()
@@ -182,17 +174,13 @@ namespace CubicTycoon
         {
             ResourceType cardType = ResourceType.Wood;
             bool holdingCard = inventory != null && inventory.IsHoldingUpgradeCard(out cardType);
-            bool holdingWrench = !holdingCard && inventory != null && inventory.IsHoldingWrench();
-            bool showPickaxe = !holdingCard && !holdingWrench && (inventory == null || inventory.IsPickaxeEquipped);
+            bool showPickaxe = !holdingCard && (inventory == null || inventory.IsPickaxeEquipped);
 
             if (pickaxeRoot != null)
                 pickaxeRoot.gameObject.SetActive(showPickaxe);
 
             if (heldCardPivot != null)
                 heldCardPivot.gameObject.SetActive(holdingCard);
-
-            if (heldWrenchPivot != null)
-                heldWrenchPivot.gameObject.SetActive(holdingWrench);
 
             if (cardCopperVisual != null)
                 cardCopperVisual.SetActive(holdingCard && cardType == ResourceType.CardCopper);
@@ -244,12 +232,12 @@ namespace CubicTycoon
                     float d = _sphereHits[i].distance;
                     if (d >= bestInteractDist) continue;
 
-                    PipeNode pipe = col.GetComponentInParent<PipeNode>() ?? col.GetComponentInChildren<PipeNode>();
-                    if (pipe != null)
+                    FluxNode flux = col.GetComponentInParent<FluxNode>() ?? col.GetComponentInChildren<FluxNode>();
+                    if (flux != null)
                     {
                         bestInteractDist = d;
                         ClearInteractiveTargets();
-                        _currentPipe = pipe;
+                        _currentFlux = flux;
                         continue;
                     }
                     StorageChest chest = col.GetComponentInParent<StorageChest>() ?? col.GetComponentInChildren<StorageChest>();
@@ -422,10 +410,9 @@ namespace CubicTycoon
                 if (targetHudRoot.activeSelf != show) targetHudRoot.SetActive(show);
                 if (show)
                 {
-                    if (_currentPipe != null)
+                    if (_currentFlux != null)
                     {
-                        bool holdWrench = inventory != null && inventory.IsHoldingWrench();
-                        if (targetNameText != null) targetNameText.text = _currentPipe.GetInteractionPrompt(holdWrench);
+                        if (targetNameText != null) targetNameText.text = _currentFlux.GetInteractionPrompt();
                         if (targetHealthFill != null) targetHealthFill.fillAmount = 1.0f;
                     }
                     else if (_currentFurnace != null)
@@ -496,13 +483,13 @@ namespace CubicTycoon
         }
 
         private bool HasAnyInteractiveTarget =>
-            _currentPipe != null || _currentChest != null || _currentStation != null || _currentFurnace != null ||
+            _currentFlux != null || _currentChest != null || _currentStation != null || _currentFurnace != null ||
             _currentGenerator != null || _currentCrusher != null || _currentSawmill != null ||
             _currentRoostSingle != null || _currentRoostBreeder != null || _currentRoostCollector != null;
 
         private void ClearInteractiveTargets()
         {
-            _currentPipe = null;
+            _currentFlux = null;
             _currentChest = null;
             _currentStation = null;
             _currentFurnace = null;
@@ -570,11 +557,12 @@ namespace CubicTycoon
 
             if (wantMine && _cooldownTimer <= 0f)
             {
-                // Pipe / Machine / Station / Chest interactions take priority over mining!
-                if (_currentPipe != null)
+                // Flux / Machine / Station / Chest interactions take priority over mining!
+                if (_currentFlux != null)
                 {
                     _cooldownTimer = 0.35f;
-                    InteractWithCurrentPipe();
+                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                    if (machineUIManager != null) machineUIManager.OpenFluxNode(_currentFlux);
                     return;
                 }
                 if (_currentFurnace != null)
@@ -637,23 +625,6 @@ namespace CubicTycoon
                     return;
                 }
 
-                // If holding a Pipe in hotbar -> launch Pipe Ghost Placement directly!
-                if (inventory != null && inventory.IsHoldingPipe(out PipeKind heldPipeKind))
-                {
-                    _cooldownTimer = 0.35f;
-                    if (placementController != null)
-                        placementController.BeginPlacement(BuildMenuManager.GetPipeBuildableKind(heldPipeKind));
-                    return;
-                }
-
-                // If holding Wrench and not aiming at a Pipe -> brief hint
-                if (inventory != null && inventory.IsHoldingWrench())
-                {
-                    _cooldownTimer = 0.35f;
-                    ShowExternalToast("Visez un Tuyau pour changer Extraction / Insertion !", new Color(1.0f, 0.82f, 0.32f));
-                    return;
-                }
-
                 // If holding an upgrade card and not aiming at a chest, don't swing pickaxe
                 if (inventory != null && inventory.IsHoldingUpgradeCard(out _))
                 {
@@ -668,20 +639,6 @@ namespace CubicTycoon
                 }
                 TriggerSwing();
             }
-        }
-
-        public bool InteractWithCurrentPipe()
-        {
-            if (_currentPipe == null) return false;
-            if (inventory == null || !inventory.IsHoldingWrench())
-            {
-                ShowExternalToast("Équipez la Clé à molette pour régler le tuyau !", new Color(1.0f, 0.78f, 0.28f));
-                return false;
-            }
-            _currentPipe.CycleModeWithWrench(out string msg);
-            PlayHitAudio(ResourceType.Iron, false);
-            ShowExternalToast(msg, new Color(0.45f, 0.96f, 1.0f));
-            return true;
         }
 
         public bool InteractWithCurrentFurnace()
@@ -850,8 +807,7 @@ namespace CubicTycoon
         {
             bool pickActive = pickaxeRoot != null && pickaxeRoot.gameObject.activeSelf;
             bool cardActive = heldCardPivot != null && heldCardPivot.gameObject.activeSelf;
-            bool wrenchActive = heldWrenchPivot != null && heldWrenchPivot.gameObject.activeSelf;
-            if (!pickActive && !cardActive && !wrenchActive) return;
+            if (!pickActive && !cardActive) return;
 
             // 1. Idle breathing & smooth walk bobbing / sway
             float horizSpeed = 0f;
@@ -938,12 +894,6 @@ namespace CubicTycoon
             {
                 heldCardPivot.localPosition = cardRestLocalPos + bobOffset * 0.7f;
                 heldCardPivot.localRotation = Quaternion.Euler(cardRestLocalEuler + swayEuler * 0.8f);
-            }
-
-            if (heldWrenchPivot != null && heldWrenchPivot.gameObject.activeSelf)
-            {
-                heldWrenchPivot.localPosition = wrenchRestLocalPos + bobOffset * 0.85f;
-                heldWrenchPivot.localRotation = Quaternion.Euler(wrenchRestLocalEuler + swayEuler);
             }
         }
 

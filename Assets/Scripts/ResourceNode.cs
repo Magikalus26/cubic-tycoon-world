@@ -18,10 +18,6 @@ namespace CubicTycoon
         CopperIngot,
         IronIngot,
         SteelIngot,
-        PipeItem,
-        PipeEnergy,
-        PipeFluid,
-        Wrench,
         CopperDust,
         IronDust,
         ChickenWood,
@@ -297,8 +293,6 @@ namespace CubicTycoon
                    type == ResourceType.CardDiamond;
         }
 
-        public static bool IsWrench(ResourceType type) => type == ResourceType.Wrench;
-
         public static bool IsChicken(ResourceType type)
         {
             return type == ResourceType.ChickenWood ||
@@ -323,37 +317,22 @@ namespace CubicTycoon
             }
         }
 
-        public static bool IsPipeItem(ResourceType type, out PipeKind kind)
-        {
-            switch (type)
-            {
-                case ResourceType.PipeItem:   kind = PipeKind.Item;   return true;
-                case ResourceType.PipeEnergy: kind = PipeKind.Energy; return true;
-                case ResourceType.PipeFluid:  kind = PipeKind.Fluid;  return true;
-                default:                      kind = PipeKind.Item;   return false;
-            }
-        }
-
         public static string GetMaterialDisplayName(ResourceType type)
         {
             switch (type)
             {
-                case ResourceType.Wood:        return "Bois";
-                case ResourceType.Stone:       return "Pierre";
-                case ResourceType.Coal:        return "Charbon";
-                case ResourceType.Copper:      return "Cuivre";
-                case ResourceType.Iron:        return "Fer";
-                case ResourceType.Diamond:     return "Diamant";
-                case ResourceType.CardCopper:  return "Carte Cuivre";
-                case ResourceType.CardIron:    return "Carte Fer";
-                case ResourceType.CardDiamond: return "Carte Diamant";
-                case ResourceType.CopperIngot: return "Lingot Cuivre";
-                case ResourceType.IronIngot:   return "Lingot Fer";
-                case ResourceType.SteelIngot:  return "Lingot Acier";
-                case ResourceType.PipeItem:    return "Tuyau Objet";
-                case ResourceType.PipeEnergy:  return "Tuyau Énergie";
-                case ResourceType.PipeFluid:      return "Tuyau Fluide";
-                case ResourceType.Wrench:         return "Clé à molette";
+                case ResourceType.Wood:           return "Bois";
+                case ResourceType.Stone:          return "Pierre";
+                case ResourceType.Coal:           return "Charbon";
+                case ResourceType.Copper:         return "Cuivre";
+                case ResourceType.Iron:           return "Fer";
+                case ResourceType.Diamond:        return "Diamant";
+                case ResourceType.CardCopper:     return "Carte Cuivre";
+                case ResourceType.CardIron:       return "Carte Fer";
+                case ResourceType.CardDiamond:    return "Carte Diamant";
+                case ResourceType.CopperIngot:    return "Lingot Cuivre";
+                case ResourceType.IronIngot:      return "Lingot Fer";
+                case ResourceType.SteelIngot:     return "Lingot Acier";
                 case ResourceType.CopperDust:     return "Poudre Cuivre";
                 case ResourceType.IronDust:       return "Poudre Fer";
                 case ResourceType.ChickenWood:    return "Poule Bois";

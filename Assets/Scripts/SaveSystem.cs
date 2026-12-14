@@ -56,6 +56,7 @@ namespace CubicTycoon
             public int unlockedSkillTiers;
             public int inventoryMaxSlots = InventorySystem.BASE_SLOTS;
             public int selectedSlotIndex;
+            public float globalFluxEnergy;
             public List<SavedSlotData> inventorySlots = new List<SavedSlotData>();
             public List<SavedBuildingData> buildings = new List<SavedBuildingData>();
         }
@@ -76,9 +77,9 @@ namespace CubicTycoon
         public GameObject solarGeneratorPrefab;
         public GameObject windGeneratorPrefab;
         public GameObject waterWheelPrefab;
-        public GameObject pipeItemPrefab;
-        public GameObject pipeEnergyPrefab;
-        public GameObject pipeFluidPrefab;
+        public GameObject fluxPlugPrefab;
+        public GameObject fluxPointPrefab;
+        public GameObject fluxControllerPrefab;
         public GameObject autoSawmillPrefab;
         public GameObject roostSinglePrefab;
         public GameObject roostBreederPrefab;
@@ -226,6 +227,11 @@ namespace CubicTycoon
                 data.unlockedSkillTiers = skillTree.UnlockedTierCount;
             }
 
+            if (FluxNetworkManager.Instance != null)
+            {
+                data.globalFluxEnergy = FluxNetworkManager.Instance.GlobalEnergyStored;
+            }
+
             if (inventory != null)
             {
                 data.inventoryMaxSlots = inventory.MaxSlots;
@@ -337,21 +343,23 @@ namespace CubicTycoon
                 });
             }
 
-            // Save all placed PipeNodes (PipeKind + Wrench-configured Extract/Insert/Disconnected mode)
-            var pipes = FindObjectsByType<PipeNode>();
-            for (int i = 0; i < pipes.Length; i++)
+            // Save all placed FluxNodes (FluxPlug / FluxPoint / FluxController + Channel + Resource Filter)
+            var fluxNodes = FindObjectsByType<FluxNode>();
+            for (int i = 0; i < fluxNodes.Length; i++)
             {
-                var p = pipes[i];
-                if (p == null) continue;
+                var fn = fluxNodes[i];
+                if (fn == null) continue;
                 data.buildings.Add(new SavedBuildingData
                 {
-                    buildingType = "PipeNode",
-                    posX = p.transform.position.x,
-                    posY = p.transform.position.y,
-                    posZ = p.transform.position.z,
-                    rotY = p.transform.eulerAngles.y,
-                    tier = (int)p.pipeKind,
-                    subMode = (int)p.endpointMode
+                    buildingType = "FluxNode",
+                    posX = fn.transform.position.x,
+                    posY = fn.transform.position.y,
+                    posZ = fn.transform.position.z,
+                    rotY = fn.transform.eulerAngles.y,
+                    tier = (int)fn.nodeKind,
+                    subMode = fn.channelIndex,
+                    furnaceInCount = fn.filterEnabled ? 1 : 0,
+                    furnaceInType = (int)fn.filterResource
                 });
             }
 
@@ -575,16 +583,18 @@ namespace CubicTycoon
                         if (fur != null)
                             fur.RestoreState(b.energyStored, (ResourceType)b.furnaceInType, b.furnaceInCount, b.coalStored, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
                     }
-                    else if (b.buildingType == "PipeNode")
+                    else if (b.buildingType == "FluxNode")
                     {
-                        PipeKind pk = (PipeKind)Mathf.Clamp(b.tier, 0, 2);
-                        GameObject pref = pk == PipeKind.Energy ? pipeEnergyPrefab : (pk == PipeKind.Fluid ? pipeFluidPrefab : pipeItemPrefab);
+                        FluxNodeKind fk = (FluxNodeKind)Mathf.Clamp(b.tier, 0, 2);
+                        GameObject pref = fk == FluxNodeKind.Point ? fluxPointPrefab
+                            : (fk == FluxNodeKind.Controller ? fluxControllerPrefab : fluxPlugPrefab);
                         if (pref != null)
                         {
                             GameObject go = Instantiate(pref, pos, rot);
-                            go.name = $"Pipe_{pk}_Saved";
-                            var pn = go.GetComponent<PipeNode>();
-                            if (pn != null) pn.SetModeFromSave((PipeEndpointMode)Mathf.Clamp(b.subMode, 0, 2));
+                            go.name = $"Flux_{fk}_Saved";
+                            var fn = go.GetComponent<FluxNode>();
+                            if (fn != null)
+                                fn.RestoreState(b.subMode, b.furnaceInCount > 0, (ResourceType)b.furnaceInType);
                         }
                     }
                     else if (b.buildingType == "AutoSawmill" && autoSawmillPrefab != null)
@@ -626,7 +636,8 @@ namespace CubicTycoon
             }
 
             Physics.SyncTransforms();
-            PipeNode.RefreshAllPipesInScene();
+            FluxNetworkManager.EnsureInstance().RestoreGlobalEnergy(data.globalFluxEnergy);
+            FluxNetworkManager.RefreshAllNodeLinks();
             return true;
         }
 
@@ -698,13 +709,15 @@ namespace CubicTycoon
                 Destroy(furnaces[i].gameObject);
             }
 
-            var pipes = FindObjectsByType<PipeNode>();
-            for (int i = 0; i < pipes.Length; i++)
+            var fluxNodes = FindObjectsByType<FluxNode>();
+            for (int i = 0; i < fluxNodes.Length; i++)
             {
-                if (pipes[i] == null) continue;
-                pipes[i].gameObject.SetActive(false);
-                Destroy(pipes[i].gameObject);
+                if (fluxNodes[i] == null) continue;
+                fluxNodes[i].gameObject.SetActive(false);
+                Destroy(fluxNodes[i].gameObject);
             }
+            if (FluxNetworkManager.Instance != null)
+                FluxNetworkManager.Instance.ClearGlobalEnergy();
 
             var sawmills = FindObjectsByType<AutoSawmill>();
             for (int i = 0; i < sawmills.Length; i++)

@@ -30,12 +30,6 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Iron, 10)
         };
 
-        public static readonly List<ResourceCost> WrenchCosts = new List<ResourceCost>
-        {
-            new ResourceCost(ResourceType.Iron, 5),
-            new ResourceCost(ResourceType.Copper, 3)
-        };
-
         public static readonly List<ResourceCost> ChickenWoodEggCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.Wood, 10)
@@ -54,15 +48,13 @@ namespace CubicTycoon
         public GameObject stationPanelRoot;
         public Button closeButton;
 
-        [Header("3 Upgrade Card Tiles + Wrench Tile")]
+        [Header("3 Upgrade Card Tiles + 2 Starter Chicken Eggs")]
         public Text cardCopperCostText;
         public Button craftCardCopperButton;
         public Text cardIronCostText;
         public Button craftCardIronButton;
         public Text cardDiamondCostText;
         public Button craftCardDiamondButton;
-        public Text wrenchCostText;
-        public Button craftWrenchButton;
         public Text eggWoodCostText;
         public Button craftEggWoodButton;
         public Text eggStoneCostText;
@@ -99,7 +91,6 @@ namespace CubicTycoon
             if (craftCardCopperButton != null) craftCardCopperButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardCopper));
             if (craftCardIronButton != null) craftCardIronButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardIron));
             if (craftCardDiamondButton != null) craftCardDiamondButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardDiamond));
-            if (craftWrenchButton != null) craftWrenchButton.onClick.AddListener(() => TryCraftCard(ResourceType.Wrench));
             if (craftEggWoodButton != null) craftEggWoodButton.onClick.AddListener(() => TryCraftCard(ResourceType.ChickenWood));
             if (craftEggStoneButton != null) craftEggStoneButton.onClick.AddListener(() => TryCraftCard(ResourceType.ChickenStone));
 
@@ -141,10 +132,9 @@ namespace CubicTycoon
         {
             switch (cardType)
             {
-                case ResourceType.CardCopper:  return CardCopperCosts;
-                case ResourceType.CardIron:    return CardIronCosts;
+                case ResourceType.CardCopper:   return CardCopperCosts;
+                case ResourceType.CardIron:     return CardIronCosts;
                 case ResourceType.CardDiamond:  return CardDiamondCosts;
-                case ResourceType.Wrench:       return WrenchCosts;
                 case ResourceType.ChickenWood:  return ChickenWoodEggCosts;
                 case ResourceType.ChickenStone: return ChickenStoneEggCosts;
                 default:                        return CardCopperCosts;
@@ -194,7 +184,6 @@ namespace CubicTycoon
             UpdateCardTile(CardCopperCosts, cardCopperCostText, craftCardCopperButton);
             UpdateCardTile(CardIronCosts, cardIronCostText, craftCardIronButton);
             UpdateCardTile(CardDiamondCosts, cardDiamondCostText, craftCardDiamondButton);
-            UpdateCardTile(WrenchCosts, wrenchCostText, craftWrenchButton);
             UpdateCardTile(ChickenWoodEggCosts, eggWoodCostText, craftEggWoodButton);
             UpdateCardTile(ChickenStoneEggCosts, eggStoneCostText, craftEggStoneButton);
         }

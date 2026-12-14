@@ -35,23 +35,23 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.SteelIngot, 5)
         };
 
-        // --- Automatisation Tab (Pipes x4 + Create Sawmill + Chickens/Roost) ---
-        public static readonly List<ResourceCost> PipeItemPackCosts = new List<ResourceCost>
+        // --- Automatisation Tab (Wireless Flux Networks + Create Sawmill + Chickens/Roost) ---
+        public static readonly List<ResourceCost> FluxPlugCosts = new List<ResourceCost>
         {
-            new ResourceCost(ResourceType.Copper, 4),
-            new ResourceCost(ResourceType.Iron, 4)
+            new ResourceCost(ResourceType.CopperIngot, 6),
+            new ResourceCost(ResourceType.IronIngot, 4)
         };
 
-        public static readonly List<ResourceCost> PipeEnergyPackCosts = new List<ResourceCost>
+        public static readonly List<ResourceCost> FluxPointCosts = new List<ResourceCost>
         {
-            new ResourceCost(ResourceType.Copper, 4),
-            new ResourceCost(ResourceType.Coal, 2)
+            new ResourceCost(ResourceType.IronIngot, 6),
+            new ResourceCost(ResourceType.CopperIngot, 4)
         };
 
-        public static readonly List<ResourceCost> PipeFluidPackCosts = new List<ResourceCost>
+        public static readonly List<ResourceCost> FluxControllerCosts = new List<ResourceCost>
         {
-            new ResourceCost(ResourceType.Iron, 4),
-            new ResourceCost(ResourceType.Stone, 4)
+            new ResourceCost(ResourceType.SteelIngot, 15),
+            new ResourceCost(ResourceType.Diamond, 5)
         };
 
         public static readonly List<ResourceCost> AutoSawmillCosts = new List<ResourceCost>
@@ -141,16 +141,16 @@ namespace CubicTycoon
         public Button placeCrusherButton;
         public Text placeCrusherButtonLabel;
 
-        [Header("Tab 1 — Automatisation (Pipes x4 + Create + Roost)")]
-        public Text pipeItemCostText;
-        public Button pipeItemButton;
-        public Text pipeItemButtonLabel;
-        public Text pipeEnergyCostText;
-        public Button pipeEnergyButton;
-        public Text pipeEnergyButtonLabel;
-        public Text pipeFluidCostText;
-        public Button pipeFluidButton;
-        public Text pipeFluidButtonLabel;
+        [Header("Tab 1 — Automatisation (Flux Wireless + Create + Roost)")]
+        public Text fluxPlugCostText;
+        public Button placeFluxPlugButton;
+        public Text placeFluxPlugButtonLabel;
+        public Text fluxPointCostText;
+        public Button placeFluxPointButton;
+        public Text placeFluxPointButtonLabel;
+        public Text fluxControllerCostText;
+        public Button placeFluxControllerButton;
+        public Text placeFluxControllerButtonLabel;
         public Text sawmillCostText;
         public Button placeSawmillButton;
         public Text placeSawmillButtonLabel;
@@ -225,10 +225,10 @@ namespace CubicTycoon
             if (placeFurnaceButton != null) placeFurnaceButton.onClick.AddListener(() => TryStartPlace(BuildableKind.ElectricFurnace));
             if (placeCrusherButton != null) placeCrusherButton.onClick.AddListener(() => TryStartPlace(BuildableKind.OreCrusher));
 
-            // Tab 1 — Automatisation
-            if (pipeItemButton != null) pipeItemButton.onClick.AddListener(() => TryCraftOrPlacePipe(PipeKind.Item));
-            if (pipeEnergyButton != null) pipeEnergyButton.onClick.AddListener(() => TryCraftOrPlacePipe(PipeKind.Energy));
-            if (pipeFluidButton != null) pipeFluidButton.onClick.AddListener(() => TryCraftOrPlacePipe(PipeKind.Fluid));
+            // Tab 1 — Automatisation (Flux Wireless + Create + Roost)
+            if (placeFluxPlugButton != null) placeFluxPlugButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FluxPlug));
+            if (placeFluxPointButton != null) placeFluxPointButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FluxPoint));
+            if (placeFluxControllerButton != null) placeFluxControllerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FluxController));
             if (placeSawmillButton != null) placeSawmillButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AutoSawmill));
             if (placeRoostSingleButton != null) placeRoostSingleButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostSingle));
             if (placeRoostBreederButton != null) placeRoostBreederButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostBreeder));
@@ -329,40 +329,10 @@ namespace CubicTycoon
                 case BuildableKind.RoostSingle:     return RoostSingleCosts;
                 case BuildableKind.RoostBreeder:    return RoostBreederCosts;
                 case BuildableKind.RoostCollector:  return RoostCollectorCosts;
-                case BuildableKind.PipeItem:        return new List<ResourceCost> { new ResourceCost(ResourceType.PipeItem, 1) };
-                case BuildableKind.PipeEnergy:      return new List<ResourceCost> { new ResourceCost(ResourceType.PipeEnergy, 1) };
-                case BuildableKind.PipeFluid:       return new List<ResourceCost> { new ResourceCost(ResourceType.PipeFluid, 1) };
+                case BuildableKind.FluxPlug:        return FluxPlugCosts;
+                case BuildableKind.FluxPoint:       return FluxPointCosts;
+                case BuildableKind.FluxController:  return FluxControllerCosts;
                 default:                            return PetitCoffreCosts;
-            }
-        }
-
-        public static List<ResourceCost> GetPipePackCosts(PipeKind kind)
-        {
-            switch (kind)
-            {
-                case PipeKind.Energy: return PipeEnergyPackCosts;
-                case PipeKind.Fluid:  return PipeFluidPackCosts;
-                default:              return PipeItemPackCosts;
-            }
-        }
-
-        public static ResourceType GetPipeResourceType(PipeKind kind)
-        {
-            switch (kind)
-            {
-                case PipeKind.Energy: return ResourceType.PipeEnergy;
-                case PipeKind.Fluid:  return ResourceType.PipeFluid;
-                default:              return ResourceType.PipeItem;
-            }
-        }
-
-        public static BuildableKind GetPipeBuildableKind(PipeKind kind)
-        {
-            switch (kind)
-            {
-                case PipeKind.Energy: return BuildableKind.PipeEnergy;
-                case PipeKind.Fluid:  return BuildableKind.PipeFluid;
-                default:              return BuildableKind.PipeItem;
             }
         }
 
@@ -384,41 +354,6 @@ namespace CubicTycoon
             return placementController.BeginPlacement(kind);
         }
 
-        /// <summary>
-        /// If player already holds pipes in inventory -> immediately enters Ghost Placement.
-        /// Otherwise crafts a pack of 4 pipes into inventory and starts Ghost Placement!
-        /// </summary>
-        public bool TryCraftOrPlacePipe(PipeKind kind)
-        {
-            ResolveReferences();
-            if (inventory == null || placementController == null) return false;
-
-            ResourceType pipeRes = GetPipeResourceType(kind);
-            if (inventory.GetResourceCount(pipeRes) <= 0)
-            {
-                var packCosts = GetPipePackCosts(kind);
-                if (!inventory.HasResources(packCosts))
-                {
-                    if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
-                    RefreshUI();
-                    return false;
-                }
-                if (!inventory.CanAddResource(pipeRes))
-                {
-                    if (playerMining != null) playerMining.NotifyInventoryFull();
-                    return false;
-                }
-                if (!inventory.ConsumeResources(packCosts)) return false;
-                inventory.TryAddResource(pipeRes, 4);
-                SaveSystem.RequestImmediateSave();
-                if (playerMining != null)
-                    playerMining.ShowExternalToast($"+4 {ResourceNode.GetMaterialDisplayName(pipeRes)} !", new Color(0.45f, 0.96f, 1.0f));
-            }
-
-            CloseBuildMenu();
-            return placementController.BeginPlacement(GetPipeBuildableKind(kind));
-        }
-
         public void RefreshUI()
         {
             ResolveReferences();
@@ -429,10 +364,10 @@ namespace CubicTycoon
             UpdateBuildableTile(ElectricFurnaceCosts, furnaceCostText, placeFurnaceButton, placeFurnaceButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(OreCrusherCosts, crusherCostText, placeCrusherButton, placeCrusherButtonLabel, "CONSTRUIRE");
 
-            // Tab 1 — Automatisation (Pipes x4 + Create Sawmill + Chickens/Roost)
-            UpdatePipeTile(PipeKind.Item, pipeItemCostText, pipeItemButton, pipeItemButtonLabel);
-            UpdatePipeTile(PipeKind.Energy, pipeEnergyCostText, pipeEnergyButton, pipeEnergyButtonLabel);
-            UpdatePipeTile(PipeKind.Fluid, pipeFluidCostText, pipeFluidButton, pipeFluidButtonLabel);
+            // Tab 1 — Automatisation (Flux Wireless + Create Sawmill + Chickens/Roost)
+            UpdateBuildableTile(FluxPlugCosts, fluxPlugCostText, placeFluxPlugButton, placeFluxPlugButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(FluxPointCosts, fluxPointCostText, placeFluxPointButton, placeFluxPointButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(FluxControllerCosts, fluxControllerCostText, placeFluxControllerButton, placeFluxControllerButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(AutoSawmillCosts, sawmillCostText, placeSawmillButton, placeSawmillButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(RoostSingleCosts, roostSingleCostText, placeRoostSingleButton, placeRoostSingleButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(RoostBreederCosts, roostBreederCostText, placeRoostBreederButton, placeRoostBreederButtonLabel, "CONSTRUIRE");
@@ -460,27 +395,6 @@ namespace CubicTycoon
             }
             if (btnLabel != null)
                 btnLabel.text = canAfford ? readyText : "RESSOURCES MANQUANTES";
-        }
-
-        private void UpdatePipeTile(PipeKind kind, Text costText, Button btn, Text btnLabel)
-        {
-            ResourceType pipeRes = GetPipeResourceType(kind);
-            int inStock = inventory.GetResourceCount(pipeRes);
-            var packCosts = GetPipePackCosts(kind);
-            bool canAffordPack = inventory.HasResources(packCosts);
-            bool ready = inStock > 0 || canAffordPack;
-
-            if (costText != null)
-                costText.text = $"Lot x4 : {FormatCostLine(packCosts)}\n<color=#FFE675>En stock : {inStock}</color>";
-
-            if (btn != null)
-            {
-                btn.interactable = ready;
-                var img = btn.GetComponent<Image>();
-                if (img != null) img.color = ready ? BtnReadyColor : BtnLockedColor;
-            }
-            if (btnLabel != null)
-                btnLabel.text = inStock > 0 ? $"PLACER ({inStock})" : (canAffordPack ? "FABRIQUER x4 & PLACER" : "RESSOURCES MANQUANTES");
         }
 
         private string FormatCostLine(List<ResourceCost> costs)
