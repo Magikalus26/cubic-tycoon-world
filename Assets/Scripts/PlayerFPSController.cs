@@ -7,7 +7,7 @@ namespace CubicTycoon
     /// Hybrid FPS controller built on CharacterController for iPhone 16e (iOS / WebGL)
     /// and Unity Editor / Desktop:
     /// - Movement: Left Virtual Joystick OR ZQSD / WASD
-    /// - Camera Look: Right Touch Drag Area + 4-way Touch D-Pad + Keyboard Arrow Keys + Right-Mouse Drag
+    /// - Camera Look: Right-side Invisible Floating Touch Joystick + Keyboard Arrow Keys + Right-Mouse Drag
     /// - Actions: Jump (Space / JUMP button) + Sprint (Shift / RUN button / full joystick push)
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -38,12 +38,6 @@ namespace CubicTycoon
         public TouchButtonHold jumpButton;
         public TouchButtonHold sprintButton;
 
-        [Header("Camera D-Pad Buttons (Hold to Rotate)")]
-        public TouchButtonHold camUpButton;
-        public TouchButtonHold camDownButton;
-        public TouchButtonHold camLeftButton;
-        public TouchButtonHold camRightButton;
-
         private CharacterController _controller;
         private Camera _playerCamera;
         private float _verticalVelocity;
@@ -73,12 +67,30 @@ namespace CubicTycoon
             }
         }
 
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) ResetAllTouchInputs();
+        }
+
+        private void OnApplicationPause(bool pauseStatus)
+        {
+            if (pauseStatus) ResetAllTouchInputs();
+        }
+
+        private void ResetAllTouchInputs()
+        {
+            if (touchLookArea != null) touchLookArea.ResetState();
+            if (virtualJoystick != null) virtualJoystick.ResetJoystick();
+            if (jumpButton != null) jumpButton.Release();
+            if (sprintButton != null) sprintButton.Release();
+        }
+
         private void Update()
         {
             if (SkillTreeManager.IsAnyMenuOpen)
             {
-                // Keep touch deltas cleared while modal Skill Tree / Backpack is open
-                if (touchLookArea != null) touchLookArea.ConsumeLookDelta();
+                // Keep all touch controls cleanly reset while any modal UI is open
+                ResetAllTouchInputs();
                 return;
             }
             HandleLook();
@@ -89,20 +101,15 @@ namespace CubicTycoon
         {
             Vector2 lookDelta = Vector2.zero;
 
-            // 1. Mobile Touch Look Drag Area (works in parallel with D-Pad)
+            // 1. Mobile Invisible Floating Camera Joystick (right side of screen)
             if (touchLookArea != null)
             {
                 lookDelta += touchLookArea.ConsumeLookDelta();
             }
 
-            // 2. Touch D-Pad Camera Arrows + Keyboard Arrow Keys (shared smooth sensitivity)
+            // 2. Desktop Keyboard Arrow Keys (smooth yaw & pitch)
             float yawInput = 0f;
             float pitchInput = 0f;
-
-            if (camRightButton != null && camRightButton.IsHeld) yawInput += 1f;
-            if (camLeftButton != null && camLeftButton.IsHeld) yawInput -= 1f;
-            if (camUpButton != null && camUpButton.IsHeld) pitchInput += 1f;
-            if (camDownButton != null && camDownButton.IsHeld) pitchInput -= 1f;
 
             Keyboard kb = Keyboard.current;
             if (kb != null)
@@ -115,18 +122,19 @@ namespace CubicTycoon
 
             if (Mathf.Abs(yawInput) > 0.01f || Mathf.Abs(pitchInput) > 0.01f)
             {
-                float dtSpeed = arrowLookSpeed * Time.deltaTime;
+                float dtSpeed = arrowLookSpeed * Mathf.Min(Time.deltaTime, 0.05f);
                 lookDelta.x += Mathf.Clamp(yawInput, -1f, 1f) * dtSpeed;
                 lookDelta.y += Mathf.Clamp(pitchInput, -1f, 1f) * dtSpeed;
             }
 
-            // 3. Desktop / Unity Editor Mouse Look (locked cursor OR right-mouse drag)
+            // 3. Desktop / Unity Editor Mouse Look (locked cursor OR right-mouse drag, spike-clamped)
             Mouse mouse = Mouse.current;
             if (mouse != null)
             {
                 if (mouse.rightButton.isPressed || Cursor.lockState == CursorLockMode.Locked)
                 {
-                    lookDelta += mouse.delta.ReadValue() * mouseSensitivity;
+                    Vector2 rawMouseDelta = Vector2.ClampMagnitude(mouse.delta.ReadValue(), 80f);
+                    lookDelta += rawMouseDelta * mouseSensitivity;
                 }
 
                 if (kb != null && kb.escapeKey.wasPressedThisFrame)
