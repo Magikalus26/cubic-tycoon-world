@@ -92,6 +92,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: M_Pebble
+    second: {fileID: 2100000, guid: ad1f94e12a1f6be4fbe15394f759f98c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: M_Snow
     second: {fileID: 2100000, guid: 5c2e91fae4211c6489c0fd0db08e9cbe, type: 2}
   - first:

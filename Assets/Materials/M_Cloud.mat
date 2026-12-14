@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Cloud
-  m_Shader: {fileID: 4800000, guid: b2586575c36b162448506a4017cbcb47, type: 3}
+  m_Shader: {fileID: 4800000, guid: 030dd3e30d6523a4ebaa5384faf9e506, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -42,10 +42,10 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.98, g: 0.99, b: 1, a: 1}
     - _EmissionColor: {r: 0.22, g: 0.26, b: 0.32, a: 1}
-    - _HighlightColor: {r: 1.22, g: 1.15, b: 0.98, a: 1}
-    - _MidtoneColor: {r: 0.86, g: 0.89, b: 0.93, a: 1}
+    - _HighlightColor: {r: 1.2, g: 1.13, b: 0.97, a: 1}
+    - _MidtoneColor: {r: 0.87, g: 0.9, b: 0.94, a: 1}
     - _OutlineColor: {r: 0.07, g: 0.09, b: 0.15, a: 1}
     - _RimColor: {r: 1, g: 0.96, b: 0.84, a: 0.25}
-    - _ShadowColor: {r: 0.3, g: 0.44, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.42, g: 0.56, b: 0.78, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
