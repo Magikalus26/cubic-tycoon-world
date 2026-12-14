@@ -171,7 +171,7 @@ namespace CubicTycoon
         {
             if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
             List<ResourceCost> costs = BuildMenuManager.GetCostsForBuildable(kind);
-            if (inventory == null || !inventory.HasResources(costs))
+            if (inventory == null || !inventory.HasResourcesIncludingAE(costs))
                 return false;
 
             SkillTreeManager.CloseAllMenusExcept(null);
@@ -303,7 +303,7 @@ namespace CubicTycoon
             }
 
             List<ResourceCost> costs = BuildMenuManager.GetCostsForBuildable(CurrentKind);
-            if (inventory == null || !inventory.ConsumeResources(costs))
+            if (inventory == null || !inventory.ConsumeResourcesIncludingAE(costs))
             {
                 if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
                 CancelPlacement();

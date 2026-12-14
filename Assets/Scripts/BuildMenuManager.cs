@@ -165,6 +165,12 @@ namespace CubicTycoon
         public GameObject buildMenuPanel;
         public Button closeBuildButton;
 
+        [Header("Inventory Scanner Header UI")]
+        public Button scanInventoryButton;
+        public Text scanInventoryButtonLabel;
+        public Text scanFeedbackText;
+        public Image scanFeedbackBackground;
+
         [Header("4 Category Tabs (0:Machine, 1:Automatisation, 2:Stockage, 3:Énergie)")]
         public Button[] tabButtons;
         public Image[] tabBackgrounds;
@@ -248,10 +254,38 @@ namespace CubicTycoon
         private static readonly Color TabIdleColor   = new Color(0.16f, 0.24f, 0.38f, 0.94f);
         private static readonly Color BtnReadyColor  = new Color(0.18f, 0.76f, 0.34f, 1.0f);
         private static readonly Color BtnLockedColor = new Color(0.32f, 0.35f, 0.42f, 0.85f);
+        private static readonly Color FeedbackIdleColor  = new Color(0.08f, 0.16f, 0.26f, 0.92f);
+        private static readonly Color FeedbackFlashColor = new Color(0.12f, 0.48f, 0.38f, 0.98f);
+
+        private static readonly ResourceType[] ScanDisplayOrder =
+        {
+            ResourceType.Wood,
+            ResourceType.Stone,
+            ResourceType.Coal,
+            ResourceType.Copper,
+            ResourceType.Iron,
+            ResourceType.CopperIngot,
+            ResourceType.IronIngot,
+            ResourceType.SteelIngot,
+            ResourceType.Diamond,
+            ResourceType.CopperDust,
+            ResourceType.IronDust
+        };
+
+        private readonly Dictionary<ResourceType, int> _scannedTotals = new Dictionary<ResourceType, int>();
+        private bool _lastScanIncludedAE;
+        private AudioSource _audioSource;
+        private AudioClip _scanChimeClip;
+        private float _feedbackFlashTimer;
 
         private void Awake()
         {
             ResolveReferences();
+            _audioSource = gameObject.AddComponent<AudioSource>();
+            _audioSource.playOnAwake = false;
+            _audioSource.spatialBlend = 0f;
+            _audioSource.volume = 0.55f;
+            _scanChimeClip = CreateScanChimeClip();
         }
 
         private void ResolveReferences()
@@ -267,6 +301,7 @@ namespace CubicTycoon
 
             if (openBuildButton != null) openBuildButton.onClick.AddListener(ToggleBuildMenu);
             if (closeBuildButton != null) closeBuildButton.onClick.AddListener(CloseBuildMenu);
+            if (scanInventoryButton != null) scanInventoryButton.onClick.AddListener(() => ScanInventoryAndRefresh(true));
 
             if (tabButtons != null)
             {
@@ -307,18 +342,30 @@ namespace CubicTycoon
             if (placeWindGenButton != null) placeWindGenButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WindGenerator));
             if (placeWaterWheelButton != null) placeWaterWheelButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WaterWheel));
 
-            if (inventory != null) inventory.OnInventoryChanged += RefreshUI;
+            if (inventory != null) inventory.OnInventoryChanged += OnInventoryChangedHandler;
             if (buildMenuPanel != null) buildMenuPanel.SetActive(false);
             OnTabChanged(0);
         }
 
         private void OnDestroy()
         {
-            if (inventory != null) inventory.OnInventoryChanged -= RefreshUI;
+            if (inventory != null) inventory.OnInventoryChanged -= OnInventoryChangedHandler;
+        }
+
+        private void OnInventoryChangedHandler()
+        {
+            ScanInventoryAndRefresh(false);
         }
 
         private void Update()
         {
+            if (_feedbackFlashTimer > 0f && scanFeedbackBackground != null)
+            {
+                _feedbackFlashTimer = Mathf.Max(0f, _feedbackFlashTimer - Time.unscaledDeltaTime);
+                float t = _feedbackFlashTimer / 0.55f;
+                scanFeedbackBackground.color = Color.Lerp(FeedbackIdleColor, FeedbackFlashColor, t);
+            }
+
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
 
@@ -349,7 +396,7 @@ namespace CubicTycoon
 
             SkillTreeManager.CloseAllMenusExcept(this);
             buildMenuPanel.SetActive(true);
-            RefreshUI();
+            ScanInventoryAndRefresh(false);
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
@@ -374,7 +421,7 @@ namespace CubicTycoon
                 if (tabBackgrounds != null && i < tabBackgrounds.Length && tabBackgrounds[i] != null)
                     tabBackgrounds[i].color = i == index ? TabActiveColor : TabIdleColor;
             }
-            RefreshUI();
+            ScanInventoryAndRefresh(false);
         }
 
         public static List<ResourceCost> GetCostsForBuildable(BuildableKind kind)
@@ -414,20 +461,128 @@ namespace CubicTycoon
             ResolveReferences();
             if (inventory == null || placementController == null) return false;
             var costs = GetCostsForBuildable(kind);
-            if (!inventory.HasResources(costs))
+            if (!inventory.HasResourcesIncludingAE(costs))
             {
                 if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
-                RefreshUI();
+                ScanInventoryAndRefresh(false);
                 return false;
             }
             CloseBuildMenu();
             return placementController.BeginPlacement(kind);
         }
 
+        /// <summary>
+        /// Explicitly rescans every unlocked slot of InventorySystem (plus the online AE2 digital network
+        /// if connected), refreshes all build cards & buttons immediately, and updates the feedback banner.
+        /// </summary>
+        public string ScanInventoryAndRefresh(bool userTriggered = false)
+        {
+            ResolveReferences();
+            if (inventory == null) return "";
+
+            _lastScanIncludedAE = inventory.ScanAllResources(_scannedTotals, includeAE2: true);
+            RefreshUI();
+
+            string summary = BuildScanSummaryText(_scannedTotals, _lastScanIncludedAE);
+            if (scanFeedbackText != null)
+            {
+                scanFeedbackText.text = summary;
+            }
+
+            if (userTriggered)
+            {
+                _feedbackFlashTimer = 0.55f;
+                if (scanFeedbackBackground != null) scanFeedbackBackground.color = FeedbackFlashColor;
+                if (_audioSource != null && _scanChimeClip != null) _audioSource.PlayOneShot(_scanChimeClip);
+            }
+            else if (scanFeedbackBackground != null && _feedbackFlashTimer <= 0f)
+            {
+                scanFeedbackBackground.color = FeedbackIdleColor;
+            }
+
+            return summary;
+        }
+
+        public int GetScannedCount(ResourceType type)
+        {
+            if (_scannedTotals.TryGetValue(type, out int count)) return count;
+            return inventory != null ? inventory.GetResourceCountIncludingAE(type) : 0;
+        }
+
+        private bool HasScannedResources(List<ResourceCost> costs)
+        {
+            if (costs == null || costs.Count == 0) return true;
+            for (int i = 0; i < costs.Count; i++)
+            {
+                if (costs[i].amount > 0 && GetScannedCount(costs[i].resourceType) < costs[i].amount)
+                    return false;
+            }
+            return true;
+        }
+
+        private static string BuildScanSummaryText(Dictionary<ResourceType, int> totals, bool includedAE)
+        {
+            string prefix = includedAE ? "Inventaire + AE2 scannés : " : "Inventaire scanné : ";
+            if (totals == null || totals.Count == 0)
+                return prefix + "<color=#FFB366>aucune ressource détectée</color>";
+
+            var shown = new List<string>(6);
+            var visited = new HashSet<ResourceType>();
+            int extraTypes = 0;
+
+            for (int i = 0; i < ScanDisplayOrder.Length; i++)
+            {
+                ResourceType rt = ScanDisplayOrder[i];
+                if (totals.TryGetValue(rt, out int qty) && qty > 0)
+                {
+                    visited.Add(rt);
+                    if (shown.Count < 5)
+                        shown.Add($"<b>{qty} {ResourceNode.GetMaterialDisplayName(rt)}</b>");
+                    else
+                        extraTypes++;
+                }
+            }
+
+            foreach (var kv in totals)
+            {
+                if (kv.Value <= 0 || visited.Contains(kv.Key)) continue;
+                if (shown.Count < 5)
+                    shown.Add($"<b>{kv.Value} {ResourceNode.GetMaterialDisplayName(kv.Key)}</b>");
+                else
+                    extraTypes++;
+            }
+
+            if (shown.Count == 0)
+                return prefix + "<color=#FFB366>aucune ressource détectée</color>";
+
+            string joined = string.Join(", ", shown);
+            if (extraTypes > 0) joined += $" (+{extraTypes} autres)";
+            return prefix + "<color=#7CFFAE>" + joined + "</color> détectés";
+        }
+
+        private static AudioClip CreateScanChimeClip()
+        {
+            const int sr = 22050;
+            int len = (int)(sr * 0.16f);
+            float[] data = new float[len];
+            for (int i = 0; i < len; i++)
+            {
+                float t = (float)i / sr;
+                float freq = t < 0.075f ? 880f : 1318.5f;
+                float localT = t < 0.075f ? t : (t - 0.075f);
+                float env = Mathf.Exp(-localT * 26f) * Mathf.Clamp01(localT / 0.005f);
+                data[i] = Mathf.Sin(2f * Mathf.PI * freq * t) * env * 0.38f;
+            }
+            AudioClip clip = AudioClip.Create("ScanInventoryChime", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         public void RefreshUI()
         {
             ResolveReferences();
             if (inventory == null) return;
+            _lastScanIncludedAE = inventory.ScanAllResources(_scannedTotals, includeAE2: true);
 
             // Tab 0 — Machine
             UpdateBuildableTile(UpgradeStationCosts, stationCostText, placeStationButton, placeStationButtonLabel, "CONSTRUIRE");
@@ -461,7 +616,7 @@ namespace CubicTycoon
 
         private void UpdateBuildableTile(List<ResourceCost> costs, Text costText, Button btn, Text btnLabel, string readyText, string suffix = "")
         {
-            bool canAfford = inventory.HasResources(costs);
+            bool canAfford = HasScannedResources(costs);
             if (costText != null) costText.text = FormatCostLine(costs) + suffix;
             if (btn != null)
             {
@@ -480,7 +635,7 @@ namespace CubicTycoon
             for (int i = 0; i < costs.Count; i++)
             {
                 var c = costs[i];
-                int owned = inventory.GetResourceCount(c.resourceType);
+                int owned = GetScannedCount(c.resourceType);
                 string hex = owned >= c.amount ? "#6DFF7C" : "#FF6E64";
                 parts[i] = $"<color={hex}>{owned}/{c.amount} {ResourceNode.GetMaterialDisplayName(c.resourceType)}</color>";
             }

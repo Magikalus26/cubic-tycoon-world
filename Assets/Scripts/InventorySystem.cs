@@ -294,6 +294,103 @@ namespace CubicTycoon
             return total;
         }
 
+        private readonly Dictionary<ResourceType, long> _aeScanScratch = new Dictionary<ResourceType, long>(32);
+
+        /// <summary>
+        /// Scans all unlocked inventory slots (and optionally the online AE2 digital network)
+        /// into totalsOut. Returns true if an online AE2 network contributed at least 1 item.
+        /// </summary>
+        public bool ScanAllResources(Dictionary<ResourceType, int> totalsOut, bool includeAE2 = true)
+        {
+            if (totalsOut == null) return false;
+            totalsOut.Clear();
+
+            int cap = ResourceSlotCapacity;
+            for (int i = 0; i < cap; i++)
+            {
+                if (_resourceSlots[i].hasItem && _resourceSlots[i].count > 0)
+                {
+                    ResourceType rt = _resourceSlots[i].resourceType;
+                    totalsOut.TryGetValue(rt, out int cur);
+                    long sum = (long)cur + _resourceSlots[i].count;
+                    totalsOut[rt] = sum > int.MaxValue ? int.MaxValue : (int)sum;
+                }
+            }
+
+            bool aeContributed = false;
+            if (includeAE2 && AENetworkManager.Instance != null && AENetworkManager.Instance.HasPoweredController)
+            {
+                AENetworkManager.Instance.GetAllStoredItems(_aeScanScratch, out _, out _);
+                foreach (var kv in _aeScanScratch)
+                {
+                    if (kv.Value <= 0) continue;
+                    aeContributed = true;
+                    totalsOut.TryGetValue(kv.Key, out int cur);
+                    long sum = (long)cur + kv.Value;
+                    totalsOut[kv.Key] = sum > int.MaxValue ? int.MaxValue : (int)sum;
+                }
+            }
+
+            return aeContributed;
+        }
+
+        /// <summary>
+        /// Total count of a ResourceType across unlocked inventory slots + online AE2 network.
+        /// </summary>
+        public int GetResourceCountIncludingAE(ResourceType type)
+        {
+            long total = GetResourceCount(type);
+            if (AENetworkManager.Instance != null && AENetworkManager.Instance.HasPoweredController)
+            {
+                total += AENetworkManager.Instance.GetItemCount(type);
+            }
+            return total > int.MaxValue ? int.MaxValue : (int)total;
+        }
+
+        public bool HasResourcesIncludingAE(List<ResourceCost> costs)
+        {
+            if (costs == null || costs.Count == 0) return true;
+            for (int i = 0; i < costs.Count; i++)
+            {
+                if (costs[i].amount > 0 && GetResourceCountIncludingAE(costs[i].resourceType) < costs[i].amount)
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Consumes required resources from Player Inventory first, pulling any remainder
+        /// seamlessly from the online AE2 digital network if available.
+        /// </summary>
+        public bool ConsumeResourcesIncludingAE(List<ResourceCost> costs)
+        {
+            if (!HasResourcesIncludingAE(costs)) return false;
+            if (costs == null || costs.Count == 0) return true;
+
+            bool aeOnline = AENetworkManager.Instance != null && AENetworkManager.Instance.HasPoweredController;
+
+            for (int i = 0; i < costs.Count; i++)
+            {
+                int need = costs[i].amount;
+                if (need <= 0) continue;
+                ResourceType rt = costs[i].resourceType;
+
+                int inBag = GetResourceCount(rt);
+                int fromBag = Mathf.Min(inBag, need);
+                if (fromBag > 0) DeductInternal(rt, fromBag);
+
+                int fromAE = need - fromBag;
+                if (fromAE > 0 && aeOnline)
+                {
+                    AENetworkManager.Instance.ExtractItem(rt, fromAE);
+                }
+            }
+
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            return true;
+        }
+
         public int GetCount(ResourceType type) => GetResourceCount(type);
 
         public bool HasEnough(ResourceType type, int amount)
