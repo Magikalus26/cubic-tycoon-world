@@ -58,13 +58,13 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d560588d65a594146a39b6867ffb3d05, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 4586152338881391971}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d560588d65a594146a39b6867ffb3d05, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 8809311954675069444}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d560588d65a594146a39b6867ffb3d05, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7938751486651278379}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d560588d65a594146a39b6867ffb3d05, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3443556967456799317}
   m_SourcePrefab: {fileID: 100100000, guid: d560588d65a594146a39b6867ffb3d05, type: 3}
 --- !u!23 &7889660748573843046 stripped
 MeshRenderer:
@@ -76,7 +76,54 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: d560588d65a594146a39b6867ffb3d05, type: 3}
   m_PrefabInstance: {fileID: 8843980084876706530}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &4586152338881391971
+--- !u!114 &8809311954675069444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8538060554600300467}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
+  resourceType: 1
+  displayName: Rocher
+  hitParticleColor: {r: 0.6, g: 0.63, b: 0.68, a: 1}
+  dropPrefab: {fileID: 6930524234839578443, guid: 4cfe0c91aaba1d541b5893e3a2b521e5, type: 3}
+  maxHealth: 3
+  currentHealth: 3
+  yieldPerHarvest: 1
+  minDrops: 2
+  maxDrops: 3
+  respawnDelay: 30
+  hitBounceDuration: 0.12
+  hitFlashDuration: 0.08
+  treeFallDuration: 0.5
+  rockBreakDuration: 0.18
+  popDuration: 0.35
+--- !u!205 &7938751486651278379
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8538060554600300467}
+  serializedVersion: 3
+  m_LocalReferencePoint: {x: 0, y: 0.87, z: 0}
+  m_Size: 2.3330927
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.03
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 7889660748573843046}
+  m_Enabled: 1
+  m_GlobalIlluminationLOD: 0
+--- !u!65 &3443556967456799317
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -95,47 +142,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.1464453, y: 1.6008816, z: 2.0482836}
+  m_Size: {x: 2.51974, y: 1.8792958, z: 2.404507}
   m_Center: {x: 0, y: 0.87, z: 0}
---- !u!114 &8809311954675069444
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8538060554600300467}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 1
-  displayName: Pierre
-  hitParticleColor: {r: 0.55, g: 0.58, b: 0.66, a: 1}
-  maxHealth: 3
-  currentHealth: 3
-  yieldPerHarvest: 1
-  respawnDelay: 30
-  hitBounceDuration: 0.12
-  hitBounceScale: 0.92
-  popDuration: 0.35
---- !u!205 &7938751486651278379
-LODGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8538060554600300467}
-  serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 0.87, z: 0}
-  m_Size: 2.3330927
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
-  m_LastLODIsBillboard: 0
-  m_LODs:
-  - screenRelativeHeight: 0.032
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 7889660748573843046}
-  m_Enabled: 1
-  m_GlobalIlluminationLOD: 0

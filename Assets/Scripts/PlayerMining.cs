@@ -41,11 +41,15 @@ namespace CubicTycoon
         public RectTransform floatingToastRect;
 
         [Header("Tuning")]
-        [SerializeField] private float mineRange = 4.5f;
+        [SerializeField] private float mineRange = 5.0f;
+        [SerializeField] private float sphereCastRadius = 0.25f;
+        [SerializeField] private LayerMask mineableLayers = ~0;
         [SerializeField] private float swingDuration = 0.36f;
         [SerializeField] private float swingCooldown = 0.45f; // Auto-chain interval when holding F or MINE
         [SerializeField] private Vector3 restLocalPos = new Vector3(0.50f, -0.48f, 0.64f);
         [SerializeField] private Vector3 restLocalEuler = new Vector3(12f, -16f, 10f);
+
+        private readonly RaycastHit[] _sphereHits = new RaycastHit[12];
 
         private AudioSource _audioSource;
         private AudioClip _woodHitClip;
@@ -57,6 +61,8 @@ namespace CubicTycoon
         private ParticleSystem _hitParticles;
         private ParticleSystemRenderer _hitParticleRenderer;
         private Material _particleMat;
+
+        public ResourceNode CurrentTarget => _currentTarget;
 
         private ResourceNode _currentTarget;
         private RaycastHit _currentHit;
@@ -141,14 +147,38 @@ namespace CubicTycoon
             if (playerCamera != null)
             {
                 Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-                if (Physics.Raycast(ray, out RaycastHit hit, mineRange, ~0, QueryTriggerInteraction.Ignore))
+
+                // 1. Precision center Raycast (5.0m)
+                if (Physics.Raycast(ray, out RaycastHit directHit, mineRange, mineableLayers, QueryTriggerInteraction.Ignore))
                 {
-                    var node = hit.collider.GetComponentInParent<ResourceNode>();
-                    if (node != null && !node.IsDepleted)
+                    var directNode = directHit.collider.GetComponentInParent<ResourceNode>();
+                    if (directNode != null && !directNode.IsDepleted)
                     {
-                        _currentTarget = node;
-                        _currentHit = hit;
+                        _currentTarget = directNode;
+                        _currentHit = directHit;
                         _hasValidHit = true;
+                    }
+                }
+
+                // 2. Generous zero-GC SphereCast (radius 0.25m, range 5.0m) for comfortable mobile aiming
+                //    (filters past terrain/player so low rocks and thin trunks are never missed!)
+                if (!_hasValidHit)
+                {
+                    int count = Physics.SphereCastNonAlloc(ray, sphereCastRadius, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Ignore);
+                    float bestDist = float.MaxValue;
+                    for (int i = 0; i < count; i++)
+                    {
+                        var col = _sphereHits[i].collider;
+                        if (col == null || col.transform.IsChildOf(transform)) continue;
+
+                        var node = col.GetComponentInParent<ResourceNode>();
+                        if (node != null && !node.IsDepleted && _sphereHits[i].distance < bestDist)
+                        {
+                            bestDist = _sphereHits[i].distance;
+                            _currentTarget = node;
+                            _currentHit = _sphereHits[i];
+                            _hasValidHit = true;
+                        }
                     }
                 }
             }
@@ -217,14 +247,19 @@ namespace CubicTycoon
             if (_hasValidHit && _currentTarget != null)
             {
                 Vector3 strikeDir = playerCamera != null ? playerCamera.transform.forward : transform.forward;
-                EmitHitParticles(_currentHit.point, _currentHit.normal, _currentTarget.hitParticleColor);
+                Vector3 hitPos = _currentHit.distance > 0.001f
+                    ? _currentHit.point
+                    : _currentTarget.transform.position + Vector3.up * 1.2f;
+                Vector3 hitNorm = _currentHit.distance > 0.001f ? _currentHit.normal : -strikeDir;
+                EmitHitParticles(hitPos, hitNorm, _currentTarget.hitParticleColor);
                 PlayHitAudio(_currentTarget.resourceType, false);
 
                 bool broken = _currentTarget.TakeDamage(1, strikeDir);
                 if (broken)
                 {
                     PlayHitAudio(_currentTarget.resourceType, true);
-                    _currentTarget.DestroyAndSpawnDrops(strikeDir, SpawnDropsAt);
+                    GameObject preferredDrop = _currentTarget.dropPrefab;
+                    _currentTarget.DestroyAndSpawnDrops(strikeDir, (pos, type, cnt) => SpawnDropsAt(pos, type, cnt, preferredDrop));
                 }
             }
         }
@@ -232,9 +267,9 @@ namespace CubicTycoon
         /// <summary>
         /// Spawns 2-3 parabolic 3D ResourceDrops arcing outward around the broken resource.
         /// </summary>
-        public void SpawnDropsAt(Vector3 origin, ResourceType type, int count)
+        public void SpawnDropsAt(Vector3 origin, ResourceType type, int count, GameObject overridePrefab = null)
         {
-            GameObject prefab = GetDropPrefab(type);
+            GameObject prefab = overridePrefab != null ? overridePrefab : GetDropPrefab(type);
             if (prefab == null) return;
 
             Terrain terrain = Terrain.activeTerrain;

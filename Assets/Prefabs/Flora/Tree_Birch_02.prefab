@@ -58,13 +58,13 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f403c4e6c28f6424daf6fa48703a5bec, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5679057390603476167}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f403c4e6c28f6424daf6fa48703a5bec, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 3099872192089958338}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f403c4e6c28f6424daf6fa48703a5bec, type: 3}
       insertIndex: -1
       addedObject: {fileID: 324912483038992777}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f403c4e6c28f6424daf6fa48703a5bec, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7901611145968373183}
   m_SourcePrefab: {fileID: 100100000, guid: f403c4e6c28f6424daf6fa48703a5bec, type: 3}
 --- !u!23 &711915207520045185 stripped
 MeshRenderer:
@@ -76,29 +76,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f403c4e6c28f6424daf6fa48703a5bec, type: 3}
   m_PrefabInstance: {fileID: 2170927135031350277}
   m_PrefabAsset: {fileID: 0}
---- !u!136 &5679057390603476167
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1360587828186179924}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.68
-  m_Height: 4.6
-  m_Direction: 1
-  m_Center: {x: 0, y: 2.3, z: 0}
 --- !u!114 &3099872192089958338
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -113,13 +90,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
   resourceType: 0
   displayName: Bouleau
-  hitParticleColor: {r: 0.92, g: 0.9, b: 0.82, a: 1}
+  hitParticleColor: {r: 0.82, g: 0.78, b: 0.68, a: 1}
+  dropPrefab: {fileID: 6472332279503153696, guid: 58ac5aac6c35f1b4ea2debcb5ecdd8ae, type: 3}
   maxHealth: 3
   currentHealth: 3
   yieldPerHarvest: 1
+  minDrops: 2
+  maxDrops: 3
   respawnDelay: 30
   hitBounceDuration: 0.14
-  hitBounceScale: 0.88
+  hitFlashDuration: 0.08
+  treeFallDuration: 0.5
+  rockBreakDuration: 0.18
   popDuration: 0.35
 --- !u!205 &324912483038992777
 LODGroup:
@@ -141,3 +123,26 @@ LODGroup:
     - renderer: {fileID: 711915207520045185}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
+--- !u!136 &7901611145968373183
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1360587828186179924}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.72
+  m_Height: 5.6
+  m_Direction: 1
+  m_Center: {x: 0, y: 2.8, z: 0}

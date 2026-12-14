@@ -28,6 +28,7 @@ namespace CubicTycoon
         public Color hitParticleColor = new Color(0.55f, 0.58f, 0.65f, 1f);
 
         [Header("Health & Drops")]
+        public GameObject dropPrefab;
         public int maxHealth = 3;
         public int currentHealth = 3;
         public int yieldPerHarvest = 1;

@@ -58,17 +58,67 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 15faed576420ddf4e856b414252b3b92, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7436423775664379534}
+      addedObject: {fileID: 9168909700434627740}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 15faed576420ddf4e856b414252b3b92, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 9168909700434627740}
+      addedObject: {fileID: 406531760704690513}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 15faed576420ddf4e856b414252b3b92, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4040836373294124666}
   m_SourcePrefab: {fileID: 100100000, guid: 15faed576420ddf4e856b414252b3b92, type: 3}
 --- !u!1 &657836765391525448 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 15faed576420ddf4e856b414252b3b92, type: 3}
   m_PrefabInstance: {fileID: 423464655891442457}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &7436423775664379534
+--- !u!114 &9168909700434627740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 657836765391525448}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
+  resourceType: 1
+  displayName: Falaise Cubique
+  hitParticleColor: {r: 0.54, g: 0.58, b: 0.6, a: 1}
+  dropPrefab: {fileID: 6930524234839578443, guid: 4cfe0c91aaba1d541b5893e3a2b521e5, type: 3}
+  maxHealth: 6
+  currentHealth: 6
+  yieldPerHarvest: 1
+  minDrops: 2
+  maxDrops: 3
+  respawnDelay: 30
+  hitBounceDuration: 0.12
+  hitFlashDuration: 0.08
+  treeFallDuration: 0.5
+  rockBreakDuration: 0.18
+  popDuration: 0.35
+--- !u!205 &406531760704690513
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 657836765391525448}
+  serializedVersion: 3
+  m_LocalReferencePoint: {x: 0, y: 1.85, z: 0}
+  m_Size: 4.070762
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.024
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 1306579894057383837}
+  m_Enabled: 1
+  m_GlobalIlluminationLOD: 0
+--- !u!65 &4040836373294124666
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -87,27 +137,10 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3.7451012, y: 3.4041612, z: 3.2264779}
+  m_Size: {x: 4.3964233, y: 3.996189, z: 3.7876046}
   m_Center: {x: 0, y: 1.85, z: 0}
---- !u!114 &9168909700434627740
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+--- !u!23 &1306579894057383837 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 15faed576420ddf4e856b414252b3b92, type: 3}
+  m_PrefabInstance: {fileID: 423464655891442457}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 657836765391525448}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 1
-  displayName: Falaise
-  hitParticleColor: {r: 0.5, g: 0.56, b: 0.62, a: 1}
-  maxHealth: 5
-  currentHealth: 5
-  yieldPerHarvest: 2
-  respawnDelay: 30
-  hitBounceDuration: 0.12
-  hitBounceScale: 0.92
-  popDuration: 0.35

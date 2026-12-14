@@ -58,17 +58,72 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6a7ffec921eb3a348b5fca6f6d97b2f0, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2866436463944993942}
+      addedObject: {fileID: 874297161274386733}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6a7ffec921eb3a348b5fca6f6d97b2f0, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 874297161274386733}
+      addedObject: {fileID: 3287129993177331229}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6a7ffec921eb3a348b5fca6f6d97b2f0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8735540081014744058}
   m_SourcePrefab: {fileID: 100100000, guid: 6a7ffec921eb3a348b5fca6f6d97b2f0, type: 3}
+--- !u!23 &7077897829066747413 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 6a7ffec921eb3a348b5fca6f6d97b2f0, type: 3}
+  m_PrefabInstance: {fileID: 8500591792837276305}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &8735086496943935424 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 6a7ffec921eb3a348b5fca6f6d97b2f0, type: 3}
   m_PrefabInstance: {fileID: 8500591792837276305}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &2866436463944993942
+--- !u!114 &874297161274386733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8735086496943935424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
+  resourceType: 1
+  displayName: Grand Rocher
+  hitParticleColor: {r: 0.54, g: 0.58, b: 0.6, a: 1}
+  dropPrefab: {fileID: 6930524234839578443, guid: 4cfe0c91aaba1d541b5893e3a2b521e5, type: 3}
+  maxHealth: 5
+  currentHealth: 5
+  yieldPerHarvest: 1
+  minDrops: 2
+  maxDrops: 3
+  respawnDelay: 30
+  hitBounceDuration: 0.12
+  hitFlashDuration: 0.08
+  treeFallDuration: 0.5
+  rockBreakDuration: 0.18
+  popDuration: 0.35
+--- !u!205 &3287129993177331229
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8735086496943935424}
+  serializedVersion: 3
+  m_LocalReferencePoint: {x: 0, y: 1.44, z: 0}
+  m_Size: 3.678175
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.024
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 7077897829066747413}
+  m_Enabled: 1
+  m_GlobalIlluminationLOD: 0
+--- !u!65 &8735540081014744058
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -87,27 +142,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3.3839211, y: 2.6497326, z: 2.6994321}
+  m_Size: {x: 3.972429, y: 3.110556, z: 3.1688986}
   m_Center: {x: 0, y: 1.44, z: 0}
---- !u!114 &874297161274386733
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8735086496943935424}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 1
-  displayName: Grand Rocher
-  hitParticleColor: {r: 0.5, g: 0.56, b: 0.62, a: 1}
-  maxHealth: 5
-  currentHealth: 5
-  yieldPerHarvest: 2
-  respawnDelay: 30
-  hitBounceDuration: 0.12
-  hitBounceScale: 0.92
-  popDuration: 0.35

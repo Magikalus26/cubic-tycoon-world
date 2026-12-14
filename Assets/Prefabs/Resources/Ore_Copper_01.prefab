@@ -58,20 +58,67 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8865ae3eeede99448b23efcfea3de802, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 6354404782534318477}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8865ae3eeede99448b23efcfea3de802, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 132880954199444143}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8865ae3eeede99448b23efcfea3de802, type: 3}
       insertIndex: -1
       addedObject: {fileID: 274326650396725040}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8865ae3eeede99448b23efcfea3de802, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7686976527857720291}
   m_SourcePrefab: {fileID: 100100000, guid: 8865ae3eeede99448b23efcfea3de802, type: 3}
 --- !u!1 &950992253907725944 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 8865ae3eeede99448b23efcfea3de802, type: 3}
   m_PrefabInstance: {fileID: 140723999781704489}
   m_PrefabAsset: {fileID: 0}
---- !u!65 &6354404782534318477
+--- !u!114 &132880954199444143
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 950992253907725944}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
+  resourceType: 3
+  displayName: Cuivre
+  hitParticleColor: {r: 0.92, g: 0.48, b: 0.16, a: 1}
+  dropPrefab: {fileID: 1014336716131140237, guid: c6aaf2136cb018146846e8f1a66f016b, type: 3}
+  maxHealth: 4
+  currentHealth: 4
+  yieldPerHarvest: 1
+  minDrops: 2
+  maxDrops: 3
+  respawnDelay: 30
+  hitBounceDuration: 0.12
+  hitFlashDuration: 0.08
+  treeFallDuration: 0.5
+  rockBreakDuration: 0.18
+  popDuration: 0.35
+--- !u!205 &274326650396725040
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 950992253907725944}
+  serializedVersion: 3
+  m_LocalReferencePoint: {x: 0, y: 1, z: 0}
+  m_Size: 2.5761607
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.03
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 1599453082226184109}
+  m_Enabled: 1
+  m_GlobalIlluminationLOD: 0
+--- !u!65 &7686976527857720291
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -90,50 +137,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.8747061, y: 1.8400924, z: 2.3700678}
-  m_Center: {x: 0, y: 1, z: 0}
---- !u!114 &132880954199444143
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 950992253907725944}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 3
-  displayName: Cuivre
-  hitParticleColor: {r: 0.98, g: 0.48, b: 0.16, a: 1}
-  maxHealth: 4
-  currentHealth: 4
-  yieldPerHarvest: 1
-  respawnDelay: 30
-  hitBounceDuration: 0.12
-  hitBounceScale: 0.92
-  popDuration: 0.35
---- !u!205 &274326650396725040
-LODGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 950992253907725944}
-  serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 1, z: 0}
-  m_Size: 2.5761607
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
-  m_LastLODIsBillboard: 0
-  m_LODs:
-  - screenRelativeHeight: 0.032
-    fadeTransitionWidth: 0
-    renderers:
-    - renderer: {fileID: 1599453082226184109}
-  m_Enabled: 1
-  m_GlobalIlluminationLOD: 0
+  m_Size: {x: 2.200742, y: 2.1601083, z: 2.7822537}
+  m_Center: {x: 0, y: 0.9999999, z: 0}
 --- !u!23 &1599453082226184109 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 8865ae3eeede99448b23efcfea3de802, type: 3}

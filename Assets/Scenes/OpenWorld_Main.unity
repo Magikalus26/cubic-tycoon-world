@@ -14329,7 +14329,11 @@ MonoBehaviour:
   crosshairImage: {fileID: 397203226}
   floatingToastText: {fileID: 1762699074}
   floatingToastRect: {fileID: 1762699073}
-  mineRange: 4.5
+  mineRange: 5
+  sphereCastRadius: 0.25
+  mineableLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
   swingDuration: 0.25
   swingCooldown: 0.28
   restLocalPos: {x: 0.42, y: -0.34, z: 0.66}
@@ -19409,6 +19413,7 @@ MonoBehaviour:
   treeBirch01: {fileID: 5222412804329179780, guid: b7e4a82ad1dd2af4a84cb130f21e092b, type: 3}
   treeBirch02: {fileID: 1360587828186179924, guid: 8c2ce8bcd60562b45af4d8a441d81018, type: 3}
   treePine01: {fileID: 7928271589465166341, guid: 3c5837f53ac511c4ea3b0b0449701dc4, type: 3}
+  treePine02: {fileID: 3201677057472043611, guid: 1b3236d4e598c0d4e8763697d9460fc5, type: 3}
   treeTaiga01: {fileID: 5763115253386590052, guid: 7e4658cf9e920e14fa85ddc216ea0f46, type: 3}
   treeCactus01: {fileID: 3178957228839049289, guid: 47d688a3757db784bb72d695817322ca, type: 3}
   rockPlain01: {fileID: 8538060554600300467, guid: b2a0d9d138f008d46801c03427d97af4, type: 3}
@@ -19419,15 +19424,15 @@ MonoBehaviour:
   oreCopper01: {fileID: 950992253907725944, guid: f0a70a8506f0c574c97bd218e9e8b14a, type: 3}
   oreIron01: {fileID: 6285852550174381020, guid: bb584ae5292c2b64185b1770b171abef, type: 3}
   oreDiamond01: {fileID: 3814502321792815367, guid: 221912ed40d25c54e82c5b9f6c2965c8, type: 3}
-  oakBirchCount: 68
-  taigaPineCount: 42
-  desertCactusCount: 24
-  plainRockCount: 44
-  largeBoulderCount: 22
-  coalCount: 28
-  copperCount: 26
-  ironCount: 20
-  diamondCount: 12
+  oakBirchCount: 145
+  taigaPineCount: 115
+  desertCactusCount: 40
+  plainRockCount: 48
+  largeBoulderCount: 26
+  coalCount: 30
+  copperCount: 28
+  ironCount: 24
+  diamondCount: 14
 --- !u!4 &1821893415
 Transform:
   m_ObjectHideFlags: 0
