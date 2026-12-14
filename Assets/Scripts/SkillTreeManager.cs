@@ -184,7 +184,7 @@ namespace CubicTycoon
         public void OpenSkillTree()
         {
             if (skillTreePanel == null) return;
-            if (inventory != null && inventory.IsBackpackOpen) inventory.CloseBackpack();
+            CloseAllMenusExcept(this);
 
             skillTreePanel.SetActive(true);
             RefreshUI();
@@ -198,11 +198,31 @@ namespace CubicTycoon
             RefreshGlobalMenuState();
         }
 
+        public static void CloseAllMenusExcept(MonoBehaviour keepOpen)
+        {
+            var st = FindAnyObjectByType<SkillTreeManager>();
+            if (st != null && st != keepOpen && st.IsSkillTreeOpen) st.CloseSkillTree();
+
+            var inv = FindAnyObjectByType<InventorySystem>();
+            if (inv != null && inv != keepOpen && inv.IsBackpackOpen) inv.CloseBackpack();
+
+            var bm = FindAnyObjectByType<BuildMenuManager>();
+            if (bm != null && bm != keepOpen && bm.IsBuildMenuOpen) bm.CloseBuildMenu();
+
+            var cu = FindAnyObjectByType<ChestUIManager>();
+            if (cu != null && cu != keepOpen && cu.IsChestUIOpen) cu.CloseChest();
+        }
+
         public static void RefreshGlobalMenuState()
         {
             var st = FindAnyObjectByType<SkillTreeManager>();
             var inv = FindAnyObjectByType<InventorySystem>();
-            bool open = (st != null && st.IsSkillTreeOpen) || (inv != null && inv.IsBackpackOpen);
+            var bm = FindAnyObjectByType<BuildMenuManager>();
+            var cu = FindAnyObjectByType<ChestUIManager>();
+            bool open = (st != null && st.IsSkillTreeOpen) ||
+                        (inv != null && inv.IsBackpackOpen) ||
+                        (bm != null && bm.IsBuildMenuOpen) ||
+                        (cu != null && cu.IsChestUIOpen);
             IsAnyMenuOpen = open;
 
             if (open)

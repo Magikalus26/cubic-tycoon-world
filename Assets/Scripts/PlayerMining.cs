@@ -22,6 +22,16 @@ namespace CubicTycoon
         public InventorySystem inventory;
         public Transform pickaxeRoot;
         public TouchButtonHold mineButton;
+        public BuildPlacementController placementController;
+        public ChestUIManager chestUIManager;
+
+        [Header("FPS Held Upgrade Card Viewmodels")]
+        public Transform heldCardPivot;
+        public GameObject cardCopperVisual;
+        public GameObject cardIronVisual;
+        public GameObject cardDiamondVisual;
+        [SerializeField] private Vector3 cardRestLocalPos = new Vector3(0.36f, -0.30f, 0.52f);
+        [SerializeField] private Vector3 cardRestLocalEuler = new Vector3(8f, -20f, 5f);
 
         [Header("3D Drop Prefabs (Spawned on Destruction)")]
         public GameObject dropWoodPrefab;
@@ -70,8 +80,10 @@ namespace CubicTycoon
         private Material _particleMat;
 
         public ResourceNode CurrentTarget => _currentTarget;
+        public StorageChest CurrentChest => _currentChest;
 
         private ResourceNode _currentTarget;
+        private StorageChest _currentChest;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
 
@@ -108,6 +120,7 @@ namespace CubicTycoon
             if (inventory != null)
             {
                 inventory.OnSelectedSlotChanged += HandleSlotChanged;
+                inventory.OnInventoryChanged += RefreshHeldItemVisual;
                 HandleSlotChanged(inventory.SelectedSlotIndex);
             }
 
@@ -116,19 +129,45 @@ namespace CubicTycoon
                 pickaxeRoot.localPosition = restLocalPos;
                 pickaxeRoot.localRotation = Quaternion.Euler(restLocalEuler);
             }
+            if (heldCardPivot != null)
+            {
+                heldCardPivot.localPosition = cardRestLocalPos;
+                heldCardPivot.localRotation = Quaternion.Euler(cardRestLocalEuler);
+            }
         }
 
         private void OnDestroy()
         {
-            if (inventory != null) inventory.OnSelectedSlotChanged -= HandleSlotChanged;
+            if (inventory != null)
+            {
+                inventory.OnSelectedSlotChanged -= HandleSlotChanged;
+                inventory.OnInventoryChanged -= RefreshHeldItemVisual;
+            }
         }
 
         private void HandleSlotChanged(int slotIdx)
         {
+            RefreshHeldItemVisual();
+        }
+
+        public void RefreshHeldItemVisual()
+        {
+            ResourceType cardType = ResourceType.Wood;
+            bool holdingCard = inventory != null && inventory.IsHoldingUpgradeCard(out cardType);
+            bool showPickaxe = !holdingCard && (inventory == null || inventory.IsPickaxeEquipped);
+
             if (pickaxeRoot != null)
-            {
-                pickaxeRoot.gameObject.SetActive(slotIdx == 0);
-            }
+                pickaxeRoot.gameObject.SetActive(showPickaxe);
+
+            if (heldCardPivot != null)
+                heldCardPivot.gameObject.SetActive(holdingCard);
+
+            if (cardCopperVisual != null)
+                cardCopperVisual.SetActive(holdingCard && cardType == ResourceType.CardCopper);
+            if (cardIronVisual != null)
+                cardIronVisual.SetActive(holdingCard && cardType == ResourceType.CardIron);
+            if (cardDiamondVisual != null)
+                cardDiamondVisual.SetActive(holdingCard && cardType == ResourceType.CardDiamond);
         }
 
         private void Update()
@@ -136,7 +175,8 @@ namespace CubicTycoon
             if (_cooldownTimer > 0f) _cooldownTimer -= Time.deltaTime;
             if (_fullNotifyCooldown > 0f) _fullNotifyCooldown -= Time.deltaTime;
 
-            if (SkillTreeManager.IsAnyMenuOpen)
+            bool placing = placementController != null && placementController.IsPlacing;
+            if (SkillTreeManager.IsAnyMenuOpen || placing)
             {
                 if (targetHudRoot != null && targetHudRoot.activeSelf) targetHudRoot.SetActive(false);
                 UpdateToastAnimation();
@@ -152,6 +192,7 @@ namespace CubicTycoon
         public void UpdateTargetDetection()
         {
             _currentTarget = null;
+            _currentChest = null;
             _hasValidHit = false;
 
             if (playerCamera != null)
@@ -160,39 +201,32 @@ namespace CubicTycoon
                 Vector3 camFwd = playerCamera.transform.forward;
                 Ray ray = new Ray(camPos, camFwd);
 
-                // 1. Primary generous SphereCast (radius 0.35m, range 5.5m, QueryTriggerInteraction.Collide)
-                //    Uses SphereCastNonAlloc so we safely skip PlayerFPS's own collider and Terrain,
-                //    and resolves ResourceNode via GetComponentInParent ?? GetComponentInChildren.
-                int hitCount = Physics.SphereCastNonAlloc(
-                    ray, sphereCastRadius, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Collide);
-
-                float bestDist = float.MaxValue;
-                for (int i = 0; i < hitCount; i++)
+                // 0. Check for placed StorageChest within 4.5m first (interaction or card upgrade)
+                int chestHits = Physics.SphereCastNonAlloc(
+                    ray, sphereCastRadius, _sphereHits, 4.5f, mineableLayers, QueryTriggerInteraction.Collide);
+                float bestChestDist = float.MaxValue;
+                for (int i = 0; i < chestHits; i++)
                 {
                     Collider col = _sphereHits[i].collider;
                     if (col == null || col.transform.IsChildOf(transform)) continue;
-
-                    ResourceNode node = col.GetComponentInParent<ResourceNode>() ?? col.GetComponentInChildren<ResourceNode>();
-                    if (node == null || node.IsDepleted) continue;
-
-                    float d = _sphereHits[i].distance;
-                    if (d < bestDist)
+                    StorageChest chest = col.GetComponentInParent<StorageChest>() ?? col.GetComponentInChildren<StorageChest>();
+                    if (chest != null && _sphereHits[i].distance < bestChestDist)
                     {
-                        bestDist = d;
-                        _currentTarget = node;
-                        _currentHit = _sphereHits[i];
-                        _resolvedHitPoint = d > 0.001f ? _sphereHits[i].point : col.ClosestPoint(camPos);
-                        _resolvedHitNormal = d > 0.001f ? _sphereHits[i].normal : -camFwd;
-                        _hasValidHit = true;
+                        bestChestDist = _sphereHits[i].distance;
+                        _currentChest = chest;
                     }
                 }
 
-                // 2. Precision center Raycast fallback (in case SphereCast started slightly overlapping or hit > 24 colliders)
-                if (!_hasValidHit)
+                // 1. Primary generous SphereCast (radius 0.35m, range 5.5m, QueryTriggerInteraction.Collide)
+                //    Uses SphereCastNonAlloc so we safely skip PlayerFPS's own collider and Terrain,
+                //    and resolves ResourceNode via GetComponentInParent ?? GetComponentInChildren.
+                if (_currentChest == null)
                 {
-                    int rayCount = Physics.RaycastNonAlloc(ray, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Collide);
-                    bestDist = float.MaxValue;
-                    for (int i = 0; i < rayCount; i++)
+                    int hitCount = Physics.SphereCastNonAlloc(
+                        ray, sphereCastRadius, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Collide);
+
+                    float bestDist = float.MaxValue;
+                    for (int i = 0; i < hitCount; i++)
                     {
                         Collider col = _sphereHits[i].collider;
                         if (col == null || col.transform.IsChildOf(transform)) continue;
@@ -200,54 +234,77 @@ namespace CubicTycoon
                         ResourceNode node = col.GetComponentInParent<ResourceNode>() ?? col.GetComponentInChildren<ResourceNode>();
                         if (node == null || node.IsDepleted) continue;
 
-                        if (_sphereHits[i].distance < bestDist)
+                        float d = _sphereHits[i].distance;
+                        if (d < bestDist)
                         {
-                            bestDist = _sphereHits[i].distance;
+                            bestDist = d;
                             _currentTarget = node;
                             _currentHit = _sphereHits[i];
-                            _resolvedHitPoint = _sphereHits[i].point;
-                            _resolvedHitNormal = _sphereHits[i].normal;
+                            _resolvedHitPoint = d > 0.001f ? _sphereHits[i].point : col.ClosestPoint(camPos);
+                            _resolvedHitNormal = d > 0.001f ? _sphereHits[i].normal : -camFwd;
                             _hasValidHit = true;
                         }
                     }
-                }
 
-                // 3. Automatic Cone Fallback (OverlapSphere within 4.5m surface distance + 25 deg cone in front of camera)
-                //    Guarantees thin trunks, low rocks, and close-up wide boulders are ALWAYS targetable!
-                if (!_hasValidHit)
-                {
-                    float cosMaxAngle = Mathf.Cos(coneFallbackHalfAngle * Mathf.Deg2Rad);
-                    // Search slightly wider sphere (coneFallbackRange + 2.0m) to capture wide boulder/tree centers whose surface is <= 4.5m
-                    int ovCount = Physics.OverlapSphereNonAlloc(
-                        camPos, coneFallbackRange + 2.0f, _overlapCols, mineableLayers, QueryTriggerInteraction.Collide);
-
-                    float bestScore = float.MaxValue;
-                    for (int i = 0; i < ovCount; i++)
+                    // 2. Precision center Raycast fallback
+                    if (!_hasValidHit)
                     {
-                        Collider col = _overlapCols[i];
-                        if (col == null || col.transform.IsChildOf(transform)) continue;
-
-                        ResourceNode node = col.GetComponentInParent<ResourceNode>() ?? col.GetComponentInChildren<ResourceNode>();
-                        if (node == null || node.IsDepleted) continue;
-
-                        Vector3 closest = col.ClosestPoint(camPos);
-                        Vector3 toSurface = closest - camPos;
-                        float surfDist = toSurface.magnitude;
-                        if (surfDist > coneFallbackRange) continue;
-
-                        // Check angle against closest surface point OR collider bounds center at eye level
-                        Vector3 dirToSurface = surfDist > 0.001f ? (toSurface / surfDist) : camFwd;
-                        Vector3 eyeCenter = new Vector3(col.bounds.center.x, Mathf.Clamp(camPos.y, col.bounds.min.y, col.bounds.max.y), col.bounds.center.z);
-                        Vector3 toCenter = (eyeCenter - camPos).normalized;
-
-                        float bestDot = Mathf.Max(Vector3.Dot(camFwd, dirToSurface), Vector3.Dot(camFwd, toCenter));
-                        if (bestDot >= cosMaxAngle && surfDist < bestScore)
+                        int rayCount = Physics.RaycastNonAlloc(ray, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Collide);
+                        bestDist = float.MaxValue;
+                        for (int i = 0; i < rayCount; i++)
                         {
-                            bestScore = surfDist;
-                            _currentTarget = node;
-                            _resolvedHitPoint = closest;
-                            _resolvedHitNormal = -dirToSurface;
-                            _hasValidHit = true;
+                            Collider col = _sphereHits[i].collider;
+                            if (col == null || col.transform.IsChildOf(transform)) continue;
+
+                            ResourceNode node = col.GetComponentInParent<ResourceNode>() ?? col.GetComponentInChildren<ResourceNode>();
+                            if (node == null || node.IsDepleted) continue;
+
+                            if (_sphereHits[i].distance < bestDist)
+                            {
+                                bestDist = _sphereHits[i].distance;
+                                _currentTarget = node;
+                                _currentHit = _sphereHits[i];
+                                _resolvedHitPoint = _sphereHits[i].point;
+                                _resolvedHitNormal = _sphereHits[i].normal;
+                                _hasValidHit = true;
+                            }
+                        }
+                    }
+
+                    // 3. Automatic Cone Fallback (OverlapSphere within 4.5m surface distance + 25 deg cone)
+                    if (!_hasValidHit)
+                    {
+                        float cosMaxAngle = Mathf.Cos(coneFallbackHalfAngle * Mathf.Deg2Rad);
+                        int ovCount = Physics.OverlapSphereNonAlloc(
+                            camPos, coneFallbackRange + 2.0f, _overlapCols, mineableLayers, QueryTriggerInteraction.Collide);
+
+                        float bestScore = float.MaxValue;
+                        for (int i = 0; i < ovCount; i++)
+                        {
+                            Collider col = _overlapCols[i];
+                            if (col == null || col.transform.IsChildOf(transform)) continue;
+
+                            ResourceNode node = col.GetComponentInParent<ResourceNode>() ?? col.GetComponentInChildren<ResourceNode>();
+                            if (node == null || node.IsDepleted) continue;
+
+                            Vector3 closest = col.ClosestPoint(camPos);
+                            Vector3 toSurface = closest - camPos;
+                            float surfDist = toSurface.magnitude;
+                            if (surfDist > coneFallbackRange) continue;
+
+                            Vector3 dirToSurface = surfDist > 0.001f ? (toSurface / surfDist) : camFwd;
+                            Vector3 eyeCenter = new Vector3(col.bounds.center.x, Mathf.Clamp(camPos.y, col.bounds.min.y, col.bounds.max.y), col.bounds.center.z);
+                            Vector3 toCenter = (eyeCenter - camPos).normalized;
+
+                            float bestDot = Mathf.Max(Vector3.Dot(camFwd, dirToSurface), Vector3.Dot(camFwd, toCenter));
+                            if (bestDot >= cosMaxAngle && surfDist < bestScore)
+                            {
+                                bestScore = surfDist;
+                                _currentTarget = node;
+                                _resolvedHitPoint = closest;
+                                _resolvedHitNormal = -dirToSurface;
+                                _hasValidHit = true;
+                            }
                         }
                     }
                 }
@@ -255,22 +312,36 @@ namespace CubicTycoon
 
             if (targetHudRoot != null)
             {
-                bool show = _currentTarget != null;
+                bool show = _currentChest != null || _currentTarget != null;
                 if (targetHudRoot.activeSelf != show) targetHudRoot.SetActive(show);
                 if (show)
                 {
-                    if (targetNameText != null)
-                        targetNameText.text = $"{_currentTarget.displayName}  {_currentTarget.currentHealth}/{_currentTarget.maxHealth}";
-                    if (targetHealthFill != null)
-                        targetHealthFill.fillAmount = (float)_currentTarget.currentHealth / Mathf.Max(1, _currentTarget.maxHealth);
+                    if (_currentChest != null)
+                    {
+                        ResourceType cardType = ResourceType.Wood;
+                        bool holdingCard = inventory != null && inventory.IsHoldingUpgradeCard(out cardType);
+                        if (targetNameText != null)
+                            targetNameText.text = _currentChest.GetInteractionPrompt(holdingCard, cardType);
+                        if (targetHealthFill != null)
+                            targetHealthFill.fillAmount = 1.0f;
+                    }
+                    else if (_currentTarget != null)
+                    {
+                        if (targetNameText != null)
+                            targetNameText.text = $"{_currentTarget.displayName}  {_currentTarget.currentHealth}/{_currentTarget.maxHealth}";
+                        if (targetHealthFill != null)
+                            targetHealthFill.fillAmount = (float)_currentTarget.currentHealth / Mathf.Max(1, _currentTarget.maxHealth);
+                    }
                 }
             }
 
             if (crosshairImage != null)
             {
-                crosshairImage.color = _currentTarget != null
-                    ? new Color(1.00f, 0.88f, 0.25f, 1.0f)
-                    : new Color(1.00f, 1.00f, 1.00f, 0.85f);
+                crosshairImage.color = _currentChest != null
+                    ? new Color(0.28f, 0.94f, 1.00f, 1.0f)
+                    : (_currentTarget != null
+                        ? new Color(1.00f, 0.88f, 0.25f, 1.0f)
+                        : new Color(1.00f, 1.00f, 1.00f, 0.85f));
             }
         }
 
@@ -330,12 +401,60 @@ namespace CubicTycoon
 
             if (wantMine && _cooldownTimer <= 0f)
             {
+                // Chest interaction takes priority over pickaxe mining!
+                if (_currentChest != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    InteractWithCurrentChest();
+                    return;
+                }
+
+                // If holding an upgrade card and not aiming at a chest, don't swing pickaxe
+                if (inventory != null && inventory.IsHoldingUpgradeCard(out _))
+                {
+                    _cooldownTimer = 0.35f;
+                    ShowExternalToast("Visez un coffre pour appliquer la carte !", new Color(1.0f, 0.82f, 0.32f));
+                    return;
+                }
+
                 if (inventory != null && !inventory.IsPickaxeEquipped)
                 {
                     inventory.SelectSlot(0);
                 }
                 TriggerSwing();
             }
+        }
+
+        public bool InteractWithCurrentChest()
+        {
+            if (_currentChest == null) return false;
+
+            if (inventory != null && inventory.IsHoldingUpgradeCard(out ResourceType heldCard))
+            {
+                bool upgraded = _currentChest.TryUpgradeWithCard(heldCard, out string msg);
+                if (upgraded)
+                {
+                    inventory.ConsumeOneFromSelectedSlot();
+                    ShowExternalToast(msg, new Color(1.0f, 0.90f, 0.28f));
+                }
+                else
+                {
+                    ShowExternalToast(msg, new Color(1.0f, 0.38f, 0.30f));
+                }
+                return upgraded;
+            }
+
+            if (chestUIManager != null)
+            {
+                chestUIManager.OpenChest(_currentChest);
+                return true;
+            }
+            return false;
+        }
+
+        public void ShowExternalToast(string message, Color color)
+        {
+            ShowToast(message, color);
         }
 
         public void TriggerSwing()
@@ -426,7 +545,9 @@ namespace CubicTycoon
 
         private void UpdatePickaxeMotion()
         {
-            if (pickaxeRoot == null || !pickaxeRoot.gameObject.activeSelf) return;
+            bool pickActive = pickaxeRoot != null && pickaxeRoot.gameObject.activeSelf;
+            bool cardActive = heldCardPivot != null && heldCardPivot.gameObject.activeSelf;
+            if (!pickActive && !cardActive) return;
 
             // 1. Idle breathing & smooth walk bobbing / sway
             float horizSpeed = 0f;
@@ -503,8 +624,17 @@ namespace CubicTycoon
                 }
             }
 
-            pickaxeRoot.localPosition = restLocalPos + bobOffset + swingPos;
-            pickaxeRoot.localRotation = Quaternion.Euler(restLocalEuler + swayEuler + swingEuler);
+            if (pickaxeRoot != null && pickaxeRoot.gameObject.activeSelf)
+            {
+                pickaxeRoot.localPosition = restLocalPos + bobOffset + swingPos;
+                pickaxeRoot.localRotation = Quaternion.Euler(restLocalEuler + swayEuler + swingEuler);
+            }
+
+            if (heldCardPivot != null && heldCardPivot.gameObject.activeSelf)
+            {
+                heldCardPivot.localPosition = cardRestLocalPos + bobOffset * 0.7f;
+                heldCardPivot.localRotation = Quaternion.Euler(cardRestLocalEuler + swayEuler * 0.8f);
+            }
         }
 
         private void ShowToast(string message, Color color)

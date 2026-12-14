@@ -46,6 +46,9 @@ namespace CubicTycoon
         public Sprite copperIcon;
         public Sprite ironIcon;
         public Sprite diamondIcon;
+        public Sprite cardCopperIcon;
+        public Sprite cardIronIcon;
+        public Sprite cardDiamondIcon;
 
         public int MaxSlots { get; private set; } = BASE_SLOTS;
         public int ResourceSlotCapacity => Mathf.Max(0, MaxSlots - 1);
@@ -95,7 +98,7 @@ namespace CubicTycoon
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
 
-            if (kb.bKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+            if (kb.iKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
             {
                 ToggleBackpack();
                 return;
@@ -121,9 +124,7 @@ namespace CubicTycoon
             bool next = !backpackPanel.activeSelf;
             if (next)
             {
-                // Close skill tree if open so overlays never stack awkwardly
-                var st = FindAnyObjectByType<SkillTreeManager>();
-                if (st != null && st.IsSkillTreeOpen) st.CloseSkillTree();
+                SkillTreeManager.CloseAllMenusExcept(this);
             }
             backpackPanel.SetActive(next);
             SkillTreeManager.RefreshGlobalMenuState();
@@ -360,17 +361,87 @@ namespace CubicTycoon
             }
         }
 
+        public bool TryGetHeldItem(out ResourceType type)
+        {
+            type = ResourceType.Wood;
+            if (SelectedSlotIndex <= 0) return false;
+            int rIdx = SelectedSlotIndex - 1;
+            if (rIdx < 0 || rIdx >= ResourceSlotCapacity) return false;
+            if (!_resourceSlots[rIdx].hasItem || _resourceSlots[rIdx].count <= 0) return false;
+            type = _resourceSlots[rIdx].resourceType;
+            return true;
+        }
+
+        public bool IsHoldingUpgradeCard(out ResourceType cardType)
+        {
+            if (TryGetHeldItem(out cardType) && ResourceNode.IsUpgradeCard(cardType))
+                return true;
+            return false;
+        }
+
+        public bool ConsumeOneFromSelectedSlot()
+        {
+            if (SelectedSlotIndex <= 0) return false;
+            int rIdx = SelectedSlotIndex - 1;
+            if (rIdx < 0 || rIdx >= ResourceSlotCapacity) return false;
+            if (!_resourceSlots[rIdx].hasItem || _resourceSlots[rIdx].count <= 0) return false;
+
+            _resourceSlots[rIdx].count--;
+            if (_resourceSlots[rIdx].count <= 0)
+            {
+                _resourceSlots[rIdx].hasItem = false;
+                _resourceSlots[rIdx].count = 0;
+            }
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            OnSelectedSlotChanged?.Invoke(SelectedSlotIndex);
+            return true;
+        }
+
+        public ResourceStack GetResourceSlot(int resourceSlotIndex)
+        {
+            if (resourceSlotIndex < 0 || resourceSlotIndex >= ResourceSlotCapacity)
+                return default;
+            return _resourceSlots[resourceSlotIndex];
+        }
+
+        public bool TryRemoveFromResourceSlot(int resourceSlotIndex, int amount, out ResourceType type, out int removed)
+        {
+            type = ResourceType.Wood;
+            removed = 0;
+            if (amount <= 0 || resourceSlotIndex < 0 || resourceSlotIndex >= ResourceSlotCapacity) return false;
+            if (!_resourceSlots[resourceSlotIndex].hasItem || _resourceSlots[resourceSlotIndex].count <= 0) return false;
+
+            type = _resourceSlots[resourceSlotIndex].resourceType;
+            removed = Mathf.Min(amount, _resourceSlots[resourceSlotIndex].count);
+            _resourceSlots[resourceSlotIndex].count -= removed;
+            if (_resourceSlots[resourceSlotIndex].count <= 0)
+            {
+                _resourceSlots[resourceSlotIndex].hasItem = false;
+                _resourceSlots[resourceSlotIndex].count = 0;
+            }
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            OnSelectedSlotChanged?.Invoke(SelectedSlotIndex);
+            return true;
+        }
+
+        public int MaxStackPerSlot => maxStackPerSlot;
+
         public Sprite GetIcon(ResourceType type)
         {
             switch (type)
             {
-                case ResourceType.Wood:    return woodIcon;
-                case ResourceType.Stone:   return stoneIcon;
-                case ResourceType.Coal:    return coalIcon;
-                case ResourceType.Copper:  return copperIcon;
-                case ResourceType.Iron:    return ironIcon;
-                case ResourceType.Diamond: return diamondIcon;
-                default:                   return null;
+                case ResourceType.Wood:        return woodIcon;
+                case ResourceType.Stone:       return stoneIcon;
+                case ResourceType.Coal:        return coalIcon;
+                case ResourceType.Copper:      return copperIcon;
+                case ResourceType.Iron:        return ironIcon;
+                case ResourceType.Diamond:     return diamondIcon;
+                case ResourceType.CardCopper:  return cardCopperIcon;
+                case ResourceType.CardIron:    return cardIronIcon;
+                case ResourceType.CardDiamond: return cardDiamondIcon;
+                default:                       return null;
             }
         }
     }

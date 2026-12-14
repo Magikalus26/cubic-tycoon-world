@@ -11,7 +11,10 @@ namespace CubicTycoon
         Coal,
         Copper,
         Iron,
-        Diamond
+        Diamond,
+        CardCopper,
+        CardIron,
+        CardDiamond
     }
 
     /// <summary>
@@ -255,17 +258,27 @@ namespace CubicTycoon
                 if (_colliders[i] != null) _colliders[i].enabled = active;
         }
 
+        public static bool IsUpgradeCard(ResourceType type)
+        {
+            return type == ResourceType.CardCopper ||
+                   type == ResourceType.CardIron ||
+                   type == ResourceType.CardDiamond;
+        }
+
         public static string GetMaterialDisplayName(ResourceType type)
         {
             switch (type)
             {
-                case ResourceType.Wood:    return "Bois";
-                case ResourceType.Stone:   return "Pierre";
-                case ResourceType.Coal:    return "Charbon";
-                case ResourceType.Copper:  return "Cuivre";
-                case ResourceType.Iron:    return "Fer";
-                case ResourceType.Diamond: return "Diamant";
-                default:                   return "Ressource";
+                case ResourceType.Wood:        return "Bois";
+                case ResourceType.Stone:       return "Pierre";
+                case ResourceType.Coal:        return "Charbon";
+                case ResourceType.Copper:      return "Cuivre";
+                case ResourceType.Iron:        return "Fer";
+                case ResourceType.Diamond:     return "Diamant";
+                case ResourceType.CardCopper:  return "Carte Cuivre";
+                case ResourceType.CardIron:    return "Carte Fer";
+                case ResourceType.CardDiamond: return "Carte Diamant";
+                default:                       return "Ressource";
             }
         }
     }
