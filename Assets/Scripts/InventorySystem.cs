@@ -20,6 +20,7 @@ namespace CubicTycoon
             public bool hasItem;
             public ResourceType resourceType;
             public int count;
+            public string cellUuid; // Autonomous AE2 Disk UUID (carries all stored items/fluids/energy safely!)
         }
 
         public const int BASE_SLOTS = 4;
@@ -61,6 +62,9 @@ namespace CubicTycoon
         public Sprite chickenCopperIcon;
         public Sprite chickenIronIcon;
         public Sprite chickenDiamondIcon;
+        public Sprite[] diskItemIcons;   // 7 icons: 1K..64K
+        public Sprite[] diskFluidIcons;  // 7 icons: 1K..64K
+        public Sprite[] diskEnergyIcons; // 7 icons: 1K..64K
 
         public int MaxSlots { get; private set; } = BASE_SLOTS;
         public int ResourceSlotCapacity => Mathf.Max(0, MaxSlots - 1);
@@ -208,11 +212,12 @@ namespace CubicTycoon
 
         public bool CanAddResource(ResourceType type)
         {
+            bool isDisk = ResourceNode.IsAEDisk(type, out _, out _);
             int cap = ResourceSlotCapacity;
             for (int i = 0; i < cap; i++)
             {
                 if (!_resourceSlots[i].hasItem) return true;
-                if (_resourceSlots[i].resourceType == type && _resourceSlots[i].count < maxStackPerSlot) return true;
+                if (!isDisk && _resourceSlots[i].resourceType == type && _resourceSlots[i].count < maxStackPerSlot) return true;
             }
             return false;
         }
@@ -220,6 +225,20 @@ namespace CubicTycoon
         public bool TryAddResource(ResourceType type, int amount)
         {
             if (amount <= 0) return true;
+
+            // AE2 Storage Disks are unique non-stackable items carrying their own autonomous StorageCellData UUID!
+            if (ResourceNode.IsAEDisk(type, out AECellCategory diskCat, out AECellTier diskTier))
+            {
+                bool anyAdded = false;
+                for (int n = 0; n < amount; n++)
+                {
+                    var freshCell = AENetworkManager.EnsureInstance().CreateNewCell(diskCat, diskTier);
+                    if (TryAddDiskWithCell(freshCell)) anyAdded = true;
+                    else break;
+                }
+                return anyAdded;
+            }
+
             int remaining = amount;
             int cap = ResourceSlotCapacity;
             bool changed = false;
@@ -519,19 +538,62 @@ namespace CubicTycoon
             OnInventoryChanged?.Invoke();
         }
 
-        public void SetResourceSlotRaw(int resourceSlotIndex, ResourceType type, int count)
+        public bool TryAddDiskWithCell(StorageCellData cell)
+        {
+            if (cell == null) return false;
+            ResourceType diskType = cell.GetDiskResourceType();
+            int cap = ResourceSlotCapacity;
+            for (int i = 0; i < cap; i++)
+            {
+                if (!_resourceSlots[i].hasItem)
+                {
+                    _resourceSlots[i].hasItem = true;
+                    _resourceSlots[i].resourceType = diskType;
+                    _resourceSlots[i].count = 1;
+                    _resourceSlots[i].cellUuid = cell.uuid;
+                    RefreshAllUI();
+                    OnInventoryChanged?.Invoke();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public bool TryTakeDiskFromSlot(int resourceSlotIndex, out StorageCellData cell)
+        {
+            cell = null;
+            if (resourceSlotIndex < 0 || resourceSlotIndex >= ResourceSlotCapacity) return false;
+            var st = _resourceSlots[resourceSlotIndex];
+            if (!st.hasItem || st.count <= 0 || !ResourceNode.IsAEDisk(st.resourceType, out var cat, out var tier)) return false;
+
+            cell = AENetworkManager.EnsureInstance().GetOrCreateCell(st.cellUuid, cat, tier);
+            _resourceSlots[resourceSlotIndex].count--;
+            if (_resourceSlots[resourceSlotIndex].count <= 0)
+            {
+                _resourceSlots[resourceSlotIndex].hasItem = false;
+                _resourceSlots[resourceSlotIndex].count = 0;
+                _resourceSlots[resourceSlotIndex].cellUuid = null;
+            }
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            return true;
+        }
+
+        public void SetResourceSlotRaw(int resourceSlotIndex, ResourceType type, int count, string cellUuid = null)
         {
             if (resourceSlotIndex < 0 || resourceSlotIndex >= _resourceSlots.Length) return;
             if (count <= 0)
             {
                 _resourceSlots[resourceSlotIndex].hasItem = false;
                 _resourceSlots[resourceSlotIndex].count = 0;
+                _resourceSlots[resourceSlotIndex].cellUuid = null;
             }
             else
             {
                 _resourceSlots[resourceSlotIndex].hasItem = true;
                 _resourceSlots[resourceSlotIndex].resourceType = type;
                 _resourceSlots[resourceSlotIndex].count = Mathf.Min(count, maxStackPerSlot);
+                _resourceSlots[resourceSlotIndex].cellUuid = cellUuid;
             }
             OnInventoryChanged?.Invoke();
         }
@@ -540,6 +602,14 @@ namespace CubicTycoon
 
         public Sprite GetIcon(ResourceType type)
         {
+            if (ResourceNode.IsAEDisk(type, out AECellCategory cat, out AECellTier tier))
+            {
+                int idx = Mathf.Clamp((int)tier, 0, 6);
+                if (cat == AECellCategory.Items && diskItemIcons != null && idx < diskItemIcons.Length) return diskItemIcons[idx];
+                if (cat == AECellCategory.Fluids && diskFluidIcons != null && idx < diskFluidIcons.Length) return diskFluidIcons[idx];
+                if (cat == AECellCategory.Energy && diskEnergyIcons != null && idx < diskEnergyIcons.Length) return diskEnergyIcons[idx];
+            }
+
             switch (type)
             {
                 case ResourceType.Wood:        return woodIcon;

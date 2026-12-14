@@ -79,6 +79,46 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Diamond, 5)
         };
 
+        // --- AE2 Digital Storage & Passive Automation Recipes ---
+        public static readonly List<ResourceCost> AEControllerCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.SteelIngot, 20),
+            new ResourceCost(ResourceType.Diamond, 10),
+            new ResourceCost(ResourceType.CopperIngot, 10)
+        };
+
+        public static readonly List<ResourceCost> AEDriveBayCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.IronIngot, 15),
+            new ResourceCost(ResourceType.SteelIngot, 10),
+            new ResourceCost(ResourceType.Diamond, 5)
+        };
+
+        public static readonly List<ResourceCost> AETerminalCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.IronIngot, 10),
+            new ResourceCost(ResourceType.CopperIngot, 10),
+            new ResourceCost(ResourceType.Diamond, 5)
+        };
+
+        public static readonly List<ResourceCost> AEImportBusCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.IronIngot, 6),
+            new ResourceCost(ResourceType.CopperIngot, 4)
+        };
+
+        public static readonly List<ResourceCost> AEExportBusCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.CopperIngot, 6),
+            new ResourceCost(ResourceType.IronIngot, 4)
+        };
+
+        public static readonly List<ResourceCost> AEInterfaceCraftCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.SteelIngot, 8),
+            new ResourceCost(ResourceType.Diamond, 4)
+        };
+
         // --- Stockage Tab ---
         public static readonly List<ResourceCost> PetitCoffreCosts = new List<ResourceCost>
         {
@@ -163,6 +203,24 @@ namespace CubicTycoon
         public Text roostCollectorCostText;
         public Button placeRoostCollectorButton;
         public Text placeRoostCollectorButtonLabel;
+        public Text aeControllerCostText;
+        public Button placeAEControllerButton;
+        public Text placeAEControllerButtonLabel;
+        public Text aeDriveBayCostText;
+        public Button placeAEDriveBayButton;
+        public Text placeAEDriveBayButtonLabel;
+        public Text aeTerminalCostText;
+        public Button placeAETerminalButton;
+        public Text placeAETerminalButtonLabel;
+        public Text aeImportBusCostText;
+        public Button placeAEImportBusButton;
+        public Text placeAEImportBusButtonLabel;
+        public Text aeExportBusCostText;
+        public Button placeAEExportBusButton;
+        public Text placeAEExportBusButtonLabel;
+        public Text aeInterfaceCostText;
+        public Button placeAEInterfaceButton;
+        public Text placeAEInterfaceButtonLabel;
 
         [Header("Tab 2 — Stockage")]
         public Text chestCostText;
@@ -233,6 +291,12 @@ namespace CubicTycoon
             if (placeRoostSingleButton != null) placeRoostSingleButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostSingle));
             if (placeRoostBreederButton != null) placeRoostBreederButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostBreeder));
             if (placeRoostCollectorButton != null) placeRoostCollectorButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostCollector));
+            if (placeAEControllerButton != null) placeAEControllerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AEController));
+            if (placeAEDriveBayButton != null) placeAEDriveBayButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AEDriveBay));
+            if (placeAETerminalButton != null) placeAETerminalButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AETerminal));
+            if (placeAEImportBusButton != null) placeAEImportBusButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AEImportBus));
+            if (placeAEExportBusButton != null) placeAEExportBusButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AEExportBus));
+            if (placeAEInterfaceButton != null) placeAEInterfaceButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AEInterfaceCraft));
 
             // Tab 2 — Stockage
             if (placeChestButton != null) placeChestButton.onClick.AddListener(() => TryStartPlace(BuildableKind.SmallChest));
@@ -331,8 +395,14 @@ namespace CubicTycoon
                 case BuildableKind.RoostCollector:  return RoostCollectorCosts;
                 case BuildableKind.FluxPlug:        return FluxPlugCosts;
                 case BuildableKind.FluxPoint:       return FluxPointCosts;
-                case BuildableKind.FluxController:  return FluxControllerCosts;
-                default:                            return PetitCoffreCosts;
+                case BuildableKind.FluxController:   return FluxControllerCosts;
+                case BuildableKind.AEController:     return AEControllerCosts;
+                case BuildableKind.AEDriveBay:       return AEDriveBayCosts;
+                case BuildableKind.AETerminal:       return AETerminalCosts;
+                case BuildableKind.AEImportBus:      return AEImportBusCosts;
+                case BuildableKind.AEExportBus:      return AEExportBusCosts;
+                case BuildableKind.AEInterfaceCraft: return AEInterfaceCraftCosts;
+                default:                             return PetitCoffreCosts;
             }
         }
 
@@ -372,6 +442,12 @@ namespace CubicTycoon
             UpdateBuildableTile(RoostSingleCosts, roostSingleCostText, placeRoostSingleButton, placeRoostSingleButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(RoostBreederCosts, roostBreederCostText, placeRoostBreederButton, placeRoostBreederButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(RoostCollectorCosts, roostCollectorCostText, placeRoostCollectorButton, placeRoostCollectorButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(AEControllerCosts, aeControllerCostText, placeAEControllerButton, placeAEControllerButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(AEDriveBayCosts, aeDriveBayCostText, placeAEDriveBayButton, placeAEDriveBayButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(AETerminalCosts, aeTerminalCostText, placeAETerminalButton, placeAETerminalButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(AEImportBusCosts, aeImportBusCostText, placeAEImportBusButton, placeAEImportBusButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(AEExportBusCosts, aeExportBusCostText, placeAEExportBusButton, placeAEExportBusButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(AEInterfaceCraftCosts, aeInterfaceCostText, placeAEInterfaceButton, placeAEInterfaceButtonLabel, "CONSTRUIRE");
 
             // Tab 2 — Stockage
             UpdateBuildableTile(PetitCoffreCosts, chestCostText, placeChestButton, placeChestButtonLabel, "CONSTRUIRE", "  •  6 cases");

@@ -239,6 +239,7 @@ namespace CubicTycoon
                         _slots[sl.slotIndex].hasItem = true;
                         _slots[sl.slotIndex].resourceType = (ResourceType)sl.resourceType;
                         _slots[sl.slotIndex].count = Mathf.Min(sl.count, maxStackPerSlot);
+                        _slots[sl.slotIndex].cellUuid = sl.cellUuid;
                     }
                 }
             }
@@ -425,6 +426,24 @@ namespace CubicTycoon
 
             if (changed) OnChestChanged?.Invoke();
             return amount - remaining;
+        }
+
+        public bool TryAddDiskToChest(ResourceType diskType, string cellUuid)
+        {
+            int cap = SlotCapacity;
+            for (int i = 0; i < cap; i++)
+            {
+                if (!_slots[i].hasItem)
+                {
+                    _slots[i].hasItem = true;
+                    _slots[i].resourceType = diskType;
+                    _slots[i].count = 1;
+                    _slots[i].cellUuid = cellUuid;
+                    OnChestChanged?.Invoke();
+                    return true;
+                }
+            }
+            return false;
         }
 
         public bool TryRemoveFromSlot(int index, int amount, out ResourceType type, out int removed)

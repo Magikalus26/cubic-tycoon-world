@@ -23,7 +23,13 @@ namespace CubicTycoon
         RoostSingle,
         RoostBreeder,
         RoostCollector,
-        OreCrusher
+        OreCrusher,
+        AEController,
+        AEDriveBay,
+        AETerminal,
+        AEImportBus,
+        AEExportBus,
+        AEInterfaceCraft
     }
 
     /// <summary>
@@ -58,6 +64,12 @@ namespace CubicTycoon
         public GameObject roostBreederPrefab;
         public GameObject roostCollectorPrefab;
         public GameObject oreCrusherPrefab;
+        public GameObject aeControllerPrefab;
+        public GameObject aeDriveBayPrefab;
+        public GameObject aeTerminalPrefab;
+        public GameObject aeImportBusPrefab;
+        public GameObject aeExportBusPrefab;
+        public GameObject aeInterfaceCraftPrefab;
 
         [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
@@ -151,7 +163,8 @@ namespace CubicTycoon
 
         public static bool IsSmallFluxModule(BuildableKind kind)
         {
-            return kind == BuildableKind.FluxPlug || kind == BuildableKind.FluxPoint;
+            return kind == BuildableKind.FluxPlug || kind == BuildableKind.FluxPoint ||
+                   kind == BuildableKind.AEImportBus || kind == BuildableKind.AEExportBus || kind == BuildableKind.AEInterfaceCraft;
         }
 
         public bool BeginPlacement(BuildableKind kind)
@@ -208,9 +221,15 @@ namespace CubicTycoon
                 case BuildableKind.AutoSawmill:     return autoSawmillPrefab;
                 case BuildableKind.RoostSingle:     return roostSinglePrefab;
                 case BuildableKind.RoostBreeder:    return roostBreederPrefab;
-                case BuildableKind.RoostCollector:  return roostCollectorPrefab;
-                case BuildableKind.OreCrusher:      return oreCrusherPrefab;
-                default:                            return ghostVisualPrefab;
+                case BuildableKind.RoostCollector:   return roostCollectorPrefab;
+                case BuildableKind.OreCrusher:       return oreCrusherPrefab;
+                case BuildableKind.AEController:     return aeControllerPrefab;
+                case BuildableKind.AEDriveBay:       return aeDriveBayPrefab;
+                case BuildableKind.AETerminal:       return aeTerminalPrefab;
+                case BuildableKind.AEImportBus:      return aeImportBusPrefab;
+                case BuildableKind.AEExportBus:      return aeExportBusPrefab;
+                case BuildableKind.AEInterfaceCraft: return aeInterfaceCraftPrefab;
+                default:                             return ghostVisualPrefab;
             }
         }
 
@@ -231,9 +250,15 @@ namespace CubicTycoon
                 case BuildableKind.AutoSawmill:     return autoSawmillPrefab;
                 case BuildableKind.RoostSingle:     return roostSinglePrefab;
                 case BuildableKind.RoostBreeder:    return roostBreederPrefab;
-                case BuildableKind.RoostCollector:  return roostCollectorPrefab;
-                case BuildableKind.OreCrusher:      return oreCrusherPrefab;
-                default:                            return storageChestPrefab;
+                case BuildableKind.RoostCollector:   return roostCollectorPrefab;
+                case BuildableKind.OreCrusher:       return oreCrusherPrefab;
+                case BuildableKind.AEController:     return aeControllerPrefab;
+                case BuildableKind.AEDriveBay:       return aeDriveBayPrefab;
+                case BuildableKind.AETerminal:       return aeTerminalPrefab;
+                case BuildableKind.AEImportBus:      return aeImportBusPrefab;
+                case BuildableKind.AEExportBus:      return aeExportBusPrefab;
+                case BuildableKind.AEInterfaceCraft: return aeInterfaceCraftPrefab;
+                default:                             return storageChestPrefab;
             }
         }
 
@@ -347,6 +372,12 @@ namespace CubicTycoon
                         ? $"{FluxNode.GetKindDisplayName(LastPlacedFlux.nodeKind)} posé !"
                         : "Module Flux posé !";
                     break;
+                case BuildableKind.AEController:     toast = "Contrôleur AE2 posé !"; break;
+                case BuildableKind.AEDriveBay:       toast = "Baie à Disques AE2 posée ! (8 slots)"; break;
+                case BuildableKind.AETerminal:       toast = "Terminal AE2 posé ! (20 FE/t)"; break;
+                case BuildableKind.AEImportBus:      toast = "Bus d'Import AE2 posé !"; break;
+                case BuildableKind.AEExportBus:      toast = "Bus d'Export AE2 posé !"; break;
+                case BuildableKind.AEInterfaceCraft: toast = "Interface Stock Passif AE2 posée !"; break;
             }
 
             // Notify all wireless Logistics Nodes that a new machine/chest/module was placed!

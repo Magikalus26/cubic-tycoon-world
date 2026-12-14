@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Tier_16K
+  m_Shader: {fileID: 4800000, guid: b2586575c36b162448506a4017cbcb47, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 0a4bcc88ebfa2d7449ad23cdc558a1f4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 44e06160b5e40224b86dae76dfa84632, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BandHigh: 0.36
+    - _BandLow: 0.02
+    - _BandSmooth: 0.018
+    - _BumpScale: 0.65
+    - _OutlineWidth: 0.028
+    - _RimPower: 3.2
+    m_Colors:
+    - _BaseColor: {r: 0.14, g: 0.92, b: 1, a: 1}
+    - _EmissionColor: {r: 0.119, g: 0.765, b: 0.85, a: 0.85}
+    - _HighlightColor: {r: 1.2, g: 1.13, b: 0.97, a: 1}
+    - _MidtoneColor: {r: 0.87, g: 0.9, b: 0.94, a: 1}
+    - _OutlineColor: {r: 0.05, g: 0.35, b: 0.5, a: 1}
+    - _RimColor: {r: 1, g: 0.96, b: 0.84, a: 0.6}
+    - _ShadowColor: {r: 0.091, g: 0.598, b: 0.65, a: 0.65}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

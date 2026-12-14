@@ -25,7 +25,11 @@ namespace CubicTycoon
         ChickenCoal,
         ChickenCopper,
         ChickenIron,
-        ChickenDiamond
+        ChickenDiamond,
+        // 21 AE2 3D Storage Disks (7 tiers x 3 categories)
+        DiskItem1K, DiskItem4K, DiskItem8K, DiskItem12K, DiskItem16K, DiskItem32K, DiskItem64K,
+        DiskFluid1K, DiskFluid4K, DiskFluid8K, DiskFluid12K, DiskFluid16K, DiskFluid32K, DiskFluid64K,
+        DiskEnergy1K, DiskEnergy4K, DiskEnergy8K, DiskEnergy12K, DiskEnergy16K, DiskEnergy32K, DiskEnergy64K
     }
 
     /// <summary>
@@ -317,8 +321,44 @@ namespace CubicTycoon
             }
         }
 
+        public static bool IsAEDisk(ResourceType type, out AECellCategory category, out AECellTier tier)
+        {
+            int v = (int)type;
+            int itemStart = (int)ResourceType.DiskItem1K;
+            int fluidStart = (int)ResourceType.DiskFluid1K;
+            int energyStart = (int)ResourceType.DiskEnergy1K;
+
+            if (v >= itemStart && v < itemStart + 7)
+            {
+                category = AECellCategory.Items;
+                tier = (AECellTier)(v - itemStart);
+                return true;
+            }
+            if (v >= fluidStart && v < fluidStart + 7)
+            {
+                category = AECellCategory.Fluids;
+                tier = (AECellTier)(v - fluidStart);
+                return true;
+            }
+            if (v >= energyStart && v < energyStart + 7)
+            {
+                category = AECellCategory.Energy;
+                tier = (AECellTier)(v - energyStart);
+                return true;
+            }
+            category = AECellCategory.Items;
+            tier = AECellTier.T1K;
+            return false;
+        }
+
         public static string GetMaterialDisplayName(ResourceType type)
         {
+            if (IsAEDisk(type, out AECellCategory cat, out AECellTier tier))
+            {
+                string catLbl = cat == AECellCategory.Items ? "Items" : (cat == AECellCategory.Fluids ? "Fluides" : "Énergie");
+                return $"Disque {catLbl} {StorageCellData.TierLabels[(int)tier]}";
+            }
+
             switch (type)
             {
                 case ResourceType.Wood:           return "Bois";

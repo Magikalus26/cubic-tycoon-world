@@ -104,6 +104,12 @@ namespace CubicTycoon
         private RoostSingle _currentRoostSingle;
         private RoostBreeder _currentRoostBreeder;
         private RoostCollector _currentRoostCollector;
+        private AEController _currentAEController;
+        private AEDriveBay _currentAEDriveBay;
+        private AETerminal _currentAETerminal;
+        private AEImportBus _currentAEImportBus;
+        private AEExportBus _currentAEExportBus;
+        private AEInterfaceCraft _currentAEInterface;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
 
@@ -310,7 +316,20 @@ namespace CubicTycoon
                         bestInteractDist = d;
                         ClearInteractiveTargets();
                         _currentRoostCollector = collector;
+                        continue;
                     }
+                    AEDriveBay bay = col.GetComponentInParent<AEDriveBay>() ?? col.GetComponentInChildren<AEDriveBay>();
+                    if (bay != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEDriveBay = bay; continue; }
+                    AETerminal term = col.GetComponentInParent<AETerminal>() ?? col.GetComponentInChildren<AETerminal>();
+                    if (term != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAETerminal = term; continue; }
+                    AEController aec = col.GetComponentInParent<AEController>() ?? col.GetComponentInChildren<AEController>();
+                    if (aec != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEController = aec; continue; }
+                    AEExportBus eb = col.GetComponentInParent<AEExportBus>() ?? col.GetComponentInChildren<AEExportBus>();
+                    if (eb != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEExportBus = eb; continue; }
+                    AEImportBus ib = col.GetComponentInParent<AEImportBus>() ?? col.GetComponentInChildren<AEImportBus>();
+                    if (ib != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEImportBus = ib; continue; }
+                    AEInterfaceCraft ifc = col.GetComponentInParent<AEInterfaceCraft>() ?? col.GetComponentInChildren<AEInterfaceCraft>();
+                    if (ifc != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEInterface = ifc; }
                 }
 
                 // 1. Primary generous SphereCast (radius 0.35m, range 5.5m, QueryTriggerInteraction.Collide)
@@ -450,6 +469,36 @@ namespace CubicTycoon
                         if (targetNameText != null) targetNameText.text = _currentRoostCollector.GetInteractionPrompt();
                         if (targetHealthFill != null) targetHealthFill.fillAmount = _currentRoostCollector.EnergyStored / Mathf.Max(1f, _currentRoostCollector.EnergyCapacity);
                     }
+                    else if (_currentAEDriveBay != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentAEDriveBay.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1f;
+                    }
+                    else if (_currentAETerminal != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentAETerminal.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentAETerminal.IsPowered ? 1f : 0f;
+                    }
+                    else if (_currentAEController != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentAEController.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentAEController.EnergyStored / Mathf.Max(1f, _currentAEController.EnergyCapacity);
+                    }
+                    else if (_currentAEExportBus != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentAEExportBus.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1f;
+                    }
+                    else if (_currentAEImportBus != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentAEImportBus.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1f;
+                    }
+                    else if (_currentAEInterface != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentAEInterface.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1f;
+                    }
                     else if (_currentStation != null)
                     {
                         if (targetNameText != null) targetNameText.text = _currentStation.GetInteractionPrompt();
@@ -485,7 +534,9 @@ namespace CubicTycoon
         private bool HasAnyInteractiveTarget =>
             _currentFlux != null || _currentChest != null || _currentStation != null || _currentFurnace != null ||
             _currentGenerator != null || _currentCrusher != null || _currentSawmill != null ||
-            _currentRoostSingle != null || _currentRoostBreeder != null || _currentRoostCollector != null;
+            _currentRoostSingle != null || _currentRoostBreeder != null || _currentRoostCollector != null ||
+            _currentAEDriveBay != null || _currentAETerminal != null || _currentAEController != null ||
+            _currentAEExportBus != null || _currentAEImportBus != null || _currentAEInterface != null;
 
         private void ClearInteractiveTargets()
         {
@@ -499,6 +550,12 @@ namespace CubicTycoon
             _currentRoostSingle = null;
             _currentRoostBreeder = null;
             _currentRoostCollector = null;
+            _currentAEDriveBay = null;
+            _currentAETerminal = null;
+            _currentAEController = null;
+            _currentAEExportBus = null;
+            _currentAEImportBus = null;
+            _currentAEInterface = null;
         }
 
         private bool IsPointerOverInteractiveUI(Vector2 screenPos)
@@ -610,6 +667,48 @@ namespace CubicTycoon
                     _cooldownTimer = 0.35f;
                     if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
                     if (machineUIManager != null) machineUIManager.OpenRoostCollector(_currentRoostCollector);
+                    return;
+                }
+                if (_currentAEDriveBay != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    var aeu = FindAnyObjectByType<AEUIManager>();
+                    if (aeu != null) aeu.OpenDriveBay(_currentAEDriveBay);
+                    return;
+                }
+                if (_currentAETerminal != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    var aeu = FindAnyObjectByType<AEUIManager>();
+                    if (aeu != null) aeu.OpenTerminal(_currentAETerminal);
+                    return;
+                }
+                if (_currentAEController != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    var nui = FindAnyObjectByType<LogisticsNetworkUIManager>();
+                    if (nui != null) nui.OpenForMachine(_currentAEController.NetworkNode);
+                    return;
+                }
+                if (_currentAEImportBus != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    var nui = FindAnyObjectByType<LogisticsNetworkUIManager>();
+                    if (nui != null) nui.OpenForMachine(_currentAEImportBus.NetworkNode);
+                    return;
+                }
+                if (_currentAEExportBus != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    var aeu = FindAnyObjectByType<AEUIManager>();
+                    if (aeu != null) aeu.OpenExportBus(_currentAEExportBus);
+                    return;
+                }
+                if (_currentAEInterface != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    var aeu = FindAnyObjectByType<AEUIManager>();
+                    if (aeu != null) aeu.OpenInterfaceCraft(_currentAEInterface);
                     return;
                 }
                 if (_currentStation != null)

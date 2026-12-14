@@ -6,9 +6,11 @@ using UnityEngine.UI;
 namespace CubicTycoon
 {
     /// <summary>
-    /// Dedicated UI opened when interacting with a placed Upgrade_Station.
-    /// Allows crafting the 3 equipable Chest Upgrade Cards directly into the player's inventory
-    /// using unified InventorySystem.HasResources / ConsumeResources.
+    /// Dedicated 3-Tab Upgrade Station UI:
+    /// - Tab 0 (Coffres)    : 3 Chest Upgrade Cards (Copper, Iron, Diamond)
+    /// - Tab 1 (Disques AE) : 21 3D Storage Disks (7 tiers 1K->64K x 3 categories Items/Fluides/Énergie,
+    ///                        each tier upgrading 2x previous disk + Steel/Copper/Diamond ingots!)
+    /// - Tab 2 (Machines)   : Starter Chicken Eggs (Wood, Stone) & future machine upgrades
     /// </summary>
     public class UpgradeStationUIManager : MonoBehaviour
     {
@@ -48,23 +50,42 @@ namespace CubicTycoon
         public GameObject stationPanelRoot;
         public Button closeButton;
 
-        [Header("3 Upgrade Card Tiles + 2 Starter Chicken Eggs")]
+        [Header("3 Category Tabs (0:Coffres, 1:Disques AE, 2:Machines)")]
+        public Button[] tabButtons;
+        public Image[] tabBackgrounds;
+        public GameObject[] tabPages;
+
+        [Header("Tab 0 — Chest Upgrade Cards")]
         public Text cardCopperCostText;
         public Button craftCardCopperButton;
         public Text cardIronCostText;
         public Button craftCardIronButton;
         public Text cardDiamondCostText;
         public Button craftCardDiamondButton;
+
+        [Header("Tab 1 — Disques AE (3 Categories x 7 Tiers 1K..64K)")]
+        public Button[] diskCategoryButtons;     // 0:Items, 1:Fluides, 2:Énergie
+        public Image[] diskCategoryBackgrounds;
+        public Image[] diskTierIcons;            // 7
+        public Text[] diskTierTitles;            // 7
+        public Text[] diskTierCostTexts;         // 7
+        public Button[] diskTierCraftButtons;    // 7
+
+        [Header("Tab 2 — Machines & Starter Eggs")]
         public Text eggWoodCostText;
         public Button craftEggWoodButton;
         public Text eggStoneCostText;
         public Button craftEggStoneButton;
 
         public bool IsStationUIOpen => stationPanelRoot != null && stationPanelRoot.activeSelf;
+        public int ActiveTabIndex { get; private set; } = 0;
+        public AECellCategory ActiveDiskCategory { get; private set; } = AECellCategory.Items;
 
         private AudioSource _audioSource;
         private AudioClip _craftClip;
 
+        private static readonly Color TabActiveCol   = new Color(0.16f, 0.78f, 0.96f, 1.0f);
+        private static readonly Color TabIdleCol     = new Color(0.14f, 0.20f, 0.32f, 0.95f);
         private static readonly Color BtnReadyColor  = new Color(0.18f, 0.76f, 0.34f, 1.0f);
         private static readonly Color BtnLockedColor = new Color(0.32f, 0.35f, 0.42f, 0.85f);
 
@@ -88,6 +109,36 @@ namespace CubicTycoon
         {
             ResolveReferences();
             if (closeButton != null) closeButton.onClick.AddListener(CloseStation);
+
+            if (tabButtons != null)
+            {
+                for (int i = 0; i < tabButtons.Length; i++)
+                {
+                    int idx = i;
+                    if (tabButtons[i] != null) tabButtons[i].onClick.AddListener(() => SelectTab(idx));
+                }
+            }
+
+            if (diskCategoryButtons != null)
+            {
+                for (int i = 0; i < diskCategoryButtons.Length; i++)
+                {
+                    int c = i;
+                    if (diskCategoryButtons[i] != null)
+                        diskCategoryButtons[i].onClick.AddListener(() => SelectDiskCategory((AECellCategory)c));
+                }
+            }
+
+            if (diskTierCraftButtons != null)
+            {
+                for (int i = 0; i < diskTierCraftButtons.Length; i++)
+                {
+                    int tierIdx = i;
+                    if (diskTierCraftButtons[i] != null)
+                        diskTierCraftButtons[i].onClick.AddListener(() => TryCraftDisk(ActiveDiskCategory, (AECellTier)tierIdx));
+                }
+            }
+
             if (craftCardCopperButton != null) craftCardCopperButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardCopper));
             if (craftCardIronButton != null) craftCardIronButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardIron));
             if (craftCardDiamondButton != null) craftCardDiamondButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardDiamond));
@@ -96,6 +147,7 @@ namespace CubicTycoon
 
             if (inventory != null) inventory.OnInventoryChanged += RefreshUI;
             if (stationPanelRoot != null) stationPanelRoot.SetActive(false);
+            SelectTab(0);
         }
 
         private void OnDestroy()
@@ -128,8 +180,30 @@ namespace CubicTycoon
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
+        public void SelectTab(int index)
+        {
+            if (tabPages == null || index < 0 || index >= tabPages.Length) return;
+            ActiveTabIndex = index;
+            for (int i = 0; i < tabPages.Length; i++)
+            {
+                if (tabPages[i] != null) tabPages[i].SetActive(i == index);
+                if (tabBackgrounds != null && i < tabBackgrounds.Length && tabBackgrounds[i] != null)
+                    tabBackgrounds[i].color = i == index ? TabActiveCol : TabIdleCol;
+            }
+            RefreshUI();
+        }
+
+        public void SelectDiskCategory(AECellCategory cat)
+        {
+            ActiveDiskCategory = cat;
+            RefreshUI();
+        }
+
         public static List<ResourceCost> GetCardCosts(ResourceType cardType)
         {
+            if (ResourceNode.IsAEDisk(cardType, out AECellCategory cat, out AECellTier tier))
+                return GetDiskCosts(cat, tier);
+
             switch (cardType)
             {
                 case ResourceType.CardCopper:   return CardCopperCosts;
@@ -141,12 +215,65 @@ namespace CubicTycoon
             }
         }
 
-        public bool TryCraftCard(ResourceType cardType)
+        /// <summary>
+        /// Progressive 7-tier Disk Crafting Recipes (1K -> 4K -> 8K -> 12K -> 16K -> 32K -> 64K):
+        /// Every tier above 1K consumes 2x previous-tier disks + Steel/Copper/Diamond ingots!
+        /// </summary>
+        public static List<ResourceCost> GetDiskCosts(AECellCategory cat, AECellTier tier)
+        {
+            var list = new List<ResourceCost>(3);
+            if (tier == AECellTier.T1K)
+            {
+                list.Add(new ResourceCost(ResourceType.IronIngot, 4));
+                if (cat == AECellCategory.Items)       list.Add(new ResourceCost(ResourceType.CopperIngot, 4));
+                else if (cat == AECellCategory.Fluids) list.Add(new ResourceCost(ResourceType.SteelIngot, 2));
+                else                                   list.Add(new ResourceCost(ResourceType.Diamond, 2));
+                return list;
+            }
+
+            ResourceType prevDisk = StorageCellData.GetDiskResourceType(cat, (AECellTier)((int)tier - 1));
+            list.Add(new ResourceCost(prevDisk, 2));
+
+            switch (tier)
+            {
+                case AECellTier.T4K:
+                    list.Add(new ResourceCost(ResourceType.SteelIngot, 4));
+                    break;
+                case AECellTier.T8K:
+                    list.Add(new ResourceCost(ResourceType.SteelIngot, 6));
+                    list.Add(new ResourceCost(ResourceType.CopperIngot, 4));
+                    break;
+                case AECellTier.T12K:
+                    list.Add(new ResourceCost(ResourceType.SteelIngot, 8));
+                    list.Add(new ResourceCost(ResourceType.Diamond, 2));
+                    break;
+                case AECellTier.T16K:
+                    list.Add(new ResourceCost(ResourceType.SteelIngot, 10));
+                    list.Add(new ResourceCost(ResourceType.Diamond, 4));
+                    break;
+                case AECellTier.T32K:
+                    list.Add(new ResourceCost(ResourceType.SteelIngot, 14));
+                    list.Add(new ResourceCost(ResourceType.Diamond, 6));
+                    break;
+                case AECellTier.T64K:
+                    list.Add(new ResourceCost(ResourceType.SteelIngot, 20));
+                    list.Add(new ResourceCost(ResourceType.Diamond, 10));
+                    break;
+            }
+            return list;
+        }
+
+        public bool TryCraftDisk(AECellCategory cat, AECellTier tier)
+        {
+            return TryCraftCard(StorageCellData.GetDiskResourceType(cat, tier));
+        }
+
+        public bool TryCraftCard(ResourceType itemType)
         {
             ResolveReferences();
             if (inventory == null) return false;
 
-            List<ResourceCost> costs = GetCardCosts(cardType);
+            List<ResourceCost> costs = GetCardCosts(itemType);
             if (!inventory.HasResources(costs))
             {
                 if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
@@ -154,7 +281,9 @@ namespace CubicTycoon
                 return false;
             }
 
-            if (!inventory.CanAddResource(cardType))
+            // Note: upgrading 2 disks -> 1 disk frees slots when consumed, so consume first if upgrading a disk!
+            bool isDisk = ResourceNode.IsAEDisk(itemType, out _, out _);
+            if (!isDisk && !inventory.CanAddResource(itemType))
             {
                 if (playerMining != null) playerMining.NotifyInventoryFull();
                 return false;
@@ -163,13 +292,17 @@ namespace CubicTycoon
             if (!inventory.ConsumeResources(costs))
                 return false;
 
-            inventory.TryAddResource(cardType, 1);
+            if (!inventory.TryAddResource(itemType, 1))
+            {
+                if (playerMining != null) playerMining.NotifyInventoryFull();
+                return false;
+            }
 
             if (_audioSource != null && _craftClip != null)
                 _audioSource.PlayOneShot(_craftClip, 0.8f);
 
             if (playerMining != null)
-                playerMining.ShowExternalToast($"+1 {ResourceNode.GetMaterialDisplayName(cardType)} !", new Color(0.45f, 0.96f, 1.0f));
+                playerMining.ShowExternalToast($"+1 {ResourceNode.GetMaterialDisplayName(itemType)} !", new Color(0.45f, 0.96f, 1.0f));
 
             SaveSystem.RequestImmediateSave();
             RefreshUI();
@@ -181,9 +314,45 @@ namespace CubicTycoon
             ResolveReferences();
             if (inventory == null) return;
 
+            // Tab 0 — Chests
             UpdateCardTile(CardCopperCosts, cardCopperCostText, craftCardCopperButton);
             UpdateCardTile(CardIronCosts, cardIronCostText, craftCardIronButton);
             UpdateCardTile(CardDiamondCosts, cardDiamondCostText, craftCardDiamondButton);
+
+            // Tab 1 — AE Disks (7 tiers for selected category)
+            if (diskCategoryBackgrounds != null)
+            {
+                for (int c = 0; c < diskCategoryBackgrounds.Length; c++)
+                    if (diskCategoryBackgrounds[c] != null)
+                        diskCategoryBackgrounds[c].color = c == (int)ActiveDiskCategory ? TabActiveCol : TabIdleCol;
+            }
+
+            if (diskTierCraftButtons != null)
+            {
+                for (int t = 0; t < 7 && t < diskTierCraftButtons.Length; t++)
+                {
+                    AECellTier tier = (AECellTier)t;
+                    ResourceType diskType = StorageCellData.GetDiskResourceType(ActiveDiskCategory, tier);
+                    var costs = GetDiskCosts(ActiveDiskCategory, tier);
+
+                    if (diskTierIcons != null && t < diskTierIcons.Length && diskTierIcons[t] != null)
+                        diskTierIcons[t].sprite = inventory.GetIcon(diskType);
+
+                    if (diskTierTitles != null && t < diskTierTitles.Length && diskTierTitles[t] != null)
+                    {
+                        string capStr = ActiveDiskCategory == AECellCategory.Items
+                            ? $"{StorageCellData.ItemCapacities[t]:N0} items"
+                            : (ActiveDiskCategory == AECellCategory.Fluids
+                                ? $"{StorageCellData.FluidCapacities[t]:N0} mB"
+                                : $"{StorageCellData.EnergyCapacities[t]:N0} FE");
+                        diskTierTitles[t].text = $"{ResourceNode.GetMaterialDisplayName(diskType)}  ({capStr})";
+                    }
+
+                    UpdateCardTile(costs, diskTierCostTexts != null && t < diskTierCostTexts.Length ? diskTierCostTexts[t] : null, diskTierCraftButtons[t]);
+                }
+            }
+
+            // Tab 2 — Machines & Starter Eggs
             UpdateCardTile(ChickenWoodEggCosts, eggWoodCostText, craftEggWoodButton);
             UpdateCardTile(ChickenStoneEggCosts, eggStoneCostText, craftEggStoneButton);
         }

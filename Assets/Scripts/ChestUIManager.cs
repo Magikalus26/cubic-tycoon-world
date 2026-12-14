@@ -123,6 +123,15 @@ namespace CubicTycoon
             var stack = inventory.GetResourceSlot(playerResourceSlotIndex);
             if (!stack.hasItem || stack.count <= 0) return false;
 
+            if (ResourceNode.IsAEDisk(stack.resourceType, out _, out _))
+            {
+                if (!ActiveChest.TryAddDiskToChest(stack.resourceType, stack.cellUuid)) return false;
+                inventory.TryRemoveFromResourceSlot(playerResourceSlotIndex, 1, out _, out _);
+                SaveSystem.RequestImmediateSave();
+                RefreshUI();
+                return true;
+            }
+
             int moved = ActiveChest.TryAddItems(stack.resourceType, stack.count);
             if (moved <= 0) return false;
 
@@ -137,6 +146,16 @@ namespace CubicTycoon
             if (ActiveChest == null || inventory == null) return false;
             var stack = ActiveChest.GetSlot(chestSlotIndex);
             if (!stack.hasItem || stack.count <= 0) return false;
+
+            if (ResourceNode.IsAEDisk(stack.resourceType, out var cat, out var tier))
+            {
+                var cell = AENetworkManager.EnsureInstance().GetOrCreateCell(stack.cellUuid, cat, tier);
+                if (!inventory.TryAddDiskWithCell(cell)) return false;
+                ActiveChest.TryRemoveFromSlot(chestSlotIndex, 1, out _, out _);
+                SaveSystem.RequestImmediateSave();
+                RefreshUI();
+                return true;
+            }
 
             // Move as many as fit into player inventory
             int moved = 0;

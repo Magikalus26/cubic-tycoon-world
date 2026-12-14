@@ -22,18 +22,19 @@ namespace CubicTycoon
             public int slotIndex;
             public int resourceType;
             public int count;
+            public string cellUuid; // Preserves autonomous AE2 disk metadata across Inventory & Chests!
         }
 
         [Serializable]
         public class SavedBuildingData
         {
-            public string buildingType; // "StorageChest", "UpgradeStation", "ElectricFurnace", "CoalGenerator", "SolarGenerator", "WindGenerator", "PipeNode"
+            public string buildingType;
             public float posX;
             public float posY;
             public float posZ;
             public float rotY;
-            public int tier;            // ChestTier for chests, GeneratorKind for gens, PipeKind for pipes
-            public int subMode;         // PipeEndpointMode for pipes
+            public int tier;
+            public int subMode;
             public float energyStored;
             public int coalStored;
             public float burnTime;
@@ -44,12 +45,14 @@ namespace CubicTycoon
             public float furnaceProgress;
             public List<SavedSlotData> storedItems = new List<SavedSlotData>();
             public NetworkNodeSaveData networkConfig;
+            public string[] mountedCellUuids;
+            public AEExportFilterSlot[] exportFilters;
         }
 
         [Serializable]
         public class WorldSaveData
         {
-            public int version = 2;
+            public int version = 3;
             public float playerX;
             public float playerY;
             public float playerZ;
@@ -58,6 +61,7 @@ namespace CubicTycoon
             public int inventoryMaxSlots = InventorySystem.BASE_SLOTS;
             public int selectedSlotIndex;
             public LogisticsHierarchySaveData logisticsHierarchy;
+            public AECellsSaveContainer aeCells;
             public List<SavedSlotData> inventorySlots = new List<SavedSlotData>();
             public List<SavedBuildingData> buildings = new List<SavedBuildingData>();
         }
@@ -86,6 +90,12 @@ namespace CubicTycoon
         public GameObject roostBreederPrefab;
         public GameObject roostCollectorPrefab;
         public GameObject oreCrusherPrefab;
+        public GameObject aeControllerPrefab;
+        public GameObject aeDriveBayPrefab;
+        public GameObject aeTerminalPrefab;
+        public GameObject aeImportBusPrefab;
+        public GameObject aeExportBusPrefab;
+        public GameObject aeInterfaceCraftPrefab;
 
         [Header("Manual Save & Reset UI")]
         public Button saveButton;
@@ -229,6 +239,7 @@ namespace CubicTycoon
             }
 
             data.logisticsHierarchy = LogisticsNetworkManager.EnsureInstance().ExportSaveData();
+            data.aeCells = AENetworkManager.EnsureInstance().ExportAllCells();
 
             if (inventory != null)
             {
@@ -244,7 +255,8 @@ namespace CubicTycoon
                         {
                             slotIndex = i,
                             resourceType = (int)st.resourceType,
-                            count = st.count
+                            count = st.count,
+                            cellUuid = st.cellUuid
                         });
                     }
                 }
@@ -275,7 +287,8 @@ namespace CubicTycoon
                         {
                             slotIndex = s,
                             resourceType = (int)st.resourceType,
-                            count = st.count
+                            count = st.count,
+                            cellUuid = st.cellUuid
                         });
                     }
                 }
@@ -477,6 +490,38 @@ namespace CubicTycoon
                 });
             }
 
+            // Save all AE2 buildings (Controller, DriveBay + mounted UUIDs, Terminal, ImportBus, ExportBus + filters, InterfaceCraft)
+            foreach (var aec in FindObjectsByType<AEController>())
+            {
+                if (aec == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEController", posX = aec.transform.position.x, posY = aec.transform.position.y, posZ = aec.transform.position.z, rotY = aec.transform.eulerAngles.y, energyStored = aec.EnergyStored, networkConfig = aec.NetworkNode?.ExportSaveData() });
+            }
+            foreach (var bay in FindObjectsByType<AEDriveBay>())
+            {
+                if (bay == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEDriveBay", posX = bay.transform.position.x, posY = bay.transform.position.y, posZ = bay.transform.position.z, rotY = bay.transform.eulerAngles.y, mountedCellUuids = bay.ExportMountedUuids(), networkConfig = bay.NetworkNode?.ExportSaveData() });
+            }
+            foreach (var tm in FindObjectsByType<AETerminal>())
+            {
+                if (tm == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "AETerminal", posX = tm.transform.position.x, posY = tm.transform.position.y, posZ = tm.transform.position.z, rotY = tm.transform.eulerAngles.y, networkConfig = tm.NetworkNode?.ExportSaveData() });
+            }
+            foreach (var ib in FindObjectsByType<AEImportBus>())
+            {
+                if (ib == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEImportBus", posX = ib.transform.position.x, posY = ib.transform.position.y, posZ = ib.transform.position.z, rotY = ib.transform.eulerAngles.y, networkConfig = ib.NetworkNode?.ExportSaveData() });
+            }
+            foreach (var eb in FindObjectsByType<AEExportBus>())
+            {
+                if (eb == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEExportBus", posX = eb.transform.position.x, posY = eb.transform.position.y, posZ = eb.transform.position.z, rotY = eb.transform.eulerAngles.y, exportFilters = eb.filters, networkConfig = eb.NetworkNode?.ExportSaveData() });
+            }
+            foreach (var ifc in FindObjectsByType<AEInterfaceCraft>())
+            {
+                if (ifc == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEInterfaceCraft", posX = ifc.transform.position.x, posY = ifc.transform.position.y, posZ = ifc.transform.position.z, rotY = ifc.transform.eulerAngles.y, tier = ifc.passiveEnabled ? 1 : 0, furnaceInType = (int)ifc.targetItem, furnaceInCount = ifc.targetStockThreshold, networkConfig = ifc.NetworkNode?.ExportSaveData() });
+            }
+
             string json = JsonUtility.ToJson(data);
             PlayerPrefs.SetString(SAVE_PREF_KEY, json);
             PlayerPrefs.Save();
@@ -533,15 +578,16 @@ namespace CubicTycoon
                     for (int i = 0; i < data.inventorySlots.Count; i++)
                     {
                         var sl = data.inventorySlots[i];
-                        inventory.SetResourceSlotRaw(sl.slotIndex, (ResourceType)sl.resourceType, sl.count);
+                        inventory.SetResourceSlotRaw(sl.slotIndex, (ResourceType)sl.resourceType, sl.count, sl.cellUuid);
                     }
                 }
                 inventory.RefreshAllUI();
                 inventory.SelectSlot(Mathf.Clamp(data.selectedSlotIndex, 0, inventory.MaxSlots - 1));
             }
 
-            // 4. Restore Unlimited Logistics Hierarchy FIRST so restored building bindings match their channels!
+            // 4. Restore Unlimited Logistics Hierarchy & AE2 Autonomous Cell Registry FIRST!
             LogisticsNetworkManager.EnsureInstance().ImportSaveData(data.logisticsHierarchy);
+            AENetworkManager.EnsureInstance().ImportAllCells(data.aeCells);
 
             // 5. Destroy any currently placed buildings before spawning saved ones
             DestroyAllPlacedBuildings();
@@ -637,6 +683,36 @@ namespace CubicTycoon
                         var cr = spawned.GetComponent<OreCrusher>();
                         if (cr != null) cr.RestoreState(b.energyStored, (ResourceType)b.furnaceInType, b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
                     }
+                    else if (b.buildingType == "AEController" && aeControllerPrefab != null)
+                    {
+                        spawned = Instantiate(aeControllerPrefab, pos, rot);
+                        spawned.GetComponent<AEController>()?.RestoreEnergy(b.energyStored);
+                    }
+                    else if (b.buildingType == "AEDriveBay" && aeDriveBayPrefab != null)
+                    {
+                        spawned = Instantiate(aeDriveBayPrefab, pos, rot);
+                        spawned.GetComponent<AEDriveBay>()?.RestoreMountedUuids(b.mountedCellUuids);
+                    }
+                    else if (b.buildingType == "AETerminal" && aeTerminalPrefab != null)
+                    {
+                        spawned = Instantiate(aeTerminalPrefab, pos, rot);
+                    }
+                    else if (b.buildingType == "AEImportBus" && aeImportBusPrefab != null)
+                    {
+                        spawned = Instantiate(aeImportBusPrefab, pos, rot);
+                    }
+                    else if (b.buildingType == "AEExportBus" && aeExportBusPrefab != null)
+                    {
+                        spawned = Instantiate(aeExportBusPrefab, pos, rot);
+                        var eb = spawned.GetComponent<AEExportBus>();
+                        if (eb != null && b.exportFilters != null && b.exportFilters.Length == AEExportBus.MAX_FILTERS)
+                            eb.filters = b.exportFilters;
+                    }
+                    else if (b.buildingType == "AEInterfaceCraft" && aeInterfaceCraftPrefab != null)
+                    {
+                        spawned = Instantiate(aeInterfaceCraftPrefab, pos, rot);
+                        spawned.GetComponent<AEInterfaceCraft>()?.Configure(b.tier > 0, (ResourceType)b.furnaceInType, b.furnaceInCount);
+                    }
 
                     if (spawned != null && b.networkConfig != null)
                     {
@@ -662,6 +738,7 @@ namespace CubicTycoon
 
             DestroyAllPlacedBuildings();
             LogisticsNetworkManager.EnsureInstance().ResetToDefaultHierarchy();
+            AENetworkManager.EnsureInstance().ClearAllCells();
 
             if (skillTree != null)
                 skillTree.ResetProgressForTest();
@@ -766,6 +843,13 @@ namespace CubicTycoon
                 if (crushers[i] == null) continue;
                 crushers[i].gameObject.SetActive(false);
                 Destroy(crushers[i].gameObject);
+            }
+
+            foreach (var mb in FindObjectsByType<NetworkMachineBase>())
+            {
+                if (mb == null) continue;
+                mb.gameObject.SetActive(false);
+                Destroy(mb.gameObject);
             }
         }
     }
