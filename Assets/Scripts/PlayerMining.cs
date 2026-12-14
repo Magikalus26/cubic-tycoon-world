@@ -120,6 +120,13 @@ namespace CubicTycoon
             if (_cooldownTimer > 0f) _cooldownTimer -= Time.deltaTime;
             if (_fullNotifyCooldown > 0f) _fullNotifyCooldown -= Time.deltaTime;
 
+            if (SkillTreeManager.IsAnyMenuOpen)
+            {
+                if (targetHudRoot != null && targetHudRoot.activeSelf) targetHudRoot.SetActive(false);
+                UpdateToastAnimation();
+                return;
+            }
+
             UpdateTargetDetection();
             HandleMineInput();
             UpdatePickaxeMotion();

@@ -1,0 +1,339 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace CubicTycoon
+{
+    /// <summary>
+    /// Manages the 6-tier Inventory Expansion Skill Tree (4 -> 6 -> 10 -> 14 -> 18 -> 22 -> 28 slots),
+    /// top-left HUD button with live green affordable badge, Fortnite/Forager overlay window,
+    /// PlayerPrefs persistence, synthesized Web Audio unlock fanfare, and FPS camera/cursor pause.
+    /// </summary>
+    public class SkillTreeManager : MonoBehaviour
+    {
+        [Serializable]
+        public struct ResourceCost
+        {
+            public ResourceType resourceType;
+            public int amount;
+
+            public ResourceCost(ResourceType t, int a)
+            {
+                resourceType = t;
+                amount = a;
+            }
+        }
+
+        [Serializable]
+        public class SkillTierDef
+        {
+            public string title;
+            public int bonusSlots;
+            public int totalSlotsAfter;
+            public ResourceCost[] costs;
+        }
+
+        private const string SAVE_KEY = "CubicTycoon_UnlockedSkillTierCount";
+
+        [Header("Core References")]
+        public InventorySystem inventory;
+
+        [Header("HUD Button (Top-Left Safe Area)")]
+        public Button openSkillsButton;
+        public GameObject affordableBadge;
+
+        [Header("Skill Tree Overlay Panel")]
+        public GameObject skillTreePanel;
+        public Button closeSkillsButton;
+        public Text capacitySummaryText;
+        public SkillCardUI[] skillCards; // Length = 6
+
+        public static bool IsAnyMenuOpen { get; private set; }
+        public bool IsSkillTreeOpen => skillTreePanel != null && skillTreePanel.activeSelf;
+        public int UnlockedTierCount { get; private set; } = 0;
+
+        private SkillTierDef[] _tiers;
+        private AudioSource _audioSource;
+        private AudioClip _unlockFanfareClip;
+        private float _badgePulsePhase;
+
+        private void Awake()
+        {
+            BuildTierDefinitions();
+
+            _audioSource = gameObject.AddComponent<AudioSource>();
+            _audioSource.playOnAwake = false;
+            _audioSource.spatialBlend = 0f;
+            _audioSource.volume = 0.65f;
+            _unlockFanfareClip = GenerateUnlockFanfare();
+        }
+
+        private void BuildTierDefinitions()
+        {
+            _tiers = new[]
+            {
+                new SkillTierDef
+                {
+                    title = "Sac d'Apprenti",
+                    bonusSlots = 2,
+                    totalSlotsAfter = 6,
+                    costs = new[] { new ResourceCost(ResourceType.Wood, 15) }
+                },
+                new SkillTierDef
+                {
+                    title = "Sac de Mineur",
+                    bonusSlots = 4,
+                    totalSlotsAfter = 10,
+                    costs = new[] { new ResourceCost(ResourceType.Wood, 15), new ResourceCost(ResourceType.Stone, 10) }
+                },
+                new SkillTierDef
+                {
+                    title = "Sac Renforcé",
+                    bonusSlots = 4,
+                    totalSlotsAfter = 14,
+                    costs = new[] { new ResourceCost(ResourceType.Stone, 15), new ResourceCost(ResourceType.Copper, 5) }
+                },
+                new SkillTierDef
+                {
+                    title = "Sac d'Artisan",
+                    bonusSlots = 4,
+                    totalSlotsAfter = 18,
+                    costs = new[] { new ResourceCost(ResourceType.Copper, 5), new ResourceCost(ResourceType.Iron, 10) }
+                },
+                new SkillTierDef
+                {
+                    title = "Sac d'Explorateur",
+                    bonusSlots = 4,
+                    totalSlotsAfter = 22,
+                    costs = new[] { new ResourceCost(ResourceType.Iron, 20), new ResourceCost(ResourceType.Diamond, 5) }
+                },
+                new SkillTierDef
+                {
+                    title = "Coffre Dimensionnel",
+                    bonusSlots = 6,
+                    totalSlotsAfter = 28,
+                    costs = new[] { new ResourceCost(ResourceType.Diamond, 40) }
+                },
+            };
+        }
+
+        private void Start()
+        {
+            if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
+
+            if (openSkillsButton != null) openSkillsButton.onClick.AddListener(ToggleSkillTree);
+            if (closeSkillsButton != null) closeSkillsButton.onClick.AddListener(CloseSkillTree);
+
+            if (skillCards != null)
+            {
+                for (int i = 0; i < skillCards.Length; i++)
+                {
+                    if (skillCards[i] != null) skillCards[i].Bind(this, i);
+                }
+            }
+
+            if (inventory != null)
+            {
+                inventory.OnInventoryChanged += RefreshUI;
+            }
+
+            // Restore saved progression cleanly
+            LoadProgress();
+
+            if (skillTreePanel != null) skillTreePanel.SetActive(false);
+            RefreshGlobalMenuState();
+            RefreshUI();
+        }
+
+        private void OnDestroy()
+        {
+            if (inventory != null) inventory.OnInventoryChanged -= RefreshUI;
+            IsAnyMenuOpen = false;
+        }
+
+        private void Update()
+        {
+            // Gentle pulsing glow on the green affordable badge!
+            if (affordableBadge != null && affordableBadge.activeSelf)
+            {
+                _badgePulsePhase += Time.deltaTime * 5f;
+                float s = 1f + Mathf.Sin(_badgePulsePhase) * 0.14f;
+                affordableBadge.transform.localScale = new Vector3(s, s, 1f);
+            }
+
+            Keyboard kb = Keyboard.current;
+            if (kb == null) return;
+
+            if (kb.kKey.wasPressedThisFrame || kb.cKey.wasPressedThisFrame)
+            {
+                ToggleSkillTree();
+            }
+            else if (IsSkillTreeOpen && kb.escapeKey.wasPressedThisFrame)
+            {
+                CloseSkillTree();
+            }
+        }
+
+        public void ToggleSkillTree()
+        {
+            if (IsSkillTreeOpen) CloseSkillTree();
+            else OpenSkillTree();
+        }
+
+        public void OpenSkillTree()
+        {
+            if (skillTreePanel == null) return;
+            if (inventory != null && inventory.IsBackpackOpen) inventory.CloseBackpack();
+
+            skillTreePanel.SetActive(true);
+            RefreshUI();
+            RefreshGlobalMenuState();
+        }
+
+        public void CloseSkillTree()
+        {
+            if (skillTreePanel == null || !skillTreePanel.activeSelf) return;
+            skillTreePanel.SetActive(false);
+            RefreshGlobalMenuState();
+        }
+
+        public static void RefreshGlobalMenuState()
+        {
+            var st = FindAnyObjectByType<SkillTreeManager>();
+            var inv = FindAnyObjectByType<InventorySystem>();
+            bool open = (st != null && st.IsSkillTreeOpen) || (inv != null && inv.IsBackpackOpen);
+            IsAnyMenuOpen = open;
+
+            if (open)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+        }
+
+        public bool CanAffordTier(int tierIdx)
+        {
+            if (inventory == null || _tiers == null || tierIdx < 0 || tierIdx >= _tiers.Length) return false;
+            if (tierIdx != UnlockedTierCount) return false; // Must unlock sequentially!
+
+            var costs = _tiers[tierIdx].costs;
+            for (int i = 0; i < costs.Length; i++)
+            {
+                if (!inventory.HasEnough(costs[i].resourceType, costs[i].amount))
+                    return false;
+            }
+            return true;
+        }
+
+        public bool TryUnlockTier(int tierIdx)
+        {
+            if (!CanAffordTier(tierIdx)) return false;
+
+            SkillTierDef tier = _tiers[tierIdx];
+
+            // Deduct exact resources from inventory
+            for (int i = 0; i < tier.costs.Length; i++)
+            {
+                if (!inventory.ConsumeResource(tier.costs[i].resourceType, tier.costs[i].amount))
+                    return false;
+            }
+
+            UnlockedTierCount = tierIdx + 1;
+            inventory.ExpandCapacity(tier.bonusSlots);
+            SaveProgress();
+
+            if (_audioSource != null && _unlockFanfareClip != null)
+            {
+                _audioSource.PlayOneShot(_unlockFanfareClip, 0.85f);
+            }
+
+            RefreshUI();
+            return true;
+        }
+
+        public void ResetProgressForTest()
+        {
+            UnlockedTierCount = 0;
+            PlayerPrefs.DeleteKey(SAVE_KEY);
+            if (inventory != null) inventory.SetCapacity(InventorySystem.BASE_SLOTS);
+            RefreshUI();
+        }
+
+        public void RefreshUI()
+        {
+            if (_tiers == null) return;
+
+            bool anyAffordable = UnlockedTierCount < _tiers.Length && CanAffordTier(UnlockedTierCount);
+            if (affordableBadge != null)
+            {
+                affordableBadge.SetActive(anyAffordable);
+            }
+
+            if (capacitySummaryText != null && inventory != null)
+            {
+                capacitySummaryText.text = $"Capacité actuelle : {inventory.MaxSlots} / {InventorySystem.MAX_POSSIBLE_SLOTS} slots  (Palier {UnlockedTierCount}/6)";
+            }
+
+            if (skillCards == null) return;
+            for (int i = 0; i < skillCards.Length && i < _tiers.Length; i++)
+            {
+                if (skillCards[i] == null) continue;
+                SkillCardState state;
+                if (i < UnlockedTierCount) state = SkillCardState.Unlocked;
+                else if (i == UnlockedTierCount) state = CanAffordTier(i) ? SkillCardState.AvailableAffordable : SkillCardState.AvailableMissingMats;
+                else state = SkillCardState.Locked;
+
+                SkillTierDef def = _tiers[i];
+                skillCards[i].Refresh(def.title, def.bonusSlots, def.totalSlotsAfter, def.costs, inventory, state);
+            }
+        }
+
+        private void SaveProgress()
+        {
+            PlayerPrefs.SetInt(SAVE_KEY, UnlockedTierCount);
+            PlayerPrefs.Save();
+        }
+
+        private void LoadProgress()
+        {
+            UnlockedTierCount = Mathf.Clamp(PlayerPrefs.GetInt(SAVE_KEY, 0), 0, _tiers.Length);
+            int totalSlots = InventorySystem.BASE_SLOTS;
+            for (int i = 0; i < UnlockedTierCount; i++)
+            {
+                totalSlots += _tiers[i].bonusSlots;
+            }
+            if (inventory != null)
+            {
+                inventory.SetCapacity(totalSlots);
+            }
+        }
+
+        private static AudioClip GenerateUnlockFanfare()
+        {
+            const int sr = 22050;
+            const float dur = 0.42f;
+            int len = Mathf.RoundToInt(sr * dur);
+            float[] data = new float[len];
+            // Bright Fortnite/Forager ascending major chord arpeggio (C5 -> E5 -> G5 -> C6)
+            float[] notes = { 523.25f, 659.25f, 783.99f, 1046.50f };
+            for (int i = 0; i < len; i++)
+            {
+                float t = (float)i / sr;
+                float sample = 0f;
+                for (int n = 0; n < notes.Length; n++)
+                {
+                    float nt = t - n * 0.065f;
+                    if (nt < 0f) continue;
+                    float env = Mathf.Exp(-nt * 11f) * Mathf.Clamp01(nt / 0.008f);
+                    sample += (Mathf.Sin(2f * Mathf.PI * notes[n] * nt) * 0.55f
+                             + Mathf.Sin(2f * Mathf.PI * notes[n] * 2f * nt) * 0.20f) * env;
+                }
+                data[i] = Mathf.Clamp(sample * 0.45f, -0.95f, 0.95f);
+            }
+            var clip = AudioClip.Create("SkillUnlockFanfare", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+    }
+}

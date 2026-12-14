@@ -1,14 +1,16 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace CubicTycoon
 {
     /// <summary>
-    /// Mobile 4-slot inventory system optimized for iPhone 16e:
-    /// - Slot 0 (UI Slot 1): Dedicated Pickaxe (equipped by default, golden border)
-    /// - Slots 1..3 (UI Slots 2..4): Stackable harvested resources (Wood, Stone, Coal, Copper, Iron, Diamond)
-    /// - Selectable via finger tap or keyboard keys 1, 2, 3, 4.
+    /// Dynamic Mobile Inventory System (iPhone 16e optimized):
+    /// - Starts at 4 slots (Slot 1 = Pickaxe, Slots 2..4 = Resources)
+    /// - Expands dynamically via SkillTreeManager up to 28 total slots (6 -> 10 -> 14 -> 18 -> 22 -> 28)
+    /// - Keeps a crisp 4-slot hotbar at bottom-center + compact SAC (X/Max) toggle button opening
+    ///   a scrollable 28-slot backpack grid so the FPS view is never obstructed on mobile.
     /// </summary>
     public class InventorySystem : MonoBehaviour
     {
@@ -19,8 +21,22 @@ namespace CubicTycoon
             public int count;
         }
 
-        [Header("UI Slots (Length = 4)")]
+        public const int BASE_SLOTS = 4;
+        public const int MAX_POSSIBLE_SLOTS = 28;
+
+        [Header("Capacity")]
+        [SerializeField] private int maxStackPerSlot = 20;
+
+        [Header("Bottom Hotbar UI (Length = 4)")]
         public InventorySlotUI[] slotWidgets;
+
+        [Header("Compact Backpack Drawer UI (Up to 28 Slots)")]
+        public Button bagToggleButton;
+        public Text bagToggleLabel;
+        public GameObject backpackPanel;
+        public Button backpackCloseButton;
+        public Text backpackHeaderText;
+        public InventorySlotUI[] backpackSlotWidgets;
 
         [Header("Icons")]
         public Sprite pickaxeIcon;
@@ -31,11 +47,22 @@ namespace CubicTycoon
         public Sprite ironIcon;
         public Sprite diamondIcon;
 
+        public int MaxSlots { get; private set; } = BASE_SLOTS;
+        public int ResourceSlotCapacity => Mathf.Max(0, MaxSlots - 1);
         public int SelectedSlotIndex { get; private set; } = 0;
         public bool IsPickaxeEquipped => SelectedSlotIndex == 0;
-        public event Action<int> OnSelectedSlotChanged;
+        public bool IsBackpackOpen => backpackPanel != null && backpackPanel.activeSelf;
 
-        private readonly ResourceStack[] _resourceSlots = new ResourceStack[3]; // Slots 1, 2, 3
+        public event Action<int> OnSelectedSlotChanged;
+        public event Action OnInventoryChanged;
+
+        // Index 0..26 maps to Inventory Slot 2..28 (Slot 1 is always Pickaxe)
+        private readonly ResourceStack[] _resourceSlots = new ResourceStack[MAX_POSSIBLE_SLOTS - 1];
+
+        private void Awake()
+        {
+            MaxSlots = BASE_SLOTS;
+        }
 
         private void Start()
         {
@@ -47,6 +74,18 @@ namespace CubicTycoon
                 }
             }
 
+            if (backpackSlotWidgets != null)
+            {
+                for (int i = 0; i < backpackSlotWidgets.Length; i++)
+                {
+                    if (backpackSlotWidgets[i] != null) backpackSlotWidgets[i].Bind(this, i);
+                }
+            }
+
+            if (bagToggleButton != null) bagToggleButton.onClick.AddListener(ToggleBackpack);
+            if (backpackCloseButton != null) backpackCloseButton.onClick.AddListener(CloseBackpack);
+            if (backpackPanel != null) backpackPanel.SetActive(false);
+
             RefreshAllUI();
             SelectSlot(0);
         }
@@ -56,15 +95,51 @@ namespace CubicTycoon
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
 
+            if (kb.bKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+            {
+                ToggleBackpack();
+                return;
+            }
+
+            if (IsBackpackOpen && kb.escapeKey.wasPressedThisFrame)
+            {
+                CloseBackpack();
+                return;
+            }
+
+            if (SkillTreeManager.IsAnyMenuOpen) return;
+
             if (kb.digit1Key.wasPressedThisFrame) SelectSlot(0);
             else if (kb.digit2Key.wasPressedThisFrame) SelectSlot(1);
             else if (kb.digit3Key.wasPressedThisFrame) SelectSlot(2);
             else if (kb.digit4Key.wasPressedThisFrame) SelectSlot(3);
         }
 
+        public void ToggleBackpack()
+        {
+            if (backpackPanel == null) return;
+            bool next = !backpackPanel.activeSelf;
+            if (next)
+            {
+                // Close skill tree if open so overlays never stack awkwardly
+                var st = FindAnyObjectByType<SkillTreeManager>();
+                if (st != null && st.IsSkillTreeOpen) st.CloseSkillTree();
+            }
+            backpackPanel.SetActive(next);
+            SkillTreeManager.RefreshGlobalMenuState();
+            if (next) RefreshAllUI();
+        }
+
+        public void CloseBackpack()
+        {
+            if (backpackPanel == null || !backpackPanel.activeSelf) return;
+            backpackPanel.SetActive(false);
+            SkillTreeManager.RefreshGlobalMenuState();
+        }
+
         public void SelectSlot(int index)
         {
-            if (index < 0 || index > 3) return;
+            if (index < 0 || index >= MaxSlots) return;
             SelectedSlotIndex = index;
 
             if (slotWidgets != null)
@@ -75,96 +150,213 @@ namespace CubicTycoon
                 }
             }
 
+            if (backpackSlotWidgets != null)
+            {
+                for (int i = 0; i < backpackSlotWidgets.Length; i++)
+                {
+                    if (backpackSlotWidgets[i] != null) backpackSlotWidgets[i].SetSelected(i == SelectedSlotIndex);
+                }
+            }
+
             OnSelectedSlotChanged?.Invoke(SelectedSlotIndex);
         }
 
         /// <summary>
-        /// Checks whether at least 1 unit of the given resource can fit (matching stack or free slot).
-        /// Used by ResourceDrop before initiating magnetic pickup.
+        /// Expands inventory capacity immediately (up to 28 total slots).
         /// </summary>
+        public void ExpandCapacity(int extraSlots)
+        {
+            if (extraSlots <= 0) return;
+            MaxSlots = Mathf.Clamp(MaxSlots + extraSlots, BASE_SLOTS, MAX_POSSIBLE_SLOTS);
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Sets absolute capacity cleanly (used when restoring saved skill tiers).
+        /// </summary>
+        public void SetCapacity(int totalSlots)
+        {
+            MaxSlots = Mathf.Clamp(totalSlots, BASE_SLOTS, MAX_POSSIBLE_SLOTS);
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+        }
+
+        public int GetUsedSlotCount()
+        {
+            int used = 1; // Slot 1 = Pickaxe
+            int cap = ResourceSlotCapacity;
+            for (int i = 0; i < cap; i++)
+            {
+                if (_resourceSlots[i].hasItem && _resourceSlots[i].count > 0) used++;
+            }
+            return used;
+        }
+
         public bool CanAddResource(ResourceType type)
         {
-            for (int i = 0; i < _resourceSlots.Length; i++)
+            int cap = ResourceSlotCapacity;
+            for (int i = 0; i < cap; i++)
             {
-                if (!_resourceSlots[i].hasItem || _resourceSlots[i].resourceType == type)
-                    return true;
+                if (!_resourceSlots[i].hasItem) return true;
+                if (_resourceSlots[i].resourceType == type && _resourceSlots[i].count < maxStackPerSlot) return true;
             }
             return false;
         }
 
-        /// <summary>
-        /// Adds harvested resource into matching stack or first free slot (Slots 2..4).
-        /// Returns false when all 3 resource slots are occupied by different resource types.
-        /// </summary>
         public bool TryAddResource(ResourceType type, int amount)
         {
             if (amount <= 0) return true;
+            int remaining = amount;
+            int cap = ResourceSlotCapacity;
+            bool changed = false;
 
-            // 1. Stack onto existing matching slot
-            for (int i = 0; i < _resourceSlots.Length; i++)
+            // 1. Fill existing partial stacks of same resource
+            for (int i = 0; i < cap && remaining > 0; i++)
             {
-                if (_resourceSlots[i].hasItem && _resourceSlots[i].resourceType == type)
+                if (_resourceSlots[i].hasItem && _resourceSlots[i].resourceType == type && _resourceSlots[i].count < maxStackPerSlot)
                 {
-                    _resourceSlots[i].count += amount;
-                    RefreshSlotUI(i + 1);
-                    return true;
+                    int space = maxStackPerSlot - _resourceSlots[i].count;
+                    int add = Mathf.Min(space, remaining);
+                    _resourceSlots[i].count += add;
+                    remaining -= add;
+                    changed = true;
                 }
             }
 
-            // 2. Place into first free slot
-            for (int i = 0; i < _resourceSlots.Length; i++)
+            // 2. Place remaining into free unlocked slots
+            for (int i = 0; i < cap && remaining > 0; i++)
             {
                 if (!_resourceSlots[i].hasItem)
                 {
+                    int add = Mathf.Min(maxStackPerSlot, remaining);
                     _resourceSlots[i].hasItem = true;
                     _resourceSlots[i].resourceType = type;
-                    _resourceSlots[i].count = amount;
-                    RefreshSlotUI(i + 1);
-                    return true;
+                    _resourceSlots[i].count = add;
+                    remaining -= add;
+                    changed = true;
                 }
             }
 
-            // Inventory full (all 3 resource slots taken by other types)
-            return false;
+            if (changed)
+            {
+                RefreshAllUI();
+                OnInventoryChanged?.Invoke();
+            }
+
+            return remaining == 0;
         }
 
         public int GetCount(ResourceType type)
         {
-            for (int i = 0; i < _resourceSlots.Length; i++)
+            int total = 0;
+            int cap = ResourceSlotCapacity;
+            for (int i = 0; i < cap; i++)
             {
                 if (_resourceSlots[i].hasItem && _resourceSlots[i].resourceType == type)
-                    return _resourceSlots[i].count;
+                    total += _resourceSlots[i].count;
             }
-            return 0;
+            return total;
         }
 
-        private void RefreshAllUI()
+        public bool HasEnough(ResourceType type, int amount)
         {
-            if (slotWidgets == null) return;
-            if (slotWidgets.Length > 0 && slotWidgets[0] != null)
+            return GetCount(type) >= amount;
+        }
+
+        /// <summary>
+        /// Deducts exact resource amount across unlocked slots (starting from smallest/last stacks first).
+        /// Returns false without modifying inventory if insufficient.
+        /// </summary>
+        public bool ConsumeResource(ResourceType type, int amount)
+        {
+            if (amount <= 0) return true;
+            if (!HasEnough(type, amount)) return false;
+
+            int remaining = amount;
+            int cap = ResourceSlotCapacity;
+            for (int i = cap - 1; i >= 0 && remaining > 0; i--)
             {
-                slotWidgets[0].SetVisual(pickaxeIcon, 1, true);
+                if (_resourceSlots[i].hasItem && _resourceSlots[i].resourceType == type)
+                {
+                    int take = Mathf.Min(_resourceSlots[i].count, remaining);
+                    _resourceSlots[i].count -= take;
+                    remaining -= take;
+                    if (_resourceSlots[i].count <= 0)
+                    {
+                        _resourceSlots[i].hasItem = false;
+                        _resourceSlots[i].count = 0;
+                    }
+                }
             }
-            for (int i = 1; i < slotWidgets.Length; i++)
+
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            return true;
+        }
+
+        public void RefreshAllUI()
+        {
+            // 1. Update bottom 4-slot Hotbar
+            if (slotWidgets != null)
             {
-                RefreshSlotUI(i);
+                for (int i = 0; i < slotWidgets.Length; i++)
+                {
+                    UpdateWidgetAtIndex(slotWidgets[i], i, true);
+                }
+            }
+
+            // 2. Update collapsible 28-slot Backpack Grid (only unlocked slots are active!)
+            if (backpackSlotWidgets != null)
+            {
+                for (int i = 0; i < backpackSlotWidgets.Length; i++)
+                {
+                    var w = backpackSlotWidgets[i];
+                    if (w == null) continue;
+                    bool unlocked = i < MaxSlots;
+                    w.gameObject.SetActive(unlocked);
+                    if (unlocked)
+                    {
+                        UpdateWidgetAtIndex(w, i, false);
+                    }
+                }
+            }
+
+            // 3. Update compact SAC (X/Max) label & header
+            int used = GetUsedSlotCount();
+            if (bagToggleLabel != null)
+            {
+                bagToggleLabel.text = $"SAC\n{used}/{MaxSlots}";
+            }
+            if (backpackHeaderText != null)
+            {
+                backpackHeaderText.text = $"INVENTAIRE  ({used} / {MaxSlots} CASES)";
             }
         }
 
-        private void RefreshSlotUI(int uiIndex)
+        private void UpdateWidgetAtIndex(InventorySlotUI widget, int slotIndex, bool showKeyNumber)
         {
-            if (slotWidgets == null || uiIndex <= 0 || uiIndex >= slotWidgets.Length) return;
-            var widget = slotWidgets[uiIndex];
             if (widget == null) return;
-
-            ResourceStack stack = _resourceSlots[uiIndex - 1];
-            if (stack.hasItem && stack.count > 0)
+            if (slotIndex == 0)
             {
-                widget.SetVisual(GetIcon(stack.resourceType), stack.count, false);
+                widget.SetVisual(pickaxeIcon, 1, true);
             }
             else
             {
-                widget.SetVisual(null, 0, false);
+                int rIdx = slotIndex - 1;
+                if (rIdx >= 0 && rIdx < _resourceSlots.Length && _resourceSlots[rIdx].hasItem && _resourceSlots[rIdx].count > 0)
+                {
+                    widget.SetVisual(GetIcon(_resourceSlots[rIdx].resourceType), _resourceSlots[rIdx].count, false);
+                }
+                else
+                {
+                    widget.SetVisual(null, 0, false);
+                }
+            }
+
+            if (widget.keyHintText != null)
+            {
+                widget.keyHintText.text = showKeyNumber ? (slotIndex + 1).ToString() : string.Empty;
             }
         }
 

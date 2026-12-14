@@ -75,6 +75,12 @@ namespace CubicTycoon
 
         private void Update()
         {
+            if (SkillTreeManager.IsAnyMenuOpen)
+            {
+                // Keep touch deltas cleared while modal Skill Tree / Backpack is open
+                if (touchLookArea != null) touchLookArea.ConsumeLookDelta();
+                return;
+            }
             HandleLook();
             HandleMovement();
         }
