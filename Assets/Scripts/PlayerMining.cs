@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -41,15 +42,21 @@ namespace CubicTycoon
         public RectTransform floatingToastRect;
 
         [Header("Tuning")]
-        [SerializeField] private float mineRange = 5.0f;
-        [SerializeField] private float sphereCastRadius = 0.25f;
+        [SerializeField] private float mineRange = 5.5f;
+        [SerializeField] private float sphereCastRadius = 0.35f;
+        [SerializeField] private float coneFallbackRange = 4.5f;
+        [SerializeField] private float coneFallbackHalfAngle = 25f;
         [SerializeField] private LayerMask mineableLayers = ~0;
         [SerializeField] private float swingDuration = 0.36f;
         [SerializeField] private float swingCooldown = 0.45f; // Auto-chain interval when holding F or MINE
         [SerializeField] private Vector3 restLocalPos = new Vector3(0.50f, -0.48f, 0.64f);
         [SerializeField] private Vector3 restLocalEuler = new Vector3(12f, -16f, 10f);
 
-        private readonly RaycastHit[] _sphereHits = new RaycastHit[12];
+        private readonly RaycastHit[] _sphereHits = new RaycastHit[24];
+        private readonly Collider[] _overlapCols = new Collider[32];
+        private readonly List<RaycastResult> _uiRaycastResults = new List<RaycastResult>(12);
+        private Vector3 _resolvedHitPoint;
+        private Vector3 _resolvedHitNormal;
 
         private AudioSource _audioSource;
         private AudioClip _woodHitClip;
@@ -79,6 +86,9 @@ namespace CubicTycoon
         {
             if (characterController == null) characterController = GetComponent<CharacterController>();
             if (playerCamera == null) playerCamera = GetComponentInChildren<Camera>();
+
+            // Keep PlayerFPS on Ignore Raycast layer (2) so CharacterController never intercepts mining casts
+            if (gameObject.layer == 0) gameObject.layer = 2;
 
             _audioSource = gameObject.AddComponent<AudioSource>();
             _audioSource.playOnAwake = false;
@@ -139,44 +149,104 @@ namespace CubicTycoon
             UpdateToastAnimation();
         }
 
-        private void UpdateTargetDetection()
+        public void UpdateTargetDetection()
         {
             _currentTarget = null;
             _hasValidHit = false;
 
             if (playerCamera != null)
             {
-                Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+                Vector3 camPos = playerCamera.transform.position;
+                Vector3 camFwd = playerCamera.transform.forward;
+                Ray ray = new Ray(camPos, camFwd);
 
-                // 1. Precision center Raycast (5.0m)
-                if (Physics.Raycast(ray, out RaycastHit directHit, mineRange, mineableLayers, QueryTriggerInteraction.Ignore))
+                // 1. Primary generous SphereCast (radius 0.35m, range 5.5m, QueryTriggerInteraction.Collide)
+                //    Uses SphereCastNonAlloc so we safely skip PlayerFPS's own collider and Terrain,
+                //    and resolves ResourceNode via GetComponentInParent ?? GetComponentInChildren.
+                int hitCount = Physics.SphereCastNonAlloc(
+                    ray, sphereCastRadius, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Collide);
+
+                float bestDist = float.MaxValue;
+                for (int i = 0; i < hitCount; i++)
                 {
-                    var directNode = directHit.collider.GetComponentInParent<ResourceNode>();
-                    if (directNode != null && !directNode.IsDepleted)
+                    Collider col = _sphereHits[i].collider;
+                    if (col == null || col.transform.IsChildOf(transform)) continue;
+
+                    ResourceNode node = col.GetComponentInParent<ResourceNode>() ?? col.GetComponentInChildren<ResourceNode>();
+                    if (node == null || node.IsDepleted) continue;
+
+                    float d = _sphereHits[i].distance;
+                    if (d < bestDist)
                     {
-                        _currentTarget = directNode;
-                        _currentHit = directHit;
+                        bestDist = d;
+                        _currentTarget = node;
+                        _currentHit = _sphereHits[i];
+                        _resolvedHitPoint = d > 0.001f ? _sphereHits[i].point : col.ClosestPoint(camPos);
+                        _resolvedHitNormal = d > 0.001f ? _sphereHits[i].normal : -camFwd;
                         _hasValidHit = true;
                     }
                 }
 
-                // 2. Generous zero-GC SphereCast (radius 0.25m, range 5.0m) for comfortable mobile aiming
-                //    (filters past terrain/player so low rocks and thin trunks are never missed!)
+                // 2. Precision center Raycast fallback (in case SphereCast started slightly overlapping or hit > 24 colliders)
                 if (!_hasValidHit)
                 {
-                    int count = Physics.SphereCastNonAlloc(ray, sphereCastRadius, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Ignore);
-                    float bestDist = float.MaxValue;
-                    for (int i = 0; i < count; i++)
+                    int rayCount = Physics.RaycastNonAlloc(ray, _sphereHits, mineRange, mineableLayers, QueryTriggerInteraction.Collide);
+                    bestDist = float.MaxValue;
+                    for (int i = 0; i < rayCount; i++)
                     {
-                        var col = _sphereHits[i].collider;
+                        Collider col = _sphereHits[i].collider;
                         if (col == null || col.transform.IsChildOf(transform)) continue;
 
-                        var node = col.GetComponentInParent<ResourceNode>();
-                        if (node != null && !node.IsDepleted && _sphereHits[i].distance < bestDist)
+                        ResourceNode node = col.GetComponentInParent<ResourceNode>() ?? col.GetComponentInChildren<ResourceNode>();
+                        if (node == null || node.IsDepleted) continue;
+
+                        if (_sphereHits[i].distance < bestDist)
                         {
                             bestDist = _sphereHits[i].distance;
                             _currentTarget = node;
                             _currentHit = _sphereHits[i];
+                            _resolvedHitPoint = _sphereHits[i].point;
+                            _resolvedHitNormal = _sphereHits[i].normal;
+                            _hasValidHit = true;
+                        }
+                    }
+                }
+
+                // 3. Automatic Cone Fallback (OverlapSphere within 4.5m surface distance + 25 deg cone in front of camera)
+                //    Guarantees thin trunks, low rocks, and close-up wide boulders are ALWAYS targetable!
+                if (!_hasValidHit)
+                {
+                    float cosMaxAngle = Mathf.Cos(coneFallbackHalfAngle * Mathf.Deg2Rad);
+                    // Search slightly wider sphere (coneFallbackRange + 2.0m) to capture wide boulder/tree centers whose surface is <= 4.5m
+                    int ovCount = Physics.OverlapSphereNonAlloc(
+                        camPos, coneFallbackRange + 2.0f, _overlapCols, mineableLayers, QueryTriggerInteraction.Collide);
+
+                    float bestScore = float.MaxValue;
+                    for (int i = 0; i < ovCount; i++)
+                    {
+                        Collider col = _overlapCols[i];
+                        if (col == null || col.transform.IsChildOf(transform)) continue;
+
+                        ResourceNode node = col.GetComponentInParent<ResourceNode>() ?? col.GetComponentInChildren<ResourceNode>();
+                        if (node == null || node.IsDepleted) continue;
+
+                        Vector3 closest = col.ClosestPoint(camPos);
+                        Vector3 toSurface = closest - camPos;
+                        float surfDist = toSurface.magnitude;
+                        if (surfDist > coneFallbackRange) continue;
+
+                        // Check angle against closest surface point OR collider bounds center at eye level
+                        Vector3 dirToSurface = surfDist > 0.001f ? (toSurface / surfDist) : camFwd;
+                        Vector3 eyeCenter = new Vector3(col.bounds.center.x, Mathf.Clamp(camPos.y, col.bounds.min.y, col.bounds.max.y), col.bounds.center.z);
+                        Vector3 toCenter = (eyeCenter - camPos).normalized;
+
+                        float bestDot = Mathf.Max(Vector3.Dot(camFwd, dirToSurface), Vector3.Dot(camFwd, toCenter));
+                        if (bestDot >= cosMaxAngle && surfDist < bestScore)
+                        {
+                            bestScore = surfDist;
+                            _currentTarget = node;
+                            _resolvedHitPoint = closest;
+                            _resolvedHitNormal = -dirToSurface;
                             _hasValidHit = true;
                         }
                     }
@@ -204,6 +274,32 @@ namespace CubicTycoon
             }
         }
 
+        private bool IsPointerOverInteractiveUI(Vector2 screenPos)
+        {
+            if (EventSystem.current == null) return false;
+
+            var ped = new PointerEventData(EventSystem.current) { position = screenPos };
+            _uiRaycastResults.Clear();
+            EventSystem.current.RaycastAll(ped, _uiRaycastResults);
+
+            for (int i = 0; i < _uiRaycastResults.Count; i++)
+            {
+                GameObject hitGo = _uiRaycastResults[i].gameObject;
+                if (hitGo == null) continue;
+                // Ignore transparent TouchLookArea so left-clicking anywhere on the viewport mines!
+                if (hitGo.GetComponent<TouchLookArea>() != null) continue;
+                // Block left-click mining only over real buttons / joystick / slots
+                if (hitGo.GetComponentInParent<Selectable>() != null ||
+                    hitGo.GetComponentInParent<TouchButtonHold>() != null ||
+                    hitGo.GetComponentInParent<VirtualJoystick>() != null ||
+                    hitGo.GetComponentInParent<InventorySlotUI>() != null)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void HandleMineInput()
         {
             bool wantMine = false;
@@ -221,12 +317,15 @@ namespace CubicTycoon
                 wantMine = true;
             }
 
-            // 3. Desktop Left Mouse Click/Hold (ignoring clicks over UI)
+            // 3. Desktop Left Mouse Click/Hold (allows clicking anywhere on viewport, even over transparent TouchLookArea!)
             Mouse mouse = Mouse.current;
             if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.leftButton.isPressed))
             {
-                bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-                if (!overUI) wantMine = true;
+                Vector2 mousePos = mouse.position.ReadValue();
+                if (!IsPointerOverInteractiveUI(mousePos))
+                {
+                    wantMine = true;
+                }
             }
 
             if (wantMine && _cooldownTimer <= 0f)
@@ -239,7 +338,7 @@ namespace CubicTycoon
             }
         }
 
-        private void TriggerSwing()
+        public void TriggerSwing()
         {
             _swingTimer = swingDuration;
             _cooldownTimer = swingCooldown;
@@ -247,10 +346,8 @@ namespace CubicTycoon
             if (_hasValidHit && _currentTarget != null)
             {
                 Vector3 strikeDir = playerCamera != null ? playerCamera.transform.forward : transform.forward;
-                Vector3 hitPos = _currentHit.distance > 0.001f
-                    ? _currentHit.point
-                    : _currentTarget.transform.position + Vector3.up * 1.2f;
-                Vector3 hitNorm = _currentHit.distance > 0.001f ? _currentHit.normal : -strikeDir;
+                Vector3 hitPos = _resolvedHitPoint;
+                Vector3 hitNorm = _resolvedHitNormal.sqrMagnitude > 0.001f ? _resolvedHitNormal : -strikeDir;
                 EmitHitParticles(hitPos, hitNorm, _currentTarget.hitParticleColor);
                 PlayHitAudio(_currentTarget.resourceType, false);
 

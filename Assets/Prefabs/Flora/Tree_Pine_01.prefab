@@ -64,7 +64,7 @@ PrefabInstance:
       addedObject: {fileID: 368684339692702784}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1539b1c190bb0124fadca03270f754e5, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 6322581918975170323}
+      addedObject: {fileID: 8671141135525775424}
   m_SourcePrefab: {fileID: 100100000, guid: 1539b1c190bb0124fadca03270f754e5, type: 3}
 --- !u!1 &7928271589465166341 stripped
 GameObject:
@@ -118,7 +118,7 @@ LODGroup:
     - renderer: {fileID: 8432459723639043024}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
---- !u!136 &6322581918975170323
+--- !u!136 &8671141135525775424
 CapsuleCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -137,10 +137,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.85
-  m_Height: 5.8
+  m_Radius: 1.05
+  m_Height: 7.6
   m_Direction: 1
-  m_Center: {x: 0, y: 2.9, z: 0}
+  m_Center: {x: 0, y: 3.8, z: 0}
 --- !u!23 &8432459723639043024 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 1539b1c190bb0124fadca03270f754e5, type: 3}

@@ -138,6 +138,11 @@ namespace CubicTycoon
             for (int i = 0; i < entries.Length; i++)
             {
                 _batchBuffers[i] = new Matrix4x4[MAX_BATCH];
+
+                // Safeguard: NEVER render mineable trees, rocks, boulders, or ores via collider-less DrawMeshInstanced
+                if (ResourceAutoBinder.TryDeduceResourceSpec(entries[i].name, out _, out _, out _, out _))
+                    continue;
+
                 if (entries[i].maxRenderDistance > _globalMaxDist)
                     _globalMaxDist = entries[i].maxRenderDistance;
 

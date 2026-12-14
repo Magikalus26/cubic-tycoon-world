@@ -64,7 +64,7 @@ PrefabInstance:
       addedObject: {fileID: 274326650396725040}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8865ae3eeede99448b23efcfea3de802, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7686976527857720291}
+      addedObject: {fileID: 4499079045770551262}
   m_SourcePrefab: {fileID: 100100000, guid: 8865ae3eeede99448b23efcfea3de802, type: 3}
 --- !u!1 &950992253907725944 stripped
 GameObject:
@@ -118,7 +118,7 @@ LODGroup:
     - renderer: {fileID: 1599453082226184109}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
---- !u!65 &7686976527857720291
+--- !u!65 &4499079045770551262
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

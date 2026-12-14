@@ -56,11 +56,16 @@ namespace CubicTycoon
 
         private readonly List<Vector2> _placed = new List<Vector2>(520);
         private Transform _container;
+        private ResourceAutoBinder _autoBinder;
 
         private void Start()
         {
             if (terrain == null) terrain = Terrain.activeTerrain;
             if (terrain == null) return;
+
+            _autoBinder = GetComponent<ResourceAutoBinder>();
+            if (_autoBinder == null) _autoBinder = FindAnyObjectByType<ResourceAutoBinder>();
+            if (_autoBinder == null) _autoBinder = gameObject.AddComponent<ResourceAutoBinder>();
 
             var go = new GameObject("Unified_Mineable_Resources");
             _container = go.transform;
@@ -136,15 +141,19 @@ namespace CubicTycoon
                     return w < 0.15f && (t > 0.35f || (f > 0.38f && h > 15.0f));
                 }, rng, sw);
 
-            // 6. Diamond (rare, outer periphery & highlands)
-            yield return SpawnBatchAsync(new[] { oreDiamond01 }, diamondCount, 24.0f, 0.96f, 1.25f,
+            // 6. Diamond (rare, outer periphery & highlands — 12m spacing so 10-14 veins spawn reliably)
+            yield return SpawnBatchAsync(new[] { oreDiamond01 }, diamondCount, 12.0f, 0.96f, 1.25f,
                 (x, z, h) =>
                 {
                     float distCenter = Vector2.Distance(new Vector2(x, z), plainCenterXZ);
-                    return distCenter > 150f || h > 23f;
+                    return distCenter > 135f || h > 20f;
                 }, rng, sw);
 
             IsFinishedSpawning = true;
+            if (_autoBinder != null)
+            {
+                _autoBinder.BindSceneObjects(logAudit: true);
+            }
         }
 
         private IEnumerator SpawnBatchAsync(
@@ -206,6 +215,7 @@ namespace CubicTycoon
         {
             Vector3 pos = terrain.transform.position + new Vector3(wx, wy - 0.08f, wz);
             GameObject inst = Instantiate(prefab, pos, Quaternion.Euler(0f, rotY, 0f), _container);
+            if (_autoBinder != null) _autoBinder.EnsureBound(inst);
             var node = inst.GetComponent<ResourceNode>();
             if (node != null) node.SetBaseScale(Vector3.one * scale);
             else inst.transform.localScale = Vector3.one * scale;
