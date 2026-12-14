@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3519550783259194453}
   - component: {fileID: 1391097342776215259}
   - component: {fileID: 4311146819581304835}
+  - component: {fileID: 5785217828094087187}
   m_Layer: 0
   m_Name: Machine_Crusher
   m_TagString: Untagged
@@ -111,6 +112,48 @@ MonoBehaviour:
   energyCapacity: 2000
   rollerA: {fileID: 0}
   rollerB: {fileID: 0}
+--- !u!114 &5785217828094087187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 104157300088285189}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea1efb4ef0fe162469594b2a5d688b67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.NetworkNodeComponent
+  customDisplayName: 
+  scanAdjacentBlock: 0
+  isGlobalEnergyBattery: 0
+  itemBinding:
+    networkId: 
+    subNetworkId: 
+    channelId: 
+    mode: 0
+    filterEnabled: 0
+    filterResource: 3
+    fluidFilter: Eau
+    priority: 5
+  energyBinding:
+    networkId: 
+    subNetworkId: 
+    channelId: 
+    mode: 0
+    filterEnabled: 0
+    filterResource: 3
+    fluidFilter: Eau
+    priority: 5
+  fluidBinding:
+    networkId: 
+    subNetworkId: 
+    channelId: 
+    mode: 0
+    filterEnabled: 0
+    filterResource: 3
+    fluidFilter: Eau
+    priority: 5
 --- !u!1 &127099968094723586
 GameObject:
   m_ObjectHideFlags: 0

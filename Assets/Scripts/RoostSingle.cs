@@ -35,6 +35,7 @@ namespace CubicTycoon
             col.center = new Vector3(0f, 0.60f, 0f);
             col.size = new Vector3(1.22f, 1.20f, 1.22f);
             gameObject.layer = 0;
+            NetworkNodeComponent.EnsureOn(gameObject);
         }
 
         private void OnEnable()

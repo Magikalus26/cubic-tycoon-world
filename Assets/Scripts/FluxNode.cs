@@ -1,32 +1,28 @@
-using System;
 using UnityEngine;
 
 namespace CubicTycoon
 {
     /// <summary>
-    /// Wireless Flux Network module placed against or on top of any industrial machine / chest:
-    /// - Flux_Plug       : Extracts Energy / Items / Fluids from adjacent block into selected wireless channel
-    /// - Flux_Point      : Inserts Energy / Items / Fluids from selected wireless channel into adjacent block
-    /// - Flux_Controller : Adds +100,000 FE to the global wireless network battery
-    /// Tints its glowing core material slot dynamically via MaterialPropertyBlock to match the active channel color!
+    /// Wireless Flux hardware module powered by the unlimited LogisticsNetworkManager:
+    /// - Flux_Plug       : Relay attached to/against a machine or chest (defaults to Output on Base Centrale)
+    /// - Flux_Point      : Relay attached to/against a machine or chest (defaults to Input on Base Centrale)
+    /// - Flux_Controller : High-capacity 100,000 FE Global Network Energy Battery (defaults to Bidirectional Energy)
+    /// Tints its glowing core automatically to match its assigned Network's color!
     /// </summary>
-    public class FluxNode : MonoBehaviour, IFactoryTickable
+    [RequireComponent(typeof(NetworkNodeComponent))]
+    public class FluxNode : MonoBehaviour, IFactoryTickable, IEnergyContainer
     {
-        public const float LINK_SCAN_RADIUS = 1.95f;
+        public const float CONTROLLER_CAPACITY_FE = 100000f;
 
         public FluxNodeKind nodeKind = FluxNodeKind.Plug;
-        public int channelIndex = 0;
-        public bool filterEnabled = false;
-        public ResourceType filterResource = ResourceType.Copper;
+        public NetworkNodeComponent NetworkNode { get; private set; }
 
-        public IEnergyContainer LinkedEnergy { get; private set; }
-        public IItemContainer LinkedItem { get; private set; }
-        public IFluidContainer LinkedFluid { get; private set; }
-        public string LinkedBlockLabel { get; private set; } = "Aucun bloc adjacent";
+        // IEnergyContainer (active ONLY for Flux_Controller 100,000 FE Battery!)
+        public float EnergyStored { get; private set; }
+        public float EnergyCapacity => nodeKind == FluxNodeKind.Controller ? CONTROLLER_CAPACITY_FE : 0f;
+        public bool CanReceiveEnergy => nodeKind == FluxNodeKind.Controller && EnergyStored < CONTROLLER_CAPACITY_FE - 0.01f;
+        public bool CanExtractEnergy => nodeKind == FluxNodeKind.Controller && EnergyStored > 0.01f;
 
-        public event Action OnFluxNodeChanged;
-
-        private readonly Collider[] _scanBuf = new Collider[24];
         private MaterialPropertyBlock _mpb;
         private Renderer _cachedRenderer;
         private int _rescanTicks;
@@ -39,6 +35,28 @@ namespace CubicTycoon
         {
             _mpb = new MaterialPropertyBlock();
             _cachedRenderer = GetComponentInChildren<Renderer>();
+
+            NetworkNode = NetworkNodeComponent.EnsureOn(gameObject, GetKindDisplayName(nodeKind));
+            NetworkNode.scanAdjacentBlock = nodeKind != FluxNodeKind.Controller;
+            NetworkNode.isGlobalEnergyBattery = nodeKind == FluxNodeKind.Controller;
+
+            // Smart initial modes so Flux Plug / Point / Controller work out of the box on Base Centrale!
+            if (nodeKind == FluxNodeKind.Plug)
+            {
+                if (NetworkNode.energyBinding.mode == NetworkTransferMode.Disabled) NetworkNode.energyBinding.mode = NetworkTransferMode.Output;
+                if (NetworkNode.itemBinding.mode == NetworkTransferMode.Disabled) NetworkNode.itemBinding.mode = NetworkTransferMode.Output;
+                if (NetworkNode.fluidBinding.mode == NetworkTransferMode.Disabled) NetworkNode.fluidBinding.mode = NetworkTransferMode.Output;
+            }
+            else if (nodeKind == FluxNodeKind.Point)
+            {
+                if (NetworkNode.energyBinding.mode == NetworkTransferMode.Disabled) NetworkNode.energyBinding.mode = NetworkTransferMode.Input;
+                if (NetworkNode.itemBinding.mode == NetworkTransferMode.Disabled) NetworkNode.itemBinding.mode = NetworkTransferMode.Input;
+                if (NetworkNode.fluidBinding.mode == NetworkTransferMode.Disabled) NetworkNode.fluidBinding.mode = NetworkTransferMode.Input;
+            }
+            else if (nodeKind == FluxNodeKind.Controller)
+            {
+                if (NetworkNode.energyBinding.mode == NetworkTransferMode.Disabled) NetworkNode.energyBinding.mode = NetworkTransferMode.Bidirectional;
+            }
 
             var col = GetComponent<BoxCollider>();
             if (col == null) col = gameObject.AddComponent<BoxCollider>();
@@ -55,42 +73,57 @@ namespace CubicTycoon
                 col.center = new Vector3(0f, 0.30f, 0f);
                 col.size = new Vector3(0.62f, 0.62f, 0.62f);
             }
-
-            ApplyChannelVisualTint();
         }
 
         private void OnEnable()
         {
-            FluxNetworkManager.EnsureInstance().RegisterNode(this);
             FactoryTickManager.Register(this);
-            ScanAdjacentBlock();
-            ApplyChannelVisualTint();
+            ApplyActiveNetworkTint(NetworkNode);
         }
 
         private void OnDisable()
         {
             FactoryTickManager.Unregister(this);
-            if (FluxNetworkManager.Instance != null)
-                FluxNetworkManager.Instance.UnregisterNode(this);
         }
 
         public void OnFactoryTick(float tickDelta)
         {
-            if (nodeKind == FluxNodeKind.Controller) return;
+            if (nodeKind == FluxNodeKind.Controller || NetworkNode == null) return;
             _rescanTicks++;
-            if (_rescanTicks >= 5) // Rescan every 1.0s in case a machine was placed next to this Flux module
+            if (_rescanTicks >= 5)
             {
                 _rescanTicks = 0;
-                ScanAdjacentBlock();
+                NetworkNode.RefreshContainerLinks();
             }
+        }
+
+        public float ReceiveEnergy(float amount)
+        {
+            if (nodeKind != FluxNodeKind.Controller || amount <= 0f || EnergyStored >= CONTROLLER_CAPACITY_FE) return 0f;
+            float add = Mathf.Min(amount, CONTROLLER_CAPACITY_FE - EnergyStored);
+            EnergyStored += add;
+            return add;
+        }
+
+        public float ExtractEnergy(float maxAmount)
+        {
+            if (nodeKind != FluxNodeKind.Controller || maxAmount <= 0f || EnergyStored <= 0f) return 0f;
+            float take = Mathf.Min(EnergyStored, maxAmount);
+            EnergyStored -= take;
+            return take;
+        }
+
+        public void RestoreBatteryEnergy(float fe)
+        {
+            EnergyStored = nodeKind == FluxNodeKind.Controller ? Mathf.Clamp(fe, 0f, CONTROLLER_CAPACITY_FE) : 0f;
         }
 
         public static string GetKindDisplayName(FluxNodeKind kind)
         {
             switch (kind)
             {
-                case FluxNodeKind.Plug:       return "Flux Plug (Émetteur)";
-                case FluxNodeKind.Point:      return "Flux Point (Récepteur)";
+                case FluxNodeKind.Plug:       return "Flux Plug (Relais Sortie)";
+                case FluxNodeKind.Point:      return "Flux Point (Relais Entrée)";
                 case FluxNodeKind.Controller: return "Flux Controller (Batterie 100k FE)";
                 default:                      return "Module Flux";
             }
@@ -100,119 +133,33 @@ namespace CubicTycoon
         {
             string kind = GetKindDisplayName(nodeKind);
             if (nodeKind == FluxNodeKind.Controller)
-            {
-                var mgr = FluxNetworkManager.Instance;
-                float fe = mgr != null ? mgr.GlobalEnergyStored : 0f;
-                float cap = mgr != null ? mgr.GlobalEnergyCapacity : FluxNetworkManager.CONTROLLER_CAPACITY_FE;
-                return $"{kind} • {Mathf.RoundToInt(fe)}/{Mathf.RoundToInt(cap)} FE [F / Clic]";
-            }
+                return $"{kind} • {Mathf.RoundToInt(EnergyStored):N0}/{Mathf.RoundToInt(CONTROLLER_CAPACITY_FE):N0} FE [F / Clic]";
 
-            string ch = FluxNetworkManager.GetChannelName(channelIndex);
-            string filt = filterEnabled ? $" • Filtre: {ResourceNode.GetMaterialDisplayName(filterResource)}" : "";
-            return $"{kind} • {ch}{filt} [F / Clic]";
+            var mgr = LogisticsNetworkManager.Instance;
+            string path = mgr != null && NetworkNode != null ? mgr.GetChannelFullPath(NetworkNode.energyBinding.channelId) : "Réseau";
+            return $"{kind} • {path} [F / Clic]";
         }
 
-        public bool AcceptsResource(ResourceType res)
-        {
-            if (!filterEnabled) return true;
-            return res == filterResource;
-        }
-
-        public void SetChannel(int newChannel)
-        {
-            channelIndex = Mathf.Clamp(newChannel, 0, FluxNetworkManager.CHANNEL_COUNT - 1);
-            ApplyChannelVisualTint();
-            OnFluxNodeChanged?.Invoke();
-            SaveSystem.RequestImmediateSave();
-        }
-
-        public void SetFilter(bool enabled, ResourceType res)
-        {
-            filterEnabled = enabled;
-            filterResource = res;
-            OnFluxNodeChanged?.Invoke();
-            SaveSystem.RequestImmediateSave();
-        }
-
-        public void RestoreState(int savedChannel, bool savedFilterEnabled, ResourceType savedFilterRes)
-        {
-            channelIndex = Mathf.Clamp(savedChannel, 0, FluxNetworkManager.CHANNEL_COUNT - 1);
-            filterEnabled = savedFilterEnabled;
-            filterResource = savedFilterRes;
-            ScanAdjacentBlock();
-            ApplyChannelVisualTint();
-            OnFluxNodeChanged?.Invoke();
-        }
-
-        public void ScanAdjacentBlock()
-        {
-            LinkedEnergy = null;
-            LinkedItem = null;
-            LinkedFluid = null;
-            LinkedBlockLabel = nodeKind == FluxNodeKind.Controller ? "Réseau Global (Sans Fil)" : "Aucun bloc adjacent";
-
-            if (nodeKind == FluxNodeKind.Controller) return;
-
-            Vector3 origin = transform.position + Vector3.up * 0.30f;
-            int hits = Physics.OverlapSphereNonAlloc(origin, LINK_SCAN_RADIUS, _scanBuf, ~0, QueryTriggerInteraction.Ignore);
-
-            float bestDistSq = float.MaxValue;
-            Component bestComp = null;
-
-            for (int i = 0; i < hits; i++)
-            {
-                var c = _scanBuf[i];
-                if (c == null || c.transform.IsChildOf(transform)) continue;
-                if (c.GetComponentInParent<FluxNode>() != null) continue;
-
-                var e = c.GetComponentInParent<IEnergyContainer>();
-                var it = c.GetComponentInParent<IItemContainer>();
-                var fl = c.GetComponentInParent<IFluidContainer>();
-                if (e == null && it == null && fl == null) continue;
-
-                Component comp = (e as Component) ?? (it as Component) ?? (fl as Component);
-                float dSq = (comp.transform.position - transform.position).sqrMagnitude;
-                if (dSq < bestDistSq)
-                {
-                    bestDistSq = dSq;
-                    bestComp = comp;
-                    LinkedEnergy = e;
-                    LinkedItem = it;
-                    LinkedFluid = fl;
-                }
-            }
-
-            if (bestComp != null)
-            {
-                LinkedBlockLabel = ResolveFriendlyBlockName(bestComp);
-            }
-        }
-
-        private static string ResolveFriendlyBlockName(Component comp)
-        {
-            if (comp.GetComponent<PowerGenerator>() is PowerGenerator pg) return PowerGenerator.GetDisplayName(pg.generatorKind);
-            if (comp.GetComponent<ElectricFurnace>() != null) return "Four à Énergie";
-            if (comp.GetComponent<OreCrusher>() != null) return "Broyeur x2";
-            if (comp.GetComponent<AutoSawmill>() != null) return "Scie Forestière";
-            if (comp.GetComponent<RoostSingle>() != null) return "Poulailler";
-            if (comp.GetComponent<RoostBreeder>() != null) return "Éleveur";
-            if (comp.GetComponent<RoostCollector>() != null) return "Collecteur";
-            if (comp.GetComponent<StorageChest>() is StorageChest ch) return StorageChest.GetTierDisplayName(ch.CurrentTier);
-            return comp.gameObject.name;
-        }
-
-        public void ApplyChannelVisualTint()
+        public void ApplyActiveNetworkTint(NetworkNodeComponent node)
         {
             if (_cachedRenderer == null) _cachedRenderer = GetComponentInChildren<Renderer>();
             if (_cachedRenderer == null) return;
             if (_mpb == null) _mpb = new MaterialPropertyBlock();
 
-            Color col = FluxNetworkManager.GetChannelColor(channelIndex);
+            var mgr = LogisticsNetworkManager.Instance;
+            string activeCh = node != null
+                ? (node.energyBinding.mode != NetworkTransferMode.Disabled ? node.energyBinding.channelId
+                  : (node.itemBinding.mode != NetworkTransferMode.Disabled ? node.itemBinding.channelId : node.fluidBinding.channelId))
+                : "";
+
+            Color col = mgr != null && !string.IsNullOrEmpty(activeCh)
+                ? mgr.GetChannelColor(activeCh)
+                : (nodeKind == FluxNodeKind.Plug ? new Color(1f, 0.50f, 0.10f) : (nodeKind == FluxNodeKind.Point ? new Color(0.14f, 0.88f, 1f) : new Color(0.98f, 0.80f, 0.16f)));
+
             _mpb.SetColor(BaseColorId, col);
             _mpb.SetColor(ColorId, col);
             _mpb.SetColor(EmissionColorId, col * 1.4f);
 
-            // Slot 1 on Flux_Plug, Flux_Point & Flux_Controller FBX is the glowing core (M_Flux_Core_*)
             int slot = _cachedRenderer.sharedMaterials != null && _cachedRenderer.sharedMaterials.Length > 1 ? 1 : 0;
             _cachedRenderer.SetPropertyBlock(_mpb, slot);
         }

@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 3690306939299075523}
   - component: {fileID: 4096859836675961106}
   - component: {fileID: 4379476581881230953}
+  - component: {fileID: 3102326076008694562}
   m_Layer: 0
   m_Name: Create_AutoSawmill
   m_TagString: Untagged
@@ -201,3 +202,45 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.AutoSawmill
   energyCapacity: 2000
   sawBlade: {fileID: 0}
+--- !u!114 &3102326076008694562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5695698803953923539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea1efb4ef0fe162469594b2a5d688b67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.NetworkNodeComponent
+  customDisplayName: 
+  scanAdjacentBlock: 0
+  isGlobalEnergyBattery: 0
+  itemBinding:
+    networkId: 
+    subNetworkId: 
+    channelId: 
+    mode: 0
+    filterEnabled: 0
+    filterResource: 3
+    fluidFilter: Eau
+    priority: 5
+  energyBinding:
+    networkId: 
+    subNetworkId: 
+    channelId: 
+    mode: 0
+    filterEnabled: 0
+    filterResource: 3
+    fluidFilter: Eau
+    priority: 5
+  fluidBinding:
+    networkId: 
+    subNetworkId: 
+    channelId: 
+    mode: 0
+    filterEnabled: 0
+    filterResource: 3
+    fluidFilter: Eau
+    priority: 5

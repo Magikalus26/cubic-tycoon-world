@@ -18,6 +18,7 @@ namespace CubicTycoon
         [Header("Split-Screen Panel")]
         public GameObject chestPanelRoot;
         public Button closeButton;
+        public Button networkButton;
         public Text playerHeaderText;
         public Text chestHeaderText;
 
@@ -37,6 +38,7 @@ namespace CubicTycoon
         private void Start()
         {
             if (closeButton != null) closeButton.onClick.AddListener(CloseChest);
+            if (networkButton != null) networkButton.onClick.AddListener(OpenActiveChestNetwork);
 
             if (playerSlotButtons != null)
             {
@@ -89,6 +91,14 @@ namespace CubicTycoon
             chestPanelRoot.SetActive(true);
             RefreshUI();
             SkillTreeManager.RefreshGlobalMenuState();
+        }
+
+        public void OpenActiveChestNetwork()
+        {
+            if (ActiveChest == null) return;
+            var node = NetworkNodeComponent.EnsureOn(ActiveChest.gameObject);
+            var netUI = FindAnyObjectByType<LogisticsNetworkUIManager>();
+            if (netUI != null) netUI.OpenForMachine(node);
         }
 
         public void CloseChest()

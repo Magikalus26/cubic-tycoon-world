@@ -43,12 +43,13 @@ namespace CubicTycoon
             public int furnaceOutCount;
             public float furnaceProgress;
             public List<SavedSlotData> storedItems = new List<SavedSlotData>();
+            public NetworkNodeSaveData networkConfig;
         }
 
         [Serializable]
         public class WorldSaveData
         {
-            public int version = 1;
+            public int version = 2;
             public float playerX;
             public float playerY;
             public float playerZ;
@@ -56,7 +57,7 @@ namespace CubicTycoon
             public int unlockedSkillTiers;
             public int inventoryMaxSlots = InventorySystem.BASE_SLOTS;
             public int selectedSlotIndex;
-            public float globalFluxEnergy;
+            public LogisticsHierarchySaveData logisticsHierarchy;
             public List<SavedSlotData> inventorySlots = new List<SavedSlotData>();
             public List<SavedBuildingData> buildings = new List<SavedBuildingData>();
         }
@@ -227,10 +228,7 @@ namespace CubicTycoon
                 data.unlockedSkillTiers = skillTree.UnlockedTierCount;
             }
 
-            if (FluxNetworkManager.Instance != null)
-            {
-                data.globalFluxEnergy = FluxNetworkManager.Instance.GlobalEnergyStored;
-            }
+            data.logisticsHierarchy = LogisticsNetworkManager.EnsureInstance().ExportSaveData();
 
             if (inventory != null)
             {
@@ -281,6 +279,7 @@ namespace CubicTycoon
                         });
                     }
                 }
+                b.networkConfig = c.GetComponent<NetworkNodeComponent>()?.ExportSaveData();
                 data.buildings.Add(b);
             }
 
@@ -300,7 +299,7 @@ namespace CubicTycoon
                 });
             }
 
-            // Save all placed PowerGenerators (Coal, Solar, Wind + EnergyBuffer + Coal fuel)
+            // Save all placed PowerGenerators
             var gens = FindObjectsByType<PowerGenerator>();
             for (int i = 0; i < gens.Length; i++)
             {
@@ -316,11 +315,12 @@ namespace CubicTycoon
                     tier = (int)g.generatorKind,
                     energyStored = g.EnergyStored,
                     coalStored = g.CoalStored,
-                    burnTime = g.BurnTimeRemaining
+                    burnTime = g.BurnTimeRemaining,
+                    networkConfig = g.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
                 });
             }
 
-            // Save all placed ElectricFurnaces (EnergyBuffer + input/coal/output/progress)
+            // Save all placed ElectricFurnaces
             var furnaces = FindObjectsByType<ElectricFurnace>();
             for (int i = 0; i < furnaces.Length; i++)
             {
@@ -339,11 +339,12 @@ namespace CubicTycoon
                     coalStored = f.SecondaryCoalCount,
                     furnaceOutType = (int)f.OutputType,
                     furnaceOutCount = f.OutputCount,
-                    furnaceProgress = f.SmeltProgress
+                    furnaceProgress = f.SmeltProgress,
+                    networkConfig = f.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
                 });
             }
 
-            // Save all placed FluxNodes (FluxPlug / FluxPoint / FluxController + Channel + Resource Filter)
+            // Save all placed FluxNodes (FluxPlug / FluxPoint / FluxController + Battery FE + NetworkConfig)
             var fluxNodes = FindObjectsByType<FluxNode>();
             for (int i = 0; i < fluxNodes.Length; i++)
             {
@@ -357,9 +358,8 @@ namespace CubicTycoon
                     posZ = fn.transform.position.z,
                     rotY = fn.transform.eulerAngles.y,
                     tier = (int)fn.nodeKind,
-                    subMode = fn.channelIndex,
-                    furnaceInCount = fn.filterEnabled ? 1 : 0,
-                    furnaceInType = (int)fn.filterResource
+                    energyStored = fn.EnergyStored,
+                    networkConfig = fn.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
                 });
             }
 
@@ -378,7 +378,8 @@ namespace CubicTycoon
                     rotY = s.transform.eulerAngles.y,
                     energyStored = s.EnergyStored,
                     furnaceOutCount = s.WoodStored,
-                    furnaceProgress = s.Progress
+                    furnaceProgress = s.Progress,
+                    networkConfig = s.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
                 });
             }
 
@@ -398,7 +399,8 @@ namespace CubicTycoon
                     tier = r.HasChicken ? 1 : 0,
                     furnaceInType = (int)r.ChickenType,
                     furnaceOutCount = r.OutputCount,
-                    furnaceProgress = r.LayProgress
+                    furnaceProgress = r.LayProgress,
+                    networkConfig = r.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
                 });
             }
 
@@ -422,7 +424,8 @@ namespace CubicTycoon
                     coalStored = (int)br.ParentB,
                     furnaceOutType = (int)br.OffspringType,
                     furnaceOutCount = br.OffspringCount,
-                    furnaceProgress = br.BreedProgress
+                    furnaceProgress = br.BreedProgress,
+                    networkConfig = br.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
                 });
             }
 
@@ -439,7 +442,8 @@ namespace CubicTycoon
                     posY = cl.transform.position.y,
                     posZ = cl.transform.position.z,
                     rotY = cl.transform.eulerAngles.y,
-                    energyStored = cl.EnergyStored
+                    energyStored = cl.EnergyStored,
+                    networkConfig = cl.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
                 };
                 for (int s = 0; s < RoostCollector.SLOT_COUNT; s++)
                 {
@@ -468,7 +472,8 @@ namespace CubicTycoon
                     furnaceInCount = cr.InputCount,
                     furnaceOutType = (int)cr.OutputType,
                     furnaceOutCount = cr.OutputCount,
-                    furnaceProgress = cr.CrushProgress
+                    furnaceProgress = cr.CrushProgress,
+                    networkConfig = cr.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
                 });
             }
 
@@ -535,7 +540,10 @@ namespace CubicTycoon
                 inventory.SelectSlot(Mathf.Clamp(data.selectedSlotIndex, 0, inventory.MaxSlots - 1));
             }
 
-            // 4. Destroy any currently placed buildings before spawning saved ones
+            // 4. Restore Unlimited Logistics Hierarchy FIRST so restored building bindings match their channels!
+            LogisticsNetworkManager.EnsureInstance().ImportSaveData(data.logisticsHierarchy);
+
+            // 5. Destroy any currently placed buildings before spawning saved ones
             DestroyAllPlacedBuildings();
 
             if (data.buildings != null)
@@ -545,21 +553,19 @@ namespace CubicTycoon
                     var b = data.buildings[i];
                     Vector3 pos = new Vector3(b.posX, b.posY, b.posZ);
                     Quaternion rot = Quaternion.Euler(0f, b.rotY, 0f);
+                    GameObject spawned = null;
 
                     if (b.buildingType == "StorageChest" && storageChestPrefab != null)
                     {
-                        GameObject go = Instantiate(storageChestPrefab, pos, rot);
-                        go.name = "StorageChest_Saved";
-                        var chest = go.GetComponent<StorageChest>();
-                        if (chest != null)
-                        {
-                            chest.RestoreFromSave((ChestTier)Mathf.Clamp(b.tier, 0, 3), b.storedItems);
-                        }
+                        spawned = Instantiate(storageChestPrefab, pos, rot);
+                        spawned.name = "StorageChest_Saved";
+                        var chest = spawned.GetComponent<StorageChest>();
+                        if (chest != null) chest.RestoreFromSave((ChestTier)Mathf.Clamp(b.tier, 0, 3), b.storedItems);
                     }
                     else if (b.buildingType == "UpgradeStation" && upgradeStationPrefab != null)
                     {
-                        GameObject go = Instantiate(upgradeStationPrefab, pos, rot);
-                        go.name = "UpgradeStation_Saved";
+                        spawned = Instantiate(upgradeStationPrefab, pos, rot);
+                        spawned.name = "UpgradeStation_Saved";
                     }
                     else if (b.buildingType == "PowerGenerator")
                     {
@@ -569,17 +575,17 @@ namespace CubicTycoon
                             : (gk == GeneratorKind.WaterWheel ? waterWheelPrefab : coalGeneratorPrefab));
                         if (pref != null)
                         {
-                            GameObject go = Instantiate(pref, pos, rot);
-                            go.name = $"Gen_{gk}_Saved";
-                            var gen = go.GetComponent<PowerGenerator>();
+                            spawned = Instantiate(pref, pos, rot);
+                            spawned.name = $"Gen_{gk}_Saved";
+                            var gen = spawned.GetComponent<PowerGenerator>();
                             if (gen != null) gen.RestoreState(b.energyStored, b.coalStored, b.burnTime);
                         }
                     }
                     else if (b.buildingType == "ElectricFurnace" && electricFurnacePrefab != null)
                     {
-                        GameObject go = Instantiate(electricFurnacePrefab, pos, rot);
-                        go.name = "ElectricFurnace_Saved";
-                        var fur = go.GetComponent<ElectricFurnace>();
+                        spawned = Instantiate(electricFurnacePrefab, pos, rot);
+                        spawned.name = "ElectricFurnace_Saved";
+                        var fur = spawned.GetComponent<ElectricFurnace>();
                         if (fur != null)
                             fur.RestoreState(b.energyStored, (ResourceType)b.furnaceInType, b.furnaceInCount, b.coalStored, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
                     }
@@ -590,54 +596,58 @@ namespace CubicTycoon
                             : (fk == FluxNodeKind.Controller ? fluxControllerPrefab : fluxPlugPrefab);
                         if (pref != null)
                         {
-                            GameObject go = Instantiate(pref, pos, rot);
-                            go.name = $"Flux_{fk}_Saved";
-                            var fn = go.GetComponent<FluxNode>();
-                            if (fn != null)
-                                fn.RestoreState(b.subMode, b.furnaceInCount > 0, (ResourceType)b.furnaceInType);
+                            spawned = Instantiate(pref, pos, rot);
+                            spawned.name = $"Flux_{fk}_Saved";
+                            var fn = spawned.GetComponent<FluxNode>();
+                            if (fn != null) fn.RestoreBatteryEnergy(b.energyStored);
                         }
                     }
                     else if (b.buildingType == "AutoSawmill" && autoSawmillPrefab != null)
                     {
-                        GameObject go = Instantiate(autoSawmillPrefab, pos, rot);
-                        go.name = "AutoSawmill_Saved";
-                        var sw = go.GetComponent<AutoSawmill>();
+                        spawned = Instantiate(autoSawmillPrefab, pos, rot);
+                        spawned.name = "AutoSawmill_Saved";
+                        var sw = spawned.GetComponent<AutoSawmill>();
                         if (sw != null) sw.RestoreState(b.energyStored, b.furnaceOutCount, b.furnaceProgress);
                     }
                     else if (b.buildingType == "RoostSingle" && roostSinglePrefab != null)
                     {
-                        GameObject go = Instantiate(roostSinglePrefab, pos, rot);
-                        go.name = "RoostSingle_Saved";
-                        var rs = go.GetComponent<RoostSingle>();
+                        spawned = Instantiate(roostSinglePrefab, pos, rot);
+                        spawned.name = "RoostSingle_Saved";
+                        var rs = spawned.GetComponent<RoostSingle>();
                         if (rs != null) rs.RestoreState(b.tier > 0, (ResourceType)b.furnaceInType, b.furnaceOutCount, b.furnaceProgress);
                     }
                     else if (b.buildingType == "RoostBreeder" && roostBreederPrefab != null)
                     {
-                        GameObject go = Instantiate(roostBreederPrefab, pos, rot);
-                        go.name = "RoostBreeder_Saved";
-                        var rb = go.GetComponent<RoostBreeder>();
+                        spawned = Instantiate(roostBreederPrefab, pos, rot);
+                        spawned.name = "RoostBreeder_Saved";
+                        var rb = spawned.GetComponent<RoostBreeder>();
                         if (rb != null) rb.RestoreState(b.energyStored, b.tier > 0, (ResourceType)b.furnaceInType, b.subMode > 0, (ResourceType)b.coalStored, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
                     }
                     else if (b.buildingType == "RoostCollector" && roostCollectorPrefab != null)
                     {
-                        GameObject go = Instantiate(roostCollectorPrefab, pos, rot);
-                        go.name = "RoostCollector_Saved";
-                        var rc = go.GetComponent<RoostCollector>();
+                        spawned = Instantiate(roostCollectorPrefab, pos, rot);
+                        spawned.name = "RoostCollector_Saved";
+                        var rc = spawned.GetComponent<RoostCollector>();
                         if (rc != null) rc.RestoreState(b.energyStored, b.storedItems);
                     }
                     else if (b.buildingType == "OreCrusher" && oreCrusherPrefab != null)
                     {
-                        GameObject go = Instantiate(oreCrusherPrefab, pos, rot);
-                        go.name = "OreCrusher_Saved";
-                        var cr = go.GetComponent<OreCrusher>();
+                        spawned = Instantiate(oreCrusherPrefab, pos, rot);
+                        spawned.name = "OreCrusher_Saved";
+                        var cr = spawned.GetComponent<OreCrusher>();
                         if (cr != null) cr.RestoreState(b.energyStored, (ResourceType)b.furnaceInType, b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
+                    }
+
+                    if (spawned != null && b.networkConfig != null)
+                    {
+                        var netNode = spawned.GetComponent<NetworkNodeComponent>();
+                        if (netNode != null) netNode.ImportSaveData(b.networkConfig);
                     }
                 }
             }
 
             Physics.SyncTransforms();
-            FluxNetworkManager.EnsureInstance().RestoreGlobalEnergy(data.globalFluxEnergy);
-            FluxNetworkManager.RefreshAllNodeLinks();
+            LogisticsNetworkManager.RefreshAllNodeLinks();
             return true;
         }
 
@@ -651,6 +661,7 @@ namespace CubicTycoon
             PlayerPrefs.Save();
 
             DestroyAllPlacedBuildings();
+            LogisticsNetworkManager.EnsureInstance().ResetToDefaultHierarchy();
 
             if (skillTree != null)
                 skillTree.ResetProgressForTest();
@@ -716,8 +727,6 @@ namespace CubicTycoon
                 fluxNodes[i].gameObject.SetActive(false);
                 Destroy(fluxNodes[i].gameObject);
             }
-            if (FluxNetworkManager.Instance != null)
-                FluxNetworkManager.Instance.ClearGlobalEnergy();
 
             var sawmills = FindObjectsByType<AutoSawmill>();
             for (int i = 0; i < sawmills.Length; i++)

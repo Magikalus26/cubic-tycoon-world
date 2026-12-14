@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8988035979491529531}
   - component: {fileID: 3884646552760264001}
   - component: {fileID: 2087553149538725416}
+  - component: {fileID: 7407480012326302403}
   m_Layer: 0
   m_Name: Flux_Point
   m_TagString: Untagged
@@ -105,6 +106,45 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.FluxNode
   nodeKind: 1
-  channelIndex: 0
-  filterEnabled: 0
-  filterResource: 3
+--- !u!114 &7407480012326302403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4847575015705864089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea1efb4ef0fe162469594b2a5d688b67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.NetworkNodeComponent
+  customDisplayName: 
+  scanAdjacentBlock: 1
+  isGlobalEnergyBattery: 0
+  itemBinding:
+    networkId: 
+    subNetworkId: 
+    channelId: 
+    mode: 0
+    filterEnabled: 0
+    filterResource: 3
+    fluidFilter: Eau
+    priority: 5
+  energyBinding:
+    networkId: 
+    subNetworkId: 
+    channelId: 
+    mode: 0
+    filterEnabled: 0
+    filterResource: 3
+    fluidFilter: Eau
+    priority: 5
+  fluidBinding:
+    networkId: 
+    subNetworkId: 
+    channelId: 
+    mode: 0
+    filterEnabled: 0
+    filterResource: 3
+    fluidFilter: Eau
+    priority: 5

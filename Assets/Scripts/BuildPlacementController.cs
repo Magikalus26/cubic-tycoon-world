@@ -341,16 +341,17 @@ namespace CubicTycoon
                 case BuildableKind.FluxPoint:
                 case BuildableKind.FluxController:
                     LastPlacedFlux = placed.GetComponent<FluxNode>();
-                    if (LastPlacedFlux != null) LastPlacedFlux.ScanAdjacentBlock();
+                    if (LastPlacedFlux != null && LastPlacedFlux.NetworkNode != null)
+                        LastPlacedFlux.NetworkNode.RefreshContainerLinks();
                     toast = LastPlacedFlux != null
                         ? $"{FluxNode.GetKindDisplayName(LastPlacedFlux.nodeKind)} posé !"
                         : "Module Flux posé !";
                     break;
             }
 
-            // Notify all wireless Flux Plugs & Points that a new machine/chest/module was placed!
+            // Notify all wireless Logistics Nodes that a new machine/chest/module was placed!
             Physics.SyncTransforms();
-            FluxNetworkManager.RefreshAllNodeLinks();
+            LogisticsNetworkManager.RefreshAllNodeLinks();
 
             if (_audioSource != null && _placeClip != null)
                 _audioSource.PlayOneShot(_placeClip, 0.8f);

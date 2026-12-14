@@ -667,6 +667,13 @@ namespace CubicTycoon
             }
             else
             {
+                // Solar, Wind & WaterWheel open the Logistics Network UI directly focused on this generator!
+                var netUI = FindAnyObjectByType<LogisticsNetworkUIManager>();
+                if (netUI != null)
+                {
+                    netUI.OpenForMachine(NetworkNodeComponent.EnsureOn(_currentGenerator.gameObject));
+                    return true;
+                }
                 ShowExternalToast(_currentGenerator.GetInteractionPrompt(), new Color(0.45f, 0.96f, 1.0f));
             }
             return true;

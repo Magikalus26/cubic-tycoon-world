@@ -41,6 +41,7 @@ namespace CubicTycoon
             col.center = new Vector3(0f, 0.75f, 0f);
             col.size = new Vector3(1.82f, 1.50f, 1.82f);
             gameObject.layer = 0;
+            NetworkNodeComponent.EnsureOn(gameObject);
         }
 
         private void OnEnable() => FactoryTickManager.Register(this);

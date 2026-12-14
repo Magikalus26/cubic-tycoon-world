@@ -43,6 +43,7 @@ namespace CubicTycoon
         [Header("Electric Furnace Panel")]
         public GameObject furnacePanelRoot;
         public Button furnaceCloseButton;
+        public Button furnaceNetworkButton;
         public Image furnaceEnergyFill;
         public Text furnaceEnergyText;
         public Image furnaceProgressFill;
@@ -66,6 +67,7 @@ namespace CubicTycoon
         [Header("Coal Generator Panel")]
         public GameObject coalGenPanelRoot;
         public Button coalGenCloseButton;
+        public Button coalGenNetworkButton;
         public Image coalGenEnergyFill;
         public Text coalGenEnergyText;
         public Image coalGenBurnFill;
@@ -77,6 +79,7 @@ namespace CubicTycoon
         [Header("Ore Crusher Panel (Mekanism 2x)")]
         public GameObject crusherPanelRoot;
         public Button crusherCloseButton;
+        public Button crusherNetworkButton;
         public Image crusherEnergyFill;
         public Text crusherEnergyText;
         public Image crusherProgressFill;
@@ -93,6 +96,7 @@ namespace CubicTycoon
         [Header("Auto Sawmill Panel (Create)")]
         public GameObject sawmillPanelRoot;
         public Button sawmillCloseButton;
+        public Button sawmillNetworkButton;
         public Image sawmillEnergyFill;
         public Text sawmillEnergyText;
         public Image sawmillProgressFill;
@@ -103,6 +107,7 @@ namespace CubicTycoon
         [Header("Roost Single Panel (Chickens)")]
         public GameObject roostSinglePanelRoot;
         public Button roostSingleCloseButton;
+        public Button roostSingleNetworkButton;
         public Image roostSingleProgressFill;
         public Text roostSingleProgressText;
         public Button roostSingleChickenSlotBtn;
@@ -116,6 +121,7 @@ namespace CubicTycoon
         [Header("Roost Breeder Panel (Chickens Crossbreed)")]
         public GameObject roostBreederPanelRoot;
         public Button roostBreederCloseButton;
+        public Button roostBreederNetworkButton;
         public Image roostBreederEnergyFill;
         public Text roostBreederEnergyText;
         public Image roostBreederProgressFill;
@@ -134,26 +140,12 @@ namespace CubicTycoon
         [Header("Roost Collector Panel (12m Vacuum)")]
         public GameObject roostCollectorPanelRoot;
         public Button roostCollectorCloseButton;
+        public Button roostCollectorNetworkButton;
         public Image roostCollectorEnergyFill;
         public Text roostCollectorEnergyText;
         public Image[] roostCollectorSlotIcons;
         public Text[] roostCollectorSlotCounts;
         public Button roostCollectorCollectAllBtn;
-
-        [Header("Wireless Flux Channel & Filter Panel (8 Channels)")]
-        public GameObject fluxPanelRoot;
-        public Button fluxCloseButton;
-        public Text fluxTitleText;
-        public Text fluxLinkedBlockText;
-        public Image fluxGlobalEnergyFill;
-        public Text fluxGlobalEnergyText;
-        public Button[] fluxChannelButtons;
-        public Outline[] fluxChannelOutlines;
-        public GameObject fluxFilterRowRoot;
-        public Button fluxFilterToggleBtn;
-        public Text fluxFilterStatusText;
-        public Button fluxFilterPrevBtn;
-        public Button fluxFilterNextBtn;
 
         public bool IsMachineUIOpen =>
             (furnacePanelRoot != null && furnacePanelRoot.activeSelf) ||
@@ -162,8 +154,7 @@ namespace CubicTycoon
             (sawmillPanelRoot != null && sawmillPanelRoot.activeSelf) ||
             (roostSinglePanelRoot != null && roostSinglePanelRoot.activeSelf) ||
             (roostBreederPanelRoot != null && roostBreederPanelRoot.activeSelf) ||
-            (roostCollectorPanelRoot != null && roostCollectorPanelRoot.activeSelf) ||
-            (fluxPanelRoot != null && fluxPanelRoot.activeSelf);
+            (roostCollectorPanelRoot != null && roostCollectorPanelRoot.activeSelf);
 
         public ElectricFurnace ActiveFurnace { get; private set; }
         public PowerGenerator ActiveCoalGen { get; private set; }
@@ -172,7 +163,6 @@ namespace CubicTycoon
         public RoostSingle ActiveRoostSingle { get; private set; }
         public RoostBreeder ActiveRoostBreeder { get; private set; }
         public RoostCollector ActiveRoostCollector { get; private set; }
-        public FluxNode ActiveFluxNode { get; private set; }
 
         private void Awake()
         {
@@ -189,7 +179,15 @@ namespace CubicTycoon
             if (roostSingleCloseButton != null) roostSingleCloseButton.onClick.AddListener(CloseAll);
             if (roostBreederCloseButton != null) roostBreederCloseButton.onClick.AddListener(CloseAll);
             if (roostCollectorCloseButton != null) roostCollectorCloseButton.onClick.AddListener(CloseAll);
-            if (fluxCloseButton != null) fluxCloseButton.onClick.AddListener(CloseAll);
+
+            // Top-right RÉSEAU buttons on EVERY machine panel
+            if (furnaceNetworkButton != null) furnaceNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveFurnace));
+            if (coalGenNetworkButton != null) coalGenNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveCoalGen));
+            if (crusherNetworkButton != null) crusherNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveCrusher));
+            if (sawmillNetworkButton != null) sawmillNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveSawmill));
+            if (roostSingleNetworkButton != null) roostSingleNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveRoostSingle));
+            if (roostBreederNetworkButton != null) roostBreederNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveRoostBreeder));
+            if (roostCollectorNetworkButton != null) roostCollectorNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveRoostCollector));
 
             // Electric Furnace
             if (furnaceInputSlotBtn != null) furnaceInputSlotBtn.onClick.AddListener(WithdrawFurnaceInput);
@@ -245,20 +243,6 @@ namespace CubicTycoon
             // Roost Collector
             if (roostCollectorCollectAllBtn != null) roostCollectorCollectAllBtn.onClick.AddListener(CollectAllFromRoostCollector);
 
-            // Wireless Flux Channels & Resource Filter
-            if (fluxChannelButtons != null)
-            {
-                for (int i = 0; i < fluxChannelButtons.Length; i++)
-                {
-                    int ch = i;
-                    if (fluxChannelButtons[i] != null)
-                        fluxChannelButtons[i].onClick.AddListener(() => SelectFluxChannel(ch));
-                }
-            }
-            if (fluxFilterToggleBtn != null) fluxFilterToggleBtn.onClick.AddListener(ToggleFluxFilter);
-            if (fluxFilterPrevBtn != null) fluxFilterPrevBtn.onClick.AddListener(() => CycleFluxFilterResource(-1));
-            if (fluxFilterNextBtn != null) fluxFilterNextBtn.onClick.AddListener(() => CycleFluxFilterResource(1));
-
             HideAllPanels();
         }
 
@@ -271,7 +255,6 @@ namespace CubicTycoon
             if (roostSinglePanelRoot != null) roostSinglePanelRoot.SetActive(false);
             if (roostBreederPanelRoot != null) roostBreederPanelRoot.SetActive(false);
             if (roostCollectorPanelRoot != null) roostCollectorPanelRoot.SetActive(false);
-            if (fluxPanelRoot != null) fluxPanelRoot.SetActive(false);
         }
 
         private void Update()
@@ -292,7 +275,6 @@ namespace CubicTycoon
             if (ActiveRoostSingle != null && roostSinglePanelRoot != null && roostSinglePanelRoot.activeSelf) RefreshRoostSingleUI();
             if (ActiveRoostBreeder != null && roostBreederPanelRoot != null && roostBreederPanelRoot.activeSelf) RefreshRoostBreederUI();
             if (ActiveRoostCollector != null && roostCollectorPanelRoot != null && roostCollectorPanelRoot.activeSelf) RefreshRoostCollectorUI();
-            if (ActiveFluxNode != null && fluxPanelRoot != null && fluxPanelRoot.activeSelf) RefreshFluxUI();
         }
 
         public void OpenFurnace(ElectricFurnace furnace)
@@ -374,14 +356,16 @@ namespace CubicTycoon
 
         public void OpenFluxNode(FluxNode flux)
         {
-            if (flux == null || fluxPanelRoot == null) return;
-            SkillTreeManager.CloseAllMenusExcept(this);
-            CloseAll();
-            ActiveFluxNode = flux;
-            flux.ScanAdjacentBlock();
-            fluxPanelRoot.SetActive(true);
-            RefreshFluxUI();
-            SkillTreeManager.RefreshGlobalMenuState();
+            if (flux == null) return;
+            OpenMachineNetwork(flux);
+        }
+
+        public void OpenMachineNetwork(Component machineComp)
+        {
+            if (machineComp == null) return;
+            var node = NetworkNodeComponent.EnsureOn(machineComp.gameObject);
+            var netUI = FindAnyObjectByType<LogisticsNetworkUIManager>();
+            if (netUI != null) netUI.OpenForMachine(node);
         }
 
         public void CloseAll()
@@ -393,7 +377,6 @@ namespace CubicTycoon
             ActiveRoostSingle = null;
             ActiveRoostBreeder = null;
             ActiveRoostCollector = null;
-            ActiveFluxNode = null;
             HideAllPanels();
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -575,31 +558,6 @@ namespace CubicTycoon
             RefreshRoostCollectorUI();
         }
 
-        // --- Wireless Flux Channel & Filter Actions ---
-        public void SelectFluxChannel(int channelIdx)
-        {
-            if (ActiveFluxNode == null) return;
-            ActiveFluxNode.SetChannel(channelIdx);
-            RefreshFluxUI();
-        }
-
-        public void ToggleFluxFilter()
-        {
-            if (ActiveFluxNode == null) return;
-            ActiveFluxNode.SetFilter(!ActiveFluxNode.filterEnabled, ActiveFluxNode.filterResource);
-            RefreshFluxUI();
-        }
-
-        public void CycleFluxFilterResource(int delta)
-        {
-            if (ActiveFluxNode == null) return;
-            int idx = System.Array.IndexOf(AllFilterableResources, ActiveFluxNode.filterResource);
-            if (idx < 0) idx = 0;
-            idx = (idx + delta + AllFilterableResources.Length) % AllFilterableResources.Length;
-            ActiveFluxNode.SetFilter(true, AllFilterableResources[idx]);
-            RefreshFluxUI();
-        }
-
         // --- Refresh Methods ---
         private void RefreshFurnaceUI()
         {
@@ -720,53 +678,6 @@ namespace CubicTycoon
             }
             if (roostCollectorCollectAllBtn != null)
                 roostCollectorCollectAllBtn.interactable = ActiveRoostCollector.GetTotalStoredCount() > 0;
-        }
-
-        private void RefreshFluxUI()
-        {
-            if (ActiveFluxNode == null) return;
-            var mgr = FluxNetworkManager.Instance;
-            float fe = mgr != null ? mgr.GlobalEnergyStored : 0f;
-            float cap = mgr != null ? mgr.GlobalEnergyCapacity : 0f;
-
-            if (fluxTitleText != null)
-                fluxTitleText.text = FluxNode.GetKindDisplayName(ActiveFluxNode.nodeKind).ToUpper();
-
-            if (fluxLinkedBlockText != null)
-            {
-                string link = ActiveFluxNode.nodeKind == FluxNodeKind.Controller
-                    ? $"Réseau Sans Fil : {mgr?.PlugCount ?? 0} Plugs • {mgr?.PointCount ?? 0} Points • {mgr?.ControllerCount ?? 0} Controller(s)"
-                    : $"Bloc connecté : {ActiveFluxNode.LinkedBlockLabel}   •   Actif : {FluxNetworkManager.GetChannelName(ActiveFluxNode.channelIndex)}";
-                fluxLinkedBlockText.text = link;
-            }
-
-            if (fluxGlobalEnergyFill != null)
-                fluxGlobalEnergyFill.fillAmount = cap > 0f ? Mathf.Clamp01(fe / cap) : 0f;
-
-            if (fluxGlobalEnergyText != null)
-                fluxGlobalEnergyText.text = cap > 0f
-                    ? $"BATTERIE GLOBALE FLUX : {Mathf.RoundToInt(fe):N0} / {Mathf.RoundToInt(cap):N0} FE"
-                    : "BATTERIE GLOBALE : 0 FE (Posez un Flux Controller pour +100 000 FE)";
-
-            if (fluxChannelOutlines != null)
-            {
-                for (int i = 0; i < fluxChannelOutlines.Length; i++)
-                {
-                    if (fluxChannelOutlines[i] == null) continue;
-                    bool sel = i == ActiveFluxNode.channelIndex;
-                    fluxChannelOutlines[i].effectColor = sel ? Color.white : new Color(0f, 0f, 0f, 0.45f);
-                    fluxChannelOutlines[i].effectDistance = sel ? new Vector2(4f, -4f) : new Vector2(1.5f, -1.5f);
-                }
-            }
-
-            bool showFilter = ActiveFluxNode.nodeKind != FluxNodeKind.Controller;
-            if (fluxFilterRowRoot != null) fluxFilterRowRoot.SetActive(showFilter);
-            if (showFilter && fluxFilterStatusText != null)
-            {
-                fluxFilterStatusText.text = ActiveFluxNode.filterEnabled
-                    ? $"FILTRE ACTIF : {ResourceNode.GetMaterialDisplayName(ActiveFluxNode.filterResource).ToUpper()}"
-                    : "FILTRE : TOUT TRANSFÉRER";
-            }
         }
 
         private void SetSlot(Image img, Text cnt, bool active, ResourceType type, int count)

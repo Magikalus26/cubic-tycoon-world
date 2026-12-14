@@ -54,6 +54,7 @@ namespace CubicTycoon
             else if (rotorBlades == null && generatorKind == GeneratorKind.WaterWheel)
                 rotorBlades = FindChildRecursive(transform, "WheelRotor");
             EnsureBoxCollider();
+            NetworkNodeComponent.EnsureOn(gameObject);
         }
 
         private void OnEnable()

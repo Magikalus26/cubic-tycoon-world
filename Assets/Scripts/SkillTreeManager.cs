@@ -204,6 +204,9 @@ namespace CubicTycoon
 
             var mu = FindAnyObjectByType<MachineUIManager>();
             if (mu != null && mu != keepOpen && mu.IsMachineUIOpen) mu.CloseAll();
+
+            var nu = FindAnyObjectByType<LogisticsNetworkUIManager>();
+            if (nu != null && nu != keepOpen && nu.IsNetworkUIOpen) nu.ClosePanel();
         }
 
         public static void RefreshGlobalMenuState()
@@ -214,12 +217,14 @@ namespace CubicTycoon
             var cu = FindAnyObjectByType<ChestUIManager>();
             var us = FindAnyObjectByType<UpgradeStationUIManager>();
             var mu = FindAnyObjectByType<MachineUIManager>();
+            var nu = FindAnyObjectByType<LogisticsNetworkUIManager>();
             bool open = (st != null && st.IsSkillTreeOpen) ||
                         (inv != null && inv.IsBackpackOpen) ||
                         (bm != null && bm.IsBuildMenuOpen) ||
                         (cu != null && cu.IsChestUIOpen) ||
                         (us != null && us.IsStationUIOpen) ||
-                        (mu != null && mu.IsMachineUIOpen);
+                        (mu != null && mu.IsMachineUIOpen) ||
+                        (nu != null && nu.IsNetworkUIOpen);
             IsAnyMenuOpen = open;
 
             if (open)
