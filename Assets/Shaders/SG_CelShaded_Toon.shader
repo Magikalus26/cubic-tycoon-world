@@ -6,24 +6,24 @@ Shader "Custom/SG_CelShaded_Toon"
         [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
 
         [NoScaleOffset] _BumpMap("Normal Map", 2D) = "bump" {}
-        _BumpScale("Normal Strength", Range(0, 2)) = 0.5
+        _BumpScale("Normal Strength", Range(0, 2)) = 0.6
 
         [Header(Cel Shading 3 Bands)]
-        _HighlightColor("Highlight Tint", Color) = (1.12, 1.10, 1.04, 1)
-        _MidtoneColor("Midtone Tint", Color) = (0.84, 0.86, 0.90, 1)
-        _ShadowColor("Cool Shadow Tint", Color) = (0.38, 0.48, 0.68, 1)
-        _BandHigh("Highlight Threshold", Range(-0.5, 1.0)) = 0.42
-        _BandLow("Shadow Threshold", Range(-0.5, 1.0)) = 0.04
-        _BandSmooth("Band Smoothness", Range(0.001, 0.15)) = 0.025
+        _HighlightColor("Warm Golden Highlight", Color) = (1.22, 1.15, 0.98, 1)
+        _MidtoneColor("Midtone Tint", Color) = (0.86, 0.89, 0.93, 1)
+        _ShadowColor("Cool Blue Shadow", Color) = (0.30, 0.44, 0.72, 1)
+        _BandHigh("Highlight Threshold", Range(-0.5, 1.0)) = 0.36
+        _BandLow("Shadow Threshold", Range(-0.5, 1.0)) = 0.02
+        _BandSmooth("Band Smoothness", Range(0.001, 0.15)) = 0.018
 
         [Header(Stylized Rim and Emission)]
-        _RimColor("Rim Color", Color) = (0.95, 0.98, 1.0, 0.25)
-        _RimPower("Rim Power", Range(1.0, 10.0)) = 4.5
+        _RimColor("Rim Light Color", Color) = (1.0, 0.96, 0.84, 0.45)
+        _RimPower("Rim Power", Range(1.0, 10.0)) = 3.2
         [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 1)
 
         [Header(Inverted Hull Outline)]
         _OutlineWidth("Outline Width (0 = Off)", Range(0.0, 0.08)) = 0.0
-        _OutlineColor("Outline Color", Color) = (0.08, 0.10, 0.14, 1)
+        _OutlineColor("Outline Color", Color) = (0.07, 0.09, 0.15, 1)
     }
 
     SubShader
@@ -36,7 +36,7 @@ Shader "Custom/SG_CelShaded_Toon"
         }
 
         // =====================================================================
-        // PASS 1: Main Cel-Shaded Forward Pass (3 crisp bands + Albedo + Normal)
+        // PASS 1: Crisp 3-Band Cel-Shaded Forward Pass + Golden/Blue Contrast + Rim
         // =====================================================================
         Pass
         {
@@ -133,40 +133,36 @@ Shader "Custom/SG_CelShaded_Toon"
                 half4 albedoTex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv);
                 half3 albedo = albedoTex.rgb * _BaseColor.rgb;
 
-                // Subtle normal map perturbation
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, IN.uv), _BumpScale);
                 half3x3 tbn = half3x3(normalize(IN.tangentWS), normalize(IN.bitangentWS), normalize(IN.normalWS));
                 half3 normalWS = normalize(mul(normalTS, tbn));
 
-                // Main light + hard shadows
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
 
                 half ndotl = dot(normalWS, mainLight.direction);
                 half shadowAtten = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
 
-                // Combine NdotL with shadow attenuation before 3-band quantization
-                half litTerm = ndotl * lerp(0.20h, 1.0h, shadowAtten);
-
+                // Crisp 3-band quantization: saturated cool blue shadow -> midtone -> warm golden sunlit top
+                half litTerm = ndotl * lerp(0.15h, 1.0h, shadowAtten);
                 half s = max(_BandSmooth, 0.001h);
                 half midFactor = smoothstep(_BandLow - s, _BandLow + s, litTerm);
                 half highFactor = smoothstep(_BandHigh - s, _BandHigh + s, litTerm);
 
-                // 3 crisp cel bands: cool blue shadow -> midtone -> bright highlight
                 half3 bandTint = lerp(_ShadowColor.rgb, _MidtoneColor.rgb, midFactor);
                 bandTint = lerp(bandTint, _HighlightColor.rgb, highFactor);
 
                 half3 lightCol = mainLight.color;
-                half3 ambient = SampleSH(normalWS) * 0.22h;
+                half3 ambient = SampleSH(normalWS) * 0.18h;
                 half3 color = albedo * (bandTint * lightCol + ambient);
 
-                // Crisp stylized rim light on sunlit edge
+                // Crisp stylized cel rim highlight on vegetation & rocks
                 half3 viewDirWS = normalize(GetWorldSpaceViewDir(IN.positionWS));
                 half fresnel = pow(saturate(1.0h - dot(normalWS, viewDirWS)), _RimPower);
-                half rimMask = fresnel * saturate(ndotl * 0.5h + 0.5h) * shadowAtten;
-                color += _RimColor.rgb * (_RimColor.a * rimMask);
+                half rimStep = smoothstep(0.28h, 0.42h, fresnel) * saturate(ndotl * 0.55h + 0.55h) * lerp(0.35h, 1.0h, shadowAtten);
+                color += _RimColor.rgb * (_RimColor.a * rimStep);
 
-                // Emissive accent (e.g. cyan diamond crystals)
+                // Emissive accent (diamond crystals, clouds)
                 color += _EmissionColor.rgb;
 
                 color = MixFog(color, IN.fogFactor);
@@ -176,7 +172,7 @@ Shader "Custom/SG_CelShaded_Toon"
         }
 
         // =====================================================================
-        // PASS 2: Inverted Hull Outline Pass (active when _OutlineWidth > 0)
+        // PASS 2: Inverted Hull Outline Pass
         // =====================================================================
         Pass
         {
@@ -245,7 +241,6 @@ Shader "Custom/SG_CelShaded_Toon"
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
                 float3 normWS = TransformObjectToWorldNormal(IN.normalOS);
 
-                // Distance-scaled subtle outline so far objects don't blob
                 float camDist = distance(posWS, _WorldSpaceCameraPos);
                 float scaledWidth = _OutlineWidth * clamp(camDist * 0.08, 0.65, 1.8);
                 posWS += normalize(normWS) * scaledWidth;
@@ -258,10 +253,7 @@ Shader "Custom/SG_CelShaded_Toon"
             half4 FragOutline(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                if (_OutlineWidth <= 0.0001h)
-                {
-                    discard;
-                }
+                if (_OutlineWidth <= 0.0001h) discard;
                 half3 col = MixFog(_OutlineColor.rgb, IN.fogFactor);
                 return half4(col, 1.0h);
             }
@@ -269,7 +261,7 @@ Shader "Custom/SG_CelShaded_Toon"
         }
 
         // =====================================================================
-        // PASS 3: ShadowCaster (for URP Hard Shadows)
+        // PASS 3: ShadowCaster
         // =====================================================================
         Pass
         {
@@ -331,15 +323,12 @@ Shader "Custom/SG_CelShaded_Toon"
                 return OUT;
             }
 
-            half4 ShadowPassFragment(Varyings IN) : SV_Target
-            {
-                return 0;
-            }
+            half4 ShadowPassFragment(Varyings IN) : SV_Target { return 0; }
             ENDHLSL
         }
 
         // =====================================================================
-        // PASS 4: DepthOnly (populates _CameraDepthTexture for water foam!)
+        // PASS 4: DepthOnly
         // =====================================================================
         Pass
         {
@@ -379,10 +368,7 @@ Shader "Custom/SG_CelShaded_Toon"
                 return OUT;
             }
 
-            half4 DepthFrag(Varyings IN) : SV_Target
-            {
-                return 0;
-            }
+            half4 DepthFrag(Varyings IN) : SV_Target { return 0; }
             ENDHLSL
         }
 

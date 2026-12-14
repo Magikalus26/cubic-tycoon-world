@@ -4,9 +4,11 @@ using UnityEngine.InputSystem;
 namespace CubicTycoon
 {
     /// <summary>
-    /// Hybrid FPS controller built on CharacterController for iPhone 16e touch controls
-    /// AND immediate Unity Editor testing (ZQSD/WASD + Mouse + Space + LeftShift).
-    /// Camera height: 1.70m, FOV: 80.
+    /// Hybrid FPS controller built on CharacterController for iPhone 16e (iOS / WebGL)
+    /// and Unity Editor / Desktop:
+    /// - Movement: Left Virtual Joystick OR ZQSD / WASD
+    /// - Camera Look: Right Touch Drag Area + 4-way Touch D-Pad + Keyboard Arrow Keys + Right-Mouse Drag
+    /// - Actions: Jump (Space / JUMP button) + Sprint (Shift / RUN button / full joystick push)
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class PlayerFPSController : MonoBehaviour
@@ -25,8 +27,9 @@ namespace CubicTycoon
         [SerializeField] private float groundStickForce = -3.0f;
         [SerializeField] private float coyoteTime = 0.12f;
 
-        [Header("Desktop / Editor Controls")]
+        [Header("Look Sensitivity")]
         [SerializeField] private float mouseSensitivity = 0.16f;
+        [SerializeField] private float arrowLookSpeed = 105f;
         [SerializeField] private bool lockCursorOnPlayDesktop = false;
 
         [Header("Mobile Touch Controls (iPhone 16e)")]
@@ -34,6 +37,12 @@ namespace CubicTycoon
         public TouchLookArea touchLookArea;
         public TouchButtonHold jumpButton;
         public TouchButtonHold sprintButton;
+
+        [Header("Camera D-Pad Buttons (Hold to Rotate)")]
+        public TouchButtonHold camUpButton;
+        public TouchButtonHold camDownButton;
+        public TouchButtonHold camLeftButton;
+        public TouchButtonHold camRightButton;
 
         private CharacterController _controller;
         private Camera _playerCamera;
@@ -74,13 +83,38 @@ namespace CubicTycoon
         {
             Vector2 lookDelta = Vector2.zero;
 
-            // 1. Mobile Touch Look Area
+            // 1. Mobile Touch Look Drag Area (works in parallel with D-Pad)
             if (touchLookArea != null)
             {
                 lookDelta += touchLookArea.ConsumeLookDelta();
             }
 
-            // 2. Desktop / Unity Editor Mouse Look (locked cursor OR right-mouse drag)
+            // 2. Touch D-Pad Camera Arrows + Keyboard Arrow Keys (shared smooth sensitivity)
+            float yawInput = 0f;
+            float pitchInput = 0f;
+
+            if (camRightButton != null && camRightButton.IsHeld) yawInput += 1f;
+            if (camLeftButton != null && camLeftButton.IsHeld) yawInput -= 1f;
+            if (camUpButton != null && camUpButton.IsHeld) pitchInput += 1f;
+            if (camDownButton != null && camDownButton.IsHeld) pitchInput -= 1f;
+
+            Keyboard kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.rightArrowKey.isPressed) yawInput += 1f;
+                if (kb.leftArrowKey.isPressed) yawInput -= 1f;
+                if (kb.upArrowKey.isPressed) pitchInput += 1f;
+                if (kb.downArrowKey.isPressed) pitchInput -= 1f;
+            }
+
+            if (Mathf.Abs(yawInput) > 0.01f || Mathf.Abs(pitchInput) > 0.01f)
+            {
+                float dtSpeed = arrowLookSpeed * Time.deltaTime;
+                lookDelta.x += Mathf.Clamp(yawInput, -1f, 1f) * dtSpeed;
+                lookDelta.y += Mathf.Clamp(pitchInput, -1f, 1f) * dtSpeed;
+            }
+
+            // 3. Desktop / Unity Editor Mouse Look (locked cursor OR right-mouse drag)
             Mouse mouse = Mouse.current;
             if (mouse != null)
             {
@@ -89,8 +123,7 @@ namespace CubicTycoon
                     lookDelta += mouse.delta.ReadValue() * mouseSensitivity;
                 }
 
-                // Press Escape to release cursor if locked
-                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                if (kb != null && kb.escapeKey.wasPressedThisFrame)
                 {
                     Cursor.lockState = CursorLockMode.None;
                     Cursor.visible = true;
@@ -129,16 +162,16 @@ namespace CubicTycoon
                 sprintPressed = true;
             }
 
-            // 2. Keyboard (InputSystem physical W/A/S/D automatically maps to Z/Q/S/D on AZERTY!)
+            // 2. Keyboard Movement: ZQSD / WASD (physical keys in InputSystem; arrows reserved for camera)
             Keyboard kb = Keyboard.current;
             if (kb != null)
             {
                 float h = 0f;
                 float v = 0f;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) h += 1f;
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) h -= 1f;
-                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) v += 1f;
-                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) v -= 1f;
+                if (kb.dKey.isPressed) h += 1f;
+                if (kb.aKey.isPressed) h -= 1f;
+                if (kb.wKey.isPressed) v += 1f;
+                if (kb.sKey.isPressed) v -= 1f;
 
                 Vector2 kbVec = new Vector2(h, v);
                 if (kbVec.sqrMagnitude > 0.01f)
