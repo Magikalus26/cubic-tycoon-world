@@ -31,7 +31,7 @@ namespace CubicTycoon
         public Image[] tabBackgrounds;
         public GameObject[] tabPages;
 
-        [Header("Stockage Tab: Petit Coffre (10 Fer)")]
+        [Header("Stockage Tab: Petit Coffre (10 Bois)")]
         public Text chestCostText;
         public Button placeChestButton;
         public Text placeChestButtonLabel;
@@ -153,9 +153,9 @@ namespace CubicTycoon
         public bool TryStartPlaceChest()
         {
             if (inventory == null || placementController == null) return false;
-            if (!inventory.HasEnough(ResourceType.Iron, 10))
+            if (!inventory.HasEnough(ResourceType.Wood, 10))
             {
-                if (playerMining != null) playerMining.ShowExternalToast("Il faut 10 Fer !", new Color(1f, 0.35f, 0.28f));
+                if (playerMining != null) playerMining.ShowExternalToast("Il faut 10 Bois !", new Color(1f, 0.35f, 0.28f));
                 return false;
             }
             CloseBuildMenu();
@@ -214,13 +214,13 @@ namespace CubicTycoon
         {
             if (inventory == null) return;
 
-            // 1. Petit Coffre (10 Fer)
-            int ironCount = inventory.GetCount(ResourceType.Iron);
-            bool canBuildChest = ironCount >= 10;
+            // 1. Petit Coffre (10 Bois)
+            int woodCount = inventory.GetCount(ResourceType.Wood);
+            bool canBuildChest = woodCount >= 10;
             if (chestCostText != null)
             {
                 string cHex = canBuildChest ? "#6DFF7C" : "#FF6E64";
-                chestCostText.text = $"Coût : <color={cHex}>{ironCount}/10 Fer</color>  •  Capacité : 6 cases";
+                chestCostText.text = $"Coût : <color={cHex}>{woodCount}/10 Bois</color>  •  Capacité : 6 cases";
             }
             if (placeChestButton != null)
             {
@@ -229,7 +229,7 @@ namespace CubicTycoon
                 if (img != null) img.color = canBuildChest ? BtnReadyColor : BtnLockedColor;
             }
             if (placeChestButtonLabel != null)
-                placeChestButtonLabel.text = canBuildChest ? "PLACER COFFRE" : "10 FER REQUIS";
+                placeChestButtonLabel.text = canBuildChest ? "PLACER COFFRE" : "10 BOIS REQUIS";
 
             // 2. 3 Upgrade Cards
             UpdateCardButton(ResourceType.CardCopper, cardCopperCostText, craftCardCopperButton);

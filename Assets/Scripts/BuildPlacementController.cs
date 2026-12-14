@@ -23,7 +23,7 @@ namespace CubicTycoon
         [Header("Prefabs & Costs")]
         public GameObject storageChestPrefab;
         public GameObject ghostVisualPrefab;
-        [SerializeField] private int chestIronCost = 10;
+        [SerializeField] private int chestWoodCost = 10;
         [SerializeField] private float placementDistance = 3.8f;
         [SerializeField] private float waterElevation = 8.0f;
 
@@ -102,7 +102,7 @@ namespace CubicTycoon
 
         public bool BeginChestPlacement()
         {
-            if (inventory == null || !inventory.HasEnough(ResourceType.Iron, chestIronCost))
+            if (inventory == null || !inventory.HasEnough(ResourceType.Wood, chestWoodCost))
                 return false;
 
             SkillTreeManager.CloseAllMenusExcept(null);
@@ -152,9 +152,9 @@ namespace CubicTycoon
                 if (playerMining != null) playerMining.ShowExternalToast("Zone bloquée ou sous l'eau !", new Color(1f, 0.35f, 0.28f));
                 return false;
             }
-            if (inventory == null || !inventory.ConsumeResource(ResourceType.Iron, chestIronCost))
+            if (inventory == null || !inventory.ConsumeResource(ResourceType.Wood, chestWoodCost))
             {
-                if (playerMining != null) playerMining.ShowExternalToast($"Il faut {chestIronCost} Fer !", new Color(1f, 0.35f, 0.28f));
+                if (playerMining != null) playerMining.ShowExternalToast($"Il faut {chestWoodCost} Bois !", new Color(1f, 0.35f, 0.28f));
                 CancelPlacement();
                 return false;
             }
@@ -209,7 +209,7 @@ namespace CubicTycoon
                 }
             }
 
-            _canPlaceHere = aboveWater && clear && inventory != null && inventory.HasEnough(ResourceType.Iron, chestIronCost);
+            _canPlaceHere = aboveWater && clear && inventory != null && inventory.HasEnough(ResourceType.Wood, chestWoodCost);
 
             if (_ghostInstance != null)
             {
