@@ -28,7 +28,14 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Iron, 10)
         };
 
-        // --- Automatisation Tab (packs of 4 pipes) ---
+        public static readonly List<ResourceCost> OreCrusherCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.IronIngot, 20),
+            new ResourceCost(ResourceType.CopperIngot, 10),
+            new ResourceCost(ResourceType.SteelIngot, 5)
+        };
+
+        // --- Automatisation Tab (Pipes x4 + Create Sawmill + Chickens/Roost) ---
         public static readonly List<ResourceCost> PipeItemPackCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.Copper, 4),
@@ -45,6 +52,31 @@ namespace CubicTycoon
         {
             new ResourceCost(ResourceType.Iron, 4),
             new ResourceCost(ResourceType.Stone, 4)
+        };
+
+        public static readonly List<ResourceCost> AutoSawmillCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 25),
+            new ResourceCost(ResourceType.IronIngot, 15),
+            new ResourceCost(ResourceType.SteelIngot, 5)
+        };
+
+        public static readonly List<ResourceCost> RoostSingleCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 15),
+            new ResourceCost(ResourceType.IronIngot, 5)
+        };
+
+        public static readonly List<ResourceCost> RoostBreederCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 20),
+            new ResourceCost(ResourceType.IronIngot, 10)
+        };
+
+        public static readonly List<ResourceCost> RoostCollectorCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.SteelIngot, 15),
+            new ResourceCost(ResourceType.Diamond, 5)
         };
 
         // --- Stockage Tab ---
@@ -74,6 +106,13 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Copper, 5)
         };
 
+        public static readonly List<ResourceCost> WaterWheelCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 20),
+            new ResourceCost(ResourceType.Stone, 10),
+            new ResourceCost(ResourceType.Iron, 5)
+        };
+
         [Header("Core References")]
         public InventorySystem inventory;
         public BuildPlacementController placementController;
@@ -98,8 +137,11 @@ namespace CubicTycoon
         public Text furnaceCostText;
         public Button placeFurnaceButton;
         public Text placeFurnaceButtonLabel;
+        public Text crusherCostText;
+        public Button placeCrusherButton;
+        public Text placeCrusherButtonLabel;
 
-        [Header("Tab 1 — Automatisation (Pipes x4)")]
+        [Header("Tab 1 — Automatisation (Pipes x4 + Create + Roost)")]
         public Text pipeItemCostText;
         public Button pipeItemButton;
         public Text pipeItemButtonLabel;
@@ -109,6 +151,18 @@ namespace CubicTycoon
         public Text pipeFluidCostText;
         public Button pipeFluidButton;
         public Text pipeFluidButtonLabel;
+        public Text sawmillCostText;
+        public Button placeSawmillButton;
+        public Text placeSawmillButtonLabel;
+        public Text roostSingleCostText;
+        public Button placeRoostSingleButton;
+        public Text placeRoostSingleButtonLabel;
+        public Text roostBreederCostText;
+        public Button placeRoostBreederButton;
+        public Text placeRoostBreederButtonLabel;
+        public Text roostCollectorCostText;
+        public Button placeRoostCollectorButton;
+        public Text placeRoostCollectorButtonLabel;
 
         [Header("Tab 2 — Stockage")]
         public Text chestCostText;
@@ -125,6 +179,9 @@ namespace CubicTycoon
         public Text windGenCostText;
         public Button placeWindGenButton;
         public Text placeWindGenButtonLabel;
+        public Text waterWheelCostText;
+        public Button placeWaterWheelButton;
+        public Text placeWaterWheelButtonLabel;
 
         public bool IsBuildMenuOpen => buildMenuPanel != null && buildMenuPanel.activeSelf;
         public int ActiveTabIndex { get; private set; } = 0;
@@ -166,11 +223,16 @@ namespace CubicTycoon
             // Tab 0 — Machine
             if (placeStationButton != null) placeStationButton.onClick.AddListener(() => TryStartPlace(BuildableKind.UpgradeStation));
             if (placeFurnaceButton != null) placeFurnaceButton.onClick.AddListener(() => TryStartPlace(BuildableKind.ElectricFurnace));
+            if (placeCrusherButton != null) placeCrusherButton.onClick.AddListener(() => TryStartPlace(BuildableKind.OreCrusher));
 
             // Tab 1 — Automatisation
             if (pipeItemButton != null) pipeItemButton.onClick.AddListener(() => TryCraftOrPlacePipe(PipeKind.Item));
             if (pipeEnergyButton != null) pipeEnergyButton.onClick.AddListener(() => TryCraftOrPlacePipe(PipeKind.Energy));
             if (pipeFluidButton != null) pipeFluidButton.onClick.AddListener(() => TryCraftOrPlacePipe(PipeKind.Fluid));
+            if (placeSawmillButton != null) placeSawmillButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AutoSawmill));
+            if (placeRoostSingleButton != null) placeRoostSingleButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostSingle));
+            if (placeRoostBreederButton != null) placeRoostBreederButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostBreeder));
+            if (placeRoostCollectorButton != null) placeRoostCollectorButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostCollector));
 
             // Tab 2 — Stockage
             if (placeChestButton != null) placeChestButton.onClick.AddListener(() => TryStartPlace(BuildableKind.SmallChest));
@@ -179,6 +241,7 @@ namespace CubicTycoon
             if (placeCoalGenButton != null) placeCoalGenButton.onClick.AddListener(() => TryStartPlace(BuildableKind.CoalGenerator));
             if (placeSolarGenButton != null) placeSolarGenButton.onClick.AddListener(() => TryStartPlace(BuildableKind.SolarGenerator));
             if (placeWindGenButton != null) placeWindGenButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WindGenerator));
+            if (placeWaterWheelButton != null) placeWaterWheelButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WaterWheel));
 
             if (inventory != null) inventory.OnInventoryChanged += RefreshUI;
             if (buildMenuPanel != null) buildMenuPanel.SetActive(false);
@@ -256,10 +319,16 @@ namespace CubicTycoon
             {
                 case BuildableKind.UpgradeStation:  return UpgradeStationCosts;
                 case BuildableKind.ElectricFurnace: return ElectricFurnaceCosts;
+                case BuildableKind.OreCrusher:      return OreCrusherCosts;
                 case BuildableKind.SmallChest:      return PetitCoffreCosts;
                 case BuildableKind.CoalGenerator:   return CoalGenCosts;
                 case BuildableKind.SolarGenerator:  return SolarGenCosts;
                 case BuildableKind.WindGenerator:   return WindGenCosts;
+                case BuildableKind.WaterWheel:      return WaterWheelCosts;
+                case BuildableKind.AutoSawmill:     return AutoSawmillCosts;
+                case BuildableKind.RoostSingle:     return RoostSingleCosts;
+                case BuildableKind.RoostBreeder:    return RoostBreederCosts;
+                case BuildableKind.RoostCollector:  return RoostCollectorCosts;
                 case BuildableKind.PipeItem:        return new List<ResourceCost> { new ResourceCost(ResourceType.PipeItem, 1) };
                 case BuildableKind.PipeEnergy:      return new List<ResourceCost> { new ResourceCost(ResourceType.PipeEnergy, 1) };
                 case BuildableKind.PipeFluid:       return new List<ResourceCost> { new ResourceCost(ResourceType.PipeFluid, 1) };
@@ -358,11 +427,16 @@ namespace CubicTycoon
             // Tab 0 — Machine
             UpdateBuildableTile(UpgradeStationCosts, stationCostText, placeStationButton, placeStationButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(ElectricFurnaceCosts, furnaceCostText, placeFurnaceButton, placeFurnaceButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(OreCrusherCosts, crusherCostText, placeCrusherButton, placeCrusherButtonLabel, "CONSTRUIRE");
 
-            // Tab 1 — Automatisation (Pipes x4 or Place from Stock)
+            // Tab 1 — Automatisation (Pipes x4 + Create Sawmill + Chickens/Roost)
             UpdatePipeTile(PipeKind.Item, pipeItemCostText, pipeItemButton, pipeItemButtonLabel);
             UpdatePipeTile(PipeKind.Energy, pipeEnergyCostText, pipeEnergyButton, pipeEnergyButtonLabel);
             UpdatePipeTile(PipeKind.Fluid, pipeFluidCostText, pipeFluidButton, pipeFluidButtonLabel);
+            UpdateBuildableTile(AutoSawmillCosts, sawmillCostText, placeSawmillButton, placeSawmillButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(RoostSingleCosts, roostSingleCostText, placeRoostSingleButton, placeRoostSingleButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(RoostBreederCosts, roostBreederCostText, placeRoostBreederButton, placeRoostBreederButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(RoostCollectorCosts, roostCollectorCostText, placeRoostCollectorButton, placeRoostCollectorButtonLabel, "CONSTRUIRE");
 
             // Tab 2 — Stockage
             UpdateBuildableTile(PetitCoffreCosts, chestCostText, placeChestButton, placeChestButtonLabel, "CONSTRUIRE", "  •  6 cases");
@@ -371,6 +445,7 @@ namespace CubicTycoon
             UpdateBuildableTile(CoalGenCosts, coalGenCostText, placeCoalGenButton, placeCoalGenButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(SolarGenCosts, solarGenCostText, placeSolarGenButton, placeSolarGenButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(WindGenCosts, windGenCostText, placeWindGenButton, placeWindGenButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(WaterWheelCosts, waterWheelCostText, placeWaterWheelButton, placeWaterWheelButtonLabel, "CONSTRUIRE");
         }
 
         private void UpdateBuildableTile(List<ResourceCost> costs, Text costText, Button btn, Text btnLabel, string readyText, string suffix = "")

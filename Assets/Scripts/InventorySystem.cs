@@ -57,6 +57,14 @@ namespace CubicTycoon
         public Sprite pipeEnergyIcon;
         public Sprite pipeFluidIcon;
         public Sprite wrenchIcon;
+        public Sprite copperDustIcon;
+        public Sprite ironDustIcon;
+        public Sprite chickenWoodIcon;
+        public Sprite chickenStoneIcon;
+        public Sprite chickenCoalIcon;
+        public Sprite chickenCopperIcon;
+        public Sprite chickenIronIcon;
+        public Sprite chickenDiamondIcon;
 
         public int MaxSlots { get; private set; } = BASE_SLOTS;
         public int ResourceSlotCapacity => Mathf.Max(0, MaxSlots - 1);
@@ -563,9 +571,17 @@ namespace CubicTycoon
                 case ResourceType.SteelIngot:  return steelIngotIcon;
                 case ResourceType.PipeItem:    return pipeItemIcon;
                 case ResourceType.PipeEnergy:  return pipeEnergyIcon;
-                case ResourceType.PipeFluid:   return pipeFluidIcon;
-                case ResourceType.Wrench:      return wrenchIcon;
-                default:                       return null;
+                case ResourceType.PipeFluid:      return pipeFluidIcon;
+                case ResourceType.Wrench:         return wrenchIcon;
+                case ResourceType.CopperDust:     return copperDustIcon;
+                case ResourceType.IronDust:       return ironDustIcon;
+                case ResourceType.ChickenWood:    return chickenWoodIcon;
+                case ResourceType.ChickenStone:   return chickenStoneIcon;
+                case ResourceType.ChickenCoal:    return chickenCoalIcon;
+                case ResourceType.ChickenCopper:  return chickenCopperIcon;
+                case ResourceType.ChickenIron:    return chickenIronIcon;
+                case ResourceType.ChickenDiamond: return chickenDiamondIcon;
+                default:                          return null;
             }
         }
     }

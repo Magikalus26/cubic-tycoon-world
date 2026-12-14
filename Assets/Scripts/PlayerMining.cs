@@ -90,6 +90,11 @@ namespace CubicTycoon
         public ElectricFurnace CurrentFurnace => _currentFurnace;
         public PowerGenerator CurrentGenerator => _currentGenerator;
         public PipeNode CurrentPipe => _currentPipe;
+        public OreCrusher CurrentCrusher => _currentCrusher;
+        public AutoSawmill CurrentSawmill => _currentSawmill;
+        public RoostSingle CurrentRoostSingle => _currentRoostSingle;
+        public RoostBreeder CurrentRoostBreeder => _currentRoostBreeder;
+        public RoostCollector CurrentRoostCollector => _currentRoostCollector;
 
         private ResourceNode _currentTarget;
         private StorageChest _currentChest;
@@ -97,6 +102,11 @@ namespace CubicTycoon
         private ElectricFurnace _currentFurnace;
         private PowerGenerator _currentGenerator;
         private PipeNode _currentPipe;
+        private OreCrusher _currentCrusher;
+        private AutoSawmill _currentSawmill;
+        private RoostSingle _currentRoostSingle;
+        private RoostBreeder _currentRoostBreeder;
+        private RoostCollector _currentRoostCollector;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
 
@@ -214,11 +224,7 @@ namespace CubicTycoon
         public void UpdateTargetDetection()
         {
             _currentTarget = null;
-            _currentChest = null;
-            _currentStation = null;
-            _currentFurnace = null;
-            _currentGenerator = null;
-            _currentPipe = null;
+            ClearInteractiveTargets();
             _hasValidHit = false;
 
             if (playerCamera != null)
@@ -276,6 +282,46 @@ namespace CubicTycoon
                         bestInteractDist = d;
                         ClearInteractiveTargets();
                         _currentGenerator = gen;
+                        continue;
+                    }
+                    OreCrusher crusher = col.GetComponentInParent<OreCrusher>() ?? col.GetComponentInChildren<OreCrusher>();
+                    if (crusher != null)
+                    {
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
+                        _currentCrusher = crusher;
+                        continue;
+                    }
+                    AutoSawmill sawmill = col.GetComponentInParent<AutoSawmill>() ?? col.GetComponentInChildren<AutoSawmill>();
+                    if (sawmill != null)
+                    {
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
+                        _currentSawmill = sawmill;
+                        continue;
+                    }
+                    RoostSingle roost = col.GetComponentInParent<RoostSingle>() ?? col.GetComponentInChildren<RoostSingle>();
+                    if (roost != null)
+                    {
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
+                        _currentRoostSingle = roost;
+                        continue;
+                    }
+                    RoostBreeder breeder = col.GetComponentInParent<RoostBreeder>() ?? col.GetComponentInChildren<RoostBreeder>();
+                    if (breeder != null)
+                    {
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
+                        _currentRoostBreeder = breeder;
+                        continue;
+                    }
+                    RoostCollector collector = col.GetComponentInParent<RoostCollector>() ?? col.GetComponentInChildren<RoostCollector>();
+                    if (collector != null)
+                    {
+                        bestInteractDist = d;
+                        ClearInteractiveTargets();
+                        _currentRoostCollector = collector;
                     }
                 }
 
@@ -392,6 +438,31 @@ namespace CubicTycoon
                         if (targetNameText != null) targetNameText.text = _currentGenerator.GetInteractionPrompt();
                         if (targetHealthFill != null) targetHealthFill.fillAmount = _currentGenerator.EnergyStored / Mathf.Max(1f, _currentGenerator.EnergyCapacity);
                     }
+                    else if (_currentCrusher != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentCrusher.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentCrusher.EnergyStored / Mathf.Max(1f, _currentCrusher.EnergyCapacity);
+                    }
+                    else if (_currentSawmill != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentSawmill.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentSawmill.EnergyStored / Mathf.Max(1f, _currentSawmill.EnergyCapacity);
+                    }
+                    else if (_currentRoostSingle != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentRoostSingle.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentRoostSingle.HasChicken ? _currentRoostSingle.LayProgressNormalized : 0f;
+                    }
+                    else if (_currentRoostBreeder != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentRoostBreeder.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentRoostBreeder.EnergyStored / Mathf.Max(1f, _currentRoostBreeder.EnergyCapacity);
+                    }
+                    else if (_currentRoostCollector != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentRoostCollector.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentRoostCollector.EnergyStored / Mathf.Max(1f, _currentRoostCollector.EnergyCapacity);
+                    }
                     else if (_currentStation != null)
                     {
                         if (targetNameText != null) targetNameText.text = _currentStation.GetInteractionPrompt();
@@ -425,7 +496,9 @@ namespace CubicTycoon
         }
 
         private bool HasAnyInteractiveTarget =>
-            _currentPipe != null || _currentChest != null || _currentStation != null || _currentFurnace != null || _currentGenerator != null;
+            _currentPipe != null || _currentChest != null || _currentStation != null || _currentFurnace != null ||
+            _currentGenerator != null || _currentCrusher != null || _currentSawmill != null ||
+            _currentRoostSingle != null || _currentRoostBreeder != null || _currentRoostCollector != null;
 
         private void ClearInteractiveTargets()
         {
@@ -434,6 +507,11 @@ namespace CubicTycoon
             _currentStation = null;
             _currentFurnace = null;
             _currentGenerator = null;
+            _currentCrusher = null;
+            _currentSawmill = null;
+            _currentRoostSingle = null;
+            _currentRoostBreeder = null;
+            _currentRoostCollector = null;
         }
 
         private bool IsPointerOverInteractiveUI(Vector2 screenPos)
@@ -509,6 +587,41 @@ namespace CubicTycoon
                 {
                     _cooldownTimer = 0.35f;
                     InteractWithCurrentGenerator();
+                    return;
+                }
+                if (_currentCrusher != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                    if (machineUIManager != null) machineUIManager.OpenCrusher(_currentCrusher);
+                    return;
+                }
+                if (_currentSawmill != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                    if (machineUIManager != null) machineUIManager.OpenSawmill(_currentSawmill);
+                    return;
+                }
+                if (_currentRoostSingle != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                    if (machineUIManager != null) machineUIManager.OpenRoostSingle(_currentRoostSingle);
+                    return;
+                }
+                if (_currentRoostBreeder != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                    if (machineUIManager != null) machineUIManager.OpenRoostBreeder(_currentRoostBreeder);
+                    return;
+                }
+                if (_currentRoostCollector != null)
+                {
+                    _cooldownTimer = 0.35f;
+                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                    if (machineUIManager != null) machineUIManager.OpenRoostCollector(_currentRoostCollector);
                     return;
                 }
                 if (_currentStation != null)

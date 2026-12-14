@@ -17,7 +17,13 @@ namespace CubicTycoon
         WindGenerator,
         PipeItem,
         PipeEnergy,
-        PipeFluid
+        PipeFluid,
+        WaterWheel,
+        AutoSawmill,
+        RoostSingle,
+        RoostBreeder,
+        RoostCollector,
+        OreCrusher
     }
 
     /// <summary>
@@ -46,6 +52,12 @@ namespace CubicTycoon
         public GameObject pipeItemPrefab;
         public GameObject pipeEnergyPrefab;
         public GameObject pipeFluidPrefab;
+        public GameObject waterWheelPrefab;
+        public GameObject autoSawmillPrefab;
+        public GameObject roostSinglePrefab;
+        public GameObject roostBreederPrefab;
+        public GameObject roostCollectorPrefab;
+        public GameObject oreCrusherPrefab;
 
         [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
@@ -65,6 +77,11 @@ namespace CubicTycoon
         public ElectricFurnace LastPlacedFurnace { get; private set; }
         public PowerGenerator LastPlacedGenerator { get; private set; }
         public PipeNode LastPlacedPipe { get; private set; }
+        public AutoSawmill LastPlacedSawmill { get; private set; }
+        public RoostSingle LastPlacedRoostSingle { get; private set; }
+        public RoostBreeder LastPlacedRoostBreeder { get; private set; }
+        public RoostCollector LastPlacedRoostCollector { get; private set; }
+        public OreCrusher LastPlacedCrusher { get; private set; }
 
         private readonly Dictionary<BuildableKind, GameObject> _ghostCache = new Dictionary<BuildableKind, GameObject>();
         private GameObject _activeGhost;
@@ -187,6 +204,12 @@ namespace CubicTycoon
                 case BuildableKind.PipeItem:        return pipeItemPrefab;
                 case BuildableKind.PipeEnergy:      return pipeEnergyPrefab;
                 case BuildableKind.PipeFluid:       return pipeFluidPrefab;
+                case BuildableKind.WaterWheel:      return waterWheelPrefab;
+                case BuildableKind.AutoSawmill:     return autoSawmillPrefab;
+                case BuildableKind.RoostSingle:     return roostSinglePrefab;
+                case BuildableKind.RoostBreeder:    return roostBreederPrefab;
+                case BuildableKind.RoostCollector:  return roostCollectorPrefab;
+                case BuildableKind.OreCrusher:      return oreCrusherPrefab;
                 default:                            return ghostVisualPrefab;
             }
         }
@@ -204,6 +227,12 @@ namespace CubicTycoon
                 case BuildableKind.PipeItem:        return pipeItemPrefab;
                 case BuildableKind.PipeEnergy:      return pipeEnergyPrefab;
                 case BuildableKind.PipeFluid:       return pipeFluidPrefab;
+                case BuildableKind.WaterWheel:      return waterWheelPrefab;
+                case BuildableKind.AutoSawmill:     return autoSawmillPrefab;
+                case BuildableKind.RoostSingle:     return roostSinglePrefab;
+                case BuildableKind.RoostBreeder:    return roostBreederPrefab;
+                case BuildableKind.RoostCollector:  return roostCollectorPrefab;
+                case BuildableKind.OreCrusher:      return oreCrusherPrefab;
                 default:                            return storageChestPrefab;
             }
         }
@@ -284,8 +313,29 @@ namespace CubicTycoon
                 case BuildableKind.CoalGenerator:
                 case BuildableKind.SolarGenerator:
                 case BuildableKind.WindGenerator:
+                case BuildableKind.WaterWheel:
                     LastPlacedGenerator = placed.GetComponent<PowerGenerator>();
                     toast = $"{PowerGenerator.GetDisplayName(LastPlacedGenerator.generatorKind)} posé !";
+                    break;
+                case BuildableKind.AutoSawmill:
+                    LastPlacedSawmill = placed.GetComponent<AutoSawmill>();
+                    toast = "Scie Forestière posée ! (2 Bois / 3s)";
+                    break;
+                case BuildableKind.RoostSingle:
+                    LastPlacedRoostSingle = placed.GetComponent<RoostSingle>();
+                    toast = "Poulailler posé ! (Insérez une Poule)";
+                    break;
+                case BuildableKind.RoostBreeder:
+                    LastPlacedRoostBreeder = placed.GetComponent<RoostBreeder>();
+                    toast = "Éleveur posé ! (Croisement 2 Poules)";
+                    break;
+                case BuildableKind.RoostCollector:
+                    LastPlacedRoostCollector = placed.GetComponent<RoostCollector>();
+                    toast = "Collecteur posé ! (Rayon 12m)";
+                    break;
+                case BuildableKind.OreCrusher:
+                    LastPlacedCrusher = placed.GetComponent<OreCrusher>();
+                    toast = "Broyeur x2 posé ! (25 FE/t)";
                     break;
                 case BuildableKind.PipeItem:
                 case BuildableKind.PipeEnergy:
@@ -345,13 +395,21 @@ namespace CubicTycoon
                 ? terrain.SampleHeight(targetXZ) + terrain.transform.position.y
                 : camPos.y - 1.7f;
 
-            _currentPlacementPos = new Vector3(targetXZ.x, groundY + (isPipe ? 0.65f : 0f), targetXZ.z);
+            bool isWaterWheel = CurrentKind == BuildableKind.WaterWheel;
+            float placedY = isPipe
+                ? groundY + 0.65f
+                : (isWaterWheel ? Mathf.Max(groundY, waterElevation - 0.55f) : groundY);
+            _currentPlacementPos = new Vector3(targetXZ.x, placedY, targetXZ.z);
 
             Vector3 halfExt = isPipe
                 ? new Vector3(0.22f, 0.22f, 0.22f)
                 : new Vector3(0.58f, 0.50f, 0.50f);
 
-            bool aboveWater = groundY >= waterElevation + 0.35f;
+            // WaterWheel can be placed right in the river/ocean OR along its shore (<= waterElevation + 3.0m)
+            bool validElevation = isWaterWheel
+                ? groundY <= waterElevation + 3.0f
+                : groundY >= waterElevation + 0.35f;
+
             bool clear = true;
             Collider[] overlaps = Physics.OverlapBox(
                 _currentPlacementPos + (isPipe ? Vector3.zero : Vector3.up * 0.60f),
@@ -369,6 +427,11 @@ namespace CubicTycoon
                     c.GetComponentInParent<UpgradeStation>() != null ||
                     c.GetComponentInParent<ElectricFurnace>() != null ||
                     c.GetComponentInParent<PowerGenerator>() != null ||
+                    c.GetComponentInParent<AutoSawmill>() != null ||
+                    c.GetComponentInParent<RoostSingle>() != null ||
+                    c.GetComponentInParent<RoostBreeder>() != null ||
+                    c.GetComponentInParent<RoostCollector>() != null ||
+                    c.GetComponentInParent<OreCrusher>() != null ||
                     c.GetComponentInParent<PipeNode>() != null ||
                     c.GetComponentInParent<ResourceNode>() != null)
                 {
@@ -377,7 +440,7 @@ namespace CubicTycoon
                 }
             }
 
-            _canPlaceHere = aboveWater && clear && inventory != null && inventory.HasResources(BuildMenuManager.GetCostsForBuildable(CurrentKind));
+            _canPlaceHere = validElevation && clear && inventory != null && inventory.HasResources(BuildMenuManager.GetCostsForBuildable(CurrentKind));
 
             if (_activeGhost != null)
             {
@@ -401,7 +464,9 @@ namespace CubicTycoon
             {
                 placementHintText.text = _canPlaceHere
                     ? "POSER : [F / Clic]  •  PIVOTER : [R]  •  ANNULER : [Échap]"
-                    : "Emplacement invalide (eau ou obstacle)";
+                    : (isWaterWheel
+                        ? "Posez la Roue à Eau dans ou au bord de l'eau !"
+                        : "Emplacement invalide (eau ou obstacle)");
                 placementHintText.color = _canPlaceHere ? Color.white : new Color(1f, 0.45f, 0.40f);
             }
         }

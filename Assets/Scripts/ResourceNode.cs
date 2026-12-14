@@ -21,7 +21,15 @@ namespace CubicTycoon
         PipeItem,
         PipeEnergy,
         PipeFluid,
-        Wrench
+        Wrench,
+        CopperDust,
+        IronDust,
+        ChickenWood,
+        ChickenStone,
+        ChickenCoal,
+        ChickenCopper,
+        ChickenIron,
+        ChickenDiamond
     }
 
     /// <summary>
@@ -291,6 +299,30 @@ namespace CubicTycoon
 
         public static bool IsWrench(ResourceType type) => type == ResourceType.Wrench;
 
+        public static bool IsChicken(ResourceType type)
+        {
+            return type == ResourceType.ChickenWood ||
+                   type == ResourceType.ChickenStone ||
+                   type == ResourceType.ChickenCoal ||
+                   type == ResourceType.ChickenCopper ||
+                   type == ResourceType.ChickenIron ||
+                   type == ResourceType.ChickenDiamond;
+        }
+
+        public static ResourceType GetChickenDropResource(ResourceType chickenType)
+        {
+            switch (chickenType)
+            {
+                case ResourceType.ChickenWood:    return ResourceType.Wood;
+                case ResourceType.ChickenStone:   return ResourceType.Stone;
+                case ResourceType.ChickenCoal:    return ResourceType.Coal;
+                case ResourceType.ChickenCopper:  return ResourceType.Copper;
+                case ResourceType.ChickenIron:    return ResourceType.Iron;
+                case ResourceType.ChickenDiamond: return ResourceType.Diamond;
+                default:                          return ResourceType.Wood;
+            }
+        }
+
         public static bool IsPipeItem(ResourceType type, out PipeKind kind)
         {
             switch (type)
@@ -320,9 +352,17 @@ namespace CubicTycoon
                 case ResourceType.SteelIngot:  return "Lingot Acier";
                 case ResourceType.PipeItem:    return "Tuyau Objet";
                 case ResourceType.PipeEnergy:  return "Tuyau Énergie";
-                case ResourceType.PipeFluid:   return "Tuyau Fluide";
-                case ResourceType.Wrench:      return "Clé à molette";
-                default:                       return "Ressource";
+                case ResourceType.PipeFluid:      return "Tuyau Fluide";
+                case ResourceType.Wrench:         return "Clé à molette";
+                case ResourceType.CopperDust:     return "Poudre Cuivre";
+                case ResourceType.IronDust:       return "Poudre Fer";
+                case ResourceType.ChickenWood:    return "Poule Bois";
+                case ResourceType.ChickenStone:   return "Poule Pierre";
+                case ResourceType.ChickenCoal:    return "Poule Charbon";
+                case ResourceType.ChickenCopper:  return "Poule Cuivre";
+                case ResourceType.ChickenIron:    return "Poule Fer";
+                case ResourceType.ChickenDiamond: return "Poule Diamant";
+                default:                          return "Ressource";
             }
         }
     }

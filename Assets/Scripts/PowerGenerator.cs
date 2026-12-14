@@ -5,9 +5,10 @@ namespace CubicTycoon
 {
     public enum GeneratorKind
     {
-        Coal = 0,  // 40 FE/t while burning Coal (15s per Coal)
-        Solar = 1, // 15 FE/t continuous free
-        Wind = 2   // 25 FE/t continuous free + spinning RotorBlades
+        Coal = 0,       // 40 FE/t while burning Coal (15s per Coal)
+        Solar = 1,      // 15 FE/t continuous free
+        Wind = 2,       // 25 FE/t continuous free + spinning RotorBlades
+        WaterWheel = 3  // 35 FE/t continuous free in/near water + spinning WheelRotor
     }
 
     /// <summary>
@@ -37,6 +38,7 @@ namespace CubicTycoon
         public bool IsGenerating =>
             generatorKind == GeneratorKind.Solar ||
             generatorKind == GeneratorKind.Wind ||
+            generatorKind == GeneratorKind.WaterWheel ||
             BurnTimeRemaining > 0f;
 
         public float ProductionPerTick => GetFePerTick(generatorKind);
@@ -48,9 +50,9 @@ namespace CubicTycoon
         private void Awake()
         {
             if (rotorBlades == null && generatorKind == GeneratorKind.Wind)
-            {
                 rotorBlades = FindChildRecursive(transform, "RotorBlades");
-            }
+            else if (rotorBlades == null && generatorKind == GeneratorKind.WaterWheel)
+                rotorBlades = FindChildRecursive(transform, "WheelRotor");
             EnsureBoxCollider();
         }
 
@@ -66,10 +68,13 @@ namespace CubicTycoon
 
         private void Update()
         {
-            // Only lightweight visual spin for Wind Turbine blades
-            if (generatorKind == GeneratorKind.Wind && rotorBlades != null)
+            // Lightweight visual spin for Wind Turbine & WaterWheel rotors
+            if (rotorBlades != null)
             {
-                rotorBlades.Rotate(Vector3.forward, rotorSpinSpeed * Time.deltaTime, Space.Self);
+                if (generatorKind == GeneratorKind.Wind)
+                    rotorBlades.Rotate(Vector3.forward, rotorSpinSpeed * Time.deltaTime, Space.Self);
+                else if (generatorKind == GeneratorKind.WaterWheel)
+                    rotorBlades.Rotate(Vector3.forward, 68f * Time.deltaTime, Space.Self);
             }
         }
 
@@ -84,6 +89,11 @@ namespace CubicTycoon
             {
                 col.center = new Vector3(0f, 2.25f, 0f);
                 col.size = new Vector3(1.20f, 4.50f, 1.20f);
+            }
+            else if (generatorKind == GeneratorKind.WaterWheel)
+            {
+                col.center = new Vector3(0f, 1.40f, 0.10f);
+                col.size = new Vector3(2.60f, 2.65f, 1.35f);
             }
             else if (generatorKind == GeneratorKind.Solar)
             {
@@ -101,10 +111,11 @@ namespace CubicTycoon
         {
             switch (kind)
             {
-                case GeneratorKind.Coal:  return 40f;
-                case GeneratorKind.Solar: return 15f;
-                case GeneratorKind.Wind:  return 25f;
-                default:                  return 15f;
+                case GeneratorKind.Coal:       return 40f;
+                case GeneratorKind.Solar:      return 15f;
+                case GeneratorKind.Wind:       return 25f;
+                case GeneratorKind.WaterWheel: return 35f;
+                default:                       return 15f;
             }
         }
 
@@ -112,10 +123,11 @@ namespace CubicTycoon
         {
             switch (kind)
             {
-                case GeneratorKind.Coal:  return "Générateur à Charbon";
-                case GeneratorKind.Solar: return "Panneau Solaire";
-                case GeneratorKind.Wind:  return "Éolienne";
-                default:                  return "Générateur";
+                case GeneratorKind.Coal:       return "Générateur à Charbon";
+                case GeneratorKind.Solar:      return "Panneau Solaire";
+                case GeneratorKind.Wind:       return "Éolienne";
+                case GeneratorKind.WaterWheel: return "Roue à Eau";
+                default:                       return "Générateur";
             }
         }
 

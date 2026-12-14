@@ -69,7 +69,9 @@ namespace CubicTycoon
         public static bool CanAcceptPrimaryInput(ResourceType type)
         {
             return type == ResourceType.Copper ||
+                   type == ResourceType.CopperDust ||
                    type == ResourceType.Iron ||
+                   type == ResourceType.IronDust ||
                    type == ResourceType.IronIngot;
         }
 
@@ -79,12 +81,12 @@ namespace CubicTycoon
             needsCoal = false;
             if (InputCount <= 0) return false;
 
-            if (InputType == ResourceType.Copper)
+            if (InputType == ResourceType.Copper || InputType == ResourceType.CopperDust)
             {
                 resultType = ResourceType.CopperIngot;
                 return true;
             }
-            if (InputType == ResourceType.Iron)
+            if (InputType == ResourceType.Iron || InputType == ResourceType.IronDust)
             {
                 resultType = ResourceType.IronIngot;
                 return true;

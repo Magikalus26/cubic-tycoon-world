@@ -163,16 +163,13 @@ namespace CubicTycoon
                 // 2. Neighboring machine / chest compatible with this PipeKind
                 if (pipeKind == PipeKind.Energy)
                 {
-                    var energyComp = c.GetComponentInParent<PowerGenerator>() as Component
-                                  ?? c.GetComponentInParent<ElectricFurnace>() as Component;
+                    var energyComp = c.GetComponentInParent<IEnergyContainer>() as Component;
                     if (energyComp != null && !_neighborMachines.Contains(energyComp))
                         _neighborMachines.Add(energyComp);
                 }
                 else if (pipeKind == PipeKind.Item)
                 {
-                    var itemComp = c.GetComponentInParent<StorageChest>() as Component
-                                ?? c.GetComponentInParent<ElectricFurnace>() as Component
-                                ?? c.GetComponentInParent<PowerGenerator>() as Component;
+                    var itemComp = c.GetComponentInParent<IItemContainer>() as Component;
                     if (itemComp != null && !_neighborMachines.Contains(itemComp))
                         _neighborMachines.Add(itemComp);
                 }

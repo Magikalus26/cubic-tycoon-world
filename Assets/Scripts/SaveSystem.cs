@@ -75,9 +75,15 @@ namespace CubicTycoon
         public GameObject coalGeneratorPrefab;
         public GameObject solarGeneratorPrefab;
         public GameObject windGeneratorPrefab;
+        public GameObject waterWheelPrefab;
         public GameObject pipeItemPrefab;
         public GameObject pipeEnergyPrefab;
         public GameObject pipeFluidPrefab;
+        public GameObject autoSawmillPrefab;
+        public GameObject roostSinglePrefab;
+        public GameObject roostBreederPrefab;
+        public GameObject roostCollectorPrefab;
+        public GameObject oreCrusherPrefab;
 
         [Header("Manual Save & Reset UI")]
         public Button saveButton;
@@ -349,6 +355,115 @@ namespace CubicTycoon
                 });
             }
 
+            // Save all placed AutoSawmills
+            var sawmills = FindObjectsByType<AutoSawmill>();
+            for (int i = 0; i < sawmills.Length; i++)
+            {
+                var s = sawmills[i];
+                if (s == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = "AutoSawmill",
+                    posX = s.transform.position.x,
+                    posY = s.transform.position.y,
+                    posZ = s.transform.position.z,
+                    rotY = s.transform.eulerAngles.y,
+                    energyStored = s.EnergyStored,
+                    furnaceOutCount = s.WoodStored,
+                    furnaceProgress = s.Progress
+                });
+            }
+
+            // Save all placed RoostSingles
+            var roosts = FindObjectsByType<RoostSingle>();
+            for (int i = 0; i < roosts.Length; i++)
+            {
+                var r = roosts[i];
+                if (r == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = "RoostSingle",
+                    posX = r.transform.position.x,
+                    posY = r.transform.position.y,
+                    posZ = r.transform.position.z,
+                    rotY = r.transform.eulerAngles.y,
+                    tier = r.HasChicken ? 1 : 0,
+                    furnaceInType = (int)r.ChickenType,
+                    furnaceOutCount = r.OutputCount,
+                    furnaceProgress = r.LayProgress
+                });
+            }
+
+            // Save all placed RoostBreeders
+            var breeders = FindObjectsByType<RoostBreeder>();
+            for (int i = 0; i < breeders.Length; i++)
+            {
+                var br = breeders[i];
+                if (br == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = "RoostBreeder",
+                    posX = br.transform.position.x,
+                    posY = br.transform.position.y,
+                    posZ = br.transform.position.z,
+                    rotY = br.transform.eulerAngles.y,
+                    energyStored = br.EnergyStored,
+                    tier = br.HasParentA ? 1 : 0,
+                    subMode = br.HasParentB ? 1 : 0,
+                    furnaceInType = (int)br.ParentA,
+                    coalStored = (int)br.ParentB,
+                    furnaceOutType = (int)br.OffspringType,
+                    furnaceOutCount = br.OffspringCount,
+                    furnaceProgress = br.BreedProgress
+                });
+            }
+
+            // Save all placed RoostCollectors
+            var collectors = FindObjectsByType<RoostCollector>();
+            for (int i = 0; i < collectors.Length; i++)
+            {
+                var cl = collectors[i];
+                if (cl == null) continue;
+                var b = new SavedBuildingData
+                {
+                    buildingType = "RoostCollector",
+                    posX = cl.transform.position.x,
+                    posY = cl.transform.position.y,
+                    posZ = cl.transform.position.z,
+                    rotY = cl.transform.eulerAngles.y,
+                    energyStored = cl.EnergyStored
+                };
+                for (int s = 0; s < RoostCollector.SLOT_COUNT; s++)
+                {
+                    var st = cl.GetSlot(s);
+                    if (st.hasItem && st.count > 0)
+                        b.storedItems.Add(new SavedSlotData { slotIndex = s, resourceType = (int)st.resourceType, count = st.count });
+                }
+                data.buildings.Add(b);
+            }
+
+            // Save all placed OreCrushers
+            var crushers = FindObjectsByType<OreCrusher>();
+            for (int i = 0; i < crushers.Length; i++)
+            {
+                var cr = crushers[i];
+                if (cr == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = "OreCrusher",
+                    posX = cr.transform.position.x,
+                    posY = cr.transform.position.y,
+                    posZ = cr.transform.position.z,
+                    rotY = cr.transform.eulerAngles.y,
+                    energyStored = cr.EnergyStored,
+                    furnaceInType = (int)cr.InputType,
+                    furnaceInCount = cr.InputCount,
+                    furnaceOutType = (int)cr.OutputType,
+                    furnaceOutCount = cr.OutputCount,
+                    furnaceProgress = cr.CrushProgress
+                });
+            }
+
             string json = JsonUtility.ToJson(data);
             PlayerPrefs.SetString(SAVE_PREF_KEY, json);
             PlayerPrefs.Save();
@@ -440,8 +555,10 @@ namespace CubicTycoon
                     }
                     else if (b.buildingType == "PowerGenerator")
                     {
-                        GeneratorKind gk = (GeneratorKind)Mathf.Clamp(b.tier, 0, 2);
-                        GameObject pref = gk == GeneratorKind.Solar ? solarGeneratorPrefab : (gk == GeneratorKind.Wind ? windGeneratorPrefab : coalGeneratorPrefab);
+                        GeneratorKind gk = (GeneratorKind)Mathf.Clamp(b.tier, 0, 3);
+                        GameObject pref = gk == GeneratorKind.Solar ? solarGeneratorPrefab
+                            : (gk == GeneratorKind.Wind ? windGeneratorPrefab
+                            : (gk == GeneratorKind.WaterWheel ? waterWheelPrefab : coalGeneratorPrefab));
                         if (pref != null)
                         {
                             GameObject go = Instantiate(pref, pos, rot);
@@ -469,6 +586,41 @@ namespace CubicTycoon
                             var pn = go.GetComponent<PipeNode>();
                             if (pn != null) pn.SetModeFromSave((PipeEndpointMode)Mathf.Clamp(b.subMode, 0, 2));
                         }
+                    }
+                    else if (b.buildingType == "AutoSawmill" && autoSawmillPrefab != null)
+                    {
+                        GameObject go = Instantiate(autoSawmillPrefab, pos, rot);
+                        go.name = "AutoSawmill_Saved";
+                        var sw = go.GetComponent<AutoSawmill>();
+                        if (sw != null) sw.RestoreState(b.energyStored, b.furnaceOutCount, b.furnaceProgress);
+                    }
+                    else if (b.buildingType == "RoostSingle" && roostSinglePrefab != null)
+                    {
+                        GameObject go = Instantiate(roostSinglePrefab, pos, rot);
+                        go.name = "RoostSingle_Saved";
+                        var rs = go.GetComponent<RoostSingle>();
+                        if (rs != null) rs.RestoreState(b.tier > 0, (ResourceType)b.furnaceInType, b.furnaceOutCount, b.furnaceProgress);
+                    }
+                    else if (b.buildingType == "RoostBreeder" && roostBreederPrefab != null)
+                    {
+                        GameObject go = Instantiate(roostBreederPrefab, pos, rot);
+                        go.name = "RoostBreeder_Saved";
+                        var rb = go.GetComponent<RoostBreeder>();
+                        if (rb != null) rb.RestoreState(b.energyStored, b.tier > 0, (ResourceType)b.furnaceInType, b.subMode > 0, (ResourceType)b.coalStored, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
+                    }
+                    else if (b.buildingType == "RoostCollector" && roostCollectorPrefab != null)
+                    {
+                        GameObject go = Instantiate(roostCollectorPrefab, pos, rot);
+                        go.name = "RoostCollector_Saved";
+                        var rc = go.GetComponent<RoostCollector>();
+                        if (rc != null) rc.RestoreState(b.energyStored, b.storedItems);
+                    }
+                    else if (b.buildingType == "OreCrusher" && oreCrusherPrefab != null)
+                    {
+                        GameObject go = Instantiate(oreCrusherPrefab, pos, rot);
+                        go.name = "OreCrusher_Saved";
+                        var cr = go.GetComponent<OreCrusher>();
+                        if (cr != null) cr.RestoreState(b.energyStored, (ResourceType)b.furnaceInType, b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
                     }
                 }
             }
@@ -552,6 +704,46 @@ namespace CubicTycoon
                 if (pipes[i] == null) continue;
                 pipes[i].gameObject.SetActive(false);
                 Destroy(pipes[i].gameObject);
+            }
+
+            var sawmills = FindObjectsByType<AutoSawmill>();
+            for (int i = 0; i < sawmills.Length; i++)
+            {
+                if (sawmills[i] == null) continue;
+                sawmills[i].gameObject.SetActive(false);
+                Destroy(sawmills[i].gameObject);
+            }
+
+            var roosts = FindObjectsByType<RoostSingle>();
+            for (int i = 0; i < roosts.Length; i++)
+            {
+                if (roosts[i] == null) continue;
+                roosts[i].gameObject.SetActive(false);
+                Destroy(roosts[i].gameObject);
+            }
+
+            var breeders = FindObjectsByType<RoostBreeder>();
+            for (int i = 0; i < breeders.Length; i++)
+            {
+                if (breeders[i] == null) continue;
+                breeders[i].gameObject.SetActive(false);
+                Destroy(breeders[i].gameObject);
+            }
+
+            var collectors = FindObjectsByType<RoostCollector>();
+            for (int i = 0; i < collectors.Length; i++)
+            {
+                if (collectors[i] == null) continue;
+                collectors[i].gameObject.SetActive(false);
+                Destroy(collectors[i].gameObject);
+            }
+
+            var crushers = FindObjectsByType<OreCrusher>();
+            for (int i = 0; i < crushers.Length; i++)
+            {
+                if (crushers[i] == null) continue;
+                crushers[i].gameObject.SetActive(false);
+                Destroy(crushers[i].gameObject);
             }
         }
     }

@@ -36,6 +36,16 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Copper, 3)
         };
 
+        public static readonly List<ResourceCost> ChickenWoodEggCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 10)
+        };
+
+        public static readonly List<ResourceCost> ChickenStoneEggCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Stone, 15)
+        };
+
         [Header("Core References")]
         public InventorySystem inventory;
         public PlayerMining playerMining;
@@ -53,6 +63,10 @@ namespace CubicTycoon
         public Button craftCardDiamondButton;
         public Text wrenchCostText;
         public Button craftWrenchButton;
+        public Text eggWoodCostText;
+        public Button craftEggWoodButton;
+        public Text eggStoneCostText;
+        public Button craftEggStoneButton;
 
         public bool IsStationUIOpen => stationPanelRoot != null && stationPanelRoot.activeSelf;
 
@@ -86,6 +100,8 @@ namespace CubicTycoon
             if (craftCardIronButton != null) craftCardIronButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardIron));
             if (craftCardDiamondButton != null) craftCardDiamondButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardDiamond));
             if (craftWrenchButton != null) craftWrenchButton.onClick.AddListener(() => TryCraftCard(ResourceType.Wrench));
+            if (craftEggWoodButton != null) craftEggWoodButton.onClick.AddListener(() => TryCraftCard(ResourceType.ChickenWood));
+            if (craftEggStoneButton != null) craftEggStoneButton.onClick.AddListener(() => TryCraftCard(ResourceType.ChickenStone));
 
             if (inventory != null) inventory.OnInventoryChanged += RefreshUI;
             if (stationPanelRoot != null) stationPanelRoot.SetActive(false);
@@ -127,9 +143,11 @@ namespace CubicTycoon
             {
                 case ResourceType.CardCopper:  return CardCopperCosts;
                 case ResourceType.CardIron:    return CardIronCosts;
-                case ResourceType.CardDiamond: return CardDiamondCosts;
-                case ResourceType.Wrench:      return WrenchCosts;
-                default:                       return CardCopperCosts;
+                case ResourceType.CardDiamond:  return CardDiamondCosts;
+                case ResourceType.Wrench:       return WrenchCosts;
+                case ResourceType.ChickenWood:  return ChickenWoodEggCosts;
+                case ResourceType.ChickenStone: return ChickenStoneEggCosts;
+                default:                        return CardCopperCosts;
             }
         }
 
@@ -177,21 +195,25 @@ namespace CubicTycoon
             UpdateCardTile(CardIronCosts, cardIronCostText, craftCardIronButton);
             UpdateCardTile(CardDiamondCosts, cardDiamondCostText, craftCardDiamondButton);
             UpdateCardTile(WrenchCosts, wrenchCostText, craftWrenchButton);
+            UpdateCardTile(ChickenWoodEggCosts, eggWoodCostText, craftEggWoodButton);
+            UpdateCardTile(ChickenStoneEggCosts, eggStoneCostText, craftEggStoneButton);
         }
 
         private void UpdateCardTile(List<ResourceCost> costs, Text costLabel, Button btn)
         {
             bool canCraft = inventory.HasResources(costs);
 
-            if (costLabel != null && costs != null && costs.Count >= 2)
+            if (costLabel != null && costs != null && costs.Count > 0)
             {
-                var c1 = costs[0];
-                var c2 = costs[1];
-                int h1 = inventory.GetResourceCount(c1.resourceType);
-                int h2 = inventory.GetResourceCount(c2.resourceType);
-                string hex1 = h1 >= c1.amount ? "#6DFF7C" : "#FF6E64";
-                string hex2 = h2 >= c2.amount ? "#6DFF7C" : "#FF6E64";
-                costLabel.text = $"<color={hex1}>{h1}/{c1.amount} {ResourceNode.GetMaterialDisplayName(c1.resourceType)}</color>   +   <color={hex2}>{h2}/{c2.amount} {ResourceNode.GetMaterialDisplayName(c2.resourceType)}</color>";
+                var parts = new string[costs.Count];
+                for (int i = 0; i < costs.Count; i++)
+                {
+                    var c = costs[i];
+                    int h = inventory.GetResourceCount(c.resourceType);
+                    string hex = h >= c.amount ? "#6DFF7C" : "#FF6E64";
+                    parts[i] = $"<color={hex}>{h}/{c.amount} {ResourceNode.GetMaterialDisplayName(c.resourceType)}</color>";
+                }
+                costLabel.text = string.Join("  +  ", parts);
             }
 
             if (btn != null)
