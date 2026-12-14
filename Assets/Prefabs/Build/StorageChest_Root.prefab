@@ -70,6 +70,6 @@ MonoBehaviour:
   copperModelPrefab: {fileID: 4165785626602184999, guid: a6ba21a865dd27c45a5f45c1f937ad6a, type: 3}
   ironModelPrefab: {fileID: 3108997706461142620, guid: f4fec4f6cb9642d4a8efe4226bc6fccd, type: 3}
   diamondModelPrefab: {fileID: 6475376077431321756, guid: 973227e44834c3a4f84591142bad301d, type: 3}
-  lidOpenAngle: -55
+  lidOpenAngle: 55
   lidAnimSpeed: 8.5
   maxStackPerSlot: 20

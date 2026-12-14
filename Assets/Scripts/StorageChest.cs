@@ -28,7 +28,7 @@ namespace CubicTycoon
         public GameObject diamondModelPrefab;
 
         [Header("Lid & Upgrade Tuning")]
-        [SerializeField] private float lidOpenAngle = -55f; // Opens backward around rear hinge X axis
+        [SerializeField] private float lidOpenAngle = 55f; // Opens upward & backward around rear hinge X axis (Y-up)
         [SerializeField] private float lidAnimSpeed = 8.5f;
         [SerializeField] private int maxStackPerSlot = 20;
 
