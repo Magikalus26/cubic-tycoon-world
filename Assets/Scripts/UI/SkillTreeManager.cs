@@ -189,6 +189,8 @@ namespace CubicTycoon
                 affordableBadge.transform.localScale = new Vector3(s, s, 1f);
             }
 
+            if (MainMenuController.IsBlockingGameplay) return;
+
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
 
@@ -266,7 +268,8 @@ namespace CubicTycoon
             var nu = FindAnyObjectByType<LogisticsNetworkUIManager>();
             var aeu = FindAnyObjectByType<AEUIManager>();
             var bmu = BasicMachinesUIManager.Instance;
-            bool open = (st != null && st.IsSkillTreeOpen) ||
+            bool open = MainMenuController.IsBlockingGameplay ||
+                        (st != null && st.IsSkillTreeOpen) ||
                         (inv != null && inv.IsBackpackOpen) ||
                         (bm != null && bm.IsBuildMenuOpen) ||
                         (cu != null && cu.IsChestUIOpen) ||

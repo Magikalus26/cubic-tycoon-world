@@ -168,6 +168,8 @@ namespace CubicTycoon
 
         private void Update()
         {
+            if (MainMenuController.IsMainMenuActive) return;
+
             _autoSaveTimer += Time.deltaTime;
             if (_autoSaveTimer >= autoSaveInterval)
             {
@@ -199,6 +201,35 @@ namespace CubicTycoon
         public static bool HasSaveData()
         {
             return PlayerPrefs.HasKey(SAVE_PREF_KEY) && !string.IsNullOrEmpty(PlayerPrefs.GetString(SAVE_PREF_KEY, ""));
+        }
+
+        public static string GetSaveSummary(out int buildingCount, out int resourceCount, out int maxSlots)
+        {
+            buildingCount = 0;
+            resourceCount = 0;
+            maxSlots = InventorySystem.BASE_SLOTS;
+            if (!HasSaveData()) return "Aucune sauvegarde";
+
+            try
+            {
+                string json = PlayerPrefs.GetString(SAVE_PREF_KEY, "");
+                var data = JsonUtility.FromJson<WorldSaveData>(json);
+                if (data == null) return "Sauvegarde prête";
+                buildingCount = data.buildings != null ? data.buildings.Count : 0;
+                maxSlots = Mathf.Clamp(data.inventoryMaxSlots, InventorySystem.BASE_SLOTS, InventorySystem.MAX_POSSIBLE_SLOTS);
+                if (data.inventorySlots != null)
+                {
+                    for (int i = 0; i < data.inventorySlots.Count; i++)
+                        resourceCount += Mathf.Max(0, data.inventorySlots[i].count);
+                }
+                string machWord = buildingCount == 1 ? "machine" : "machines";
+                string resWord = resourceCount == 1 ? "ressource" : "ressources";
+                return $"{buildingCount} {machWord}  •  {resourceCount} {resWord}  •  Sac {maxSlots} cases";
+            }
+            catch
+            {
+                return "Sauvegarde disponible";
+            }
         }
 
         public static void RequestImmediateSave()

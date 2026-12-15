@@ -212,7 +212,8 @@ namespace CubicTycoon
 
         private void Update()
         {
-            bool menuOpen = SkillTreeManager.IsAnyMenuOpen ||
+            bool menuOpen = MainMenuController.IsBlockingGameplay ||
+                            SkillTreeManager.IsAnyMenuOpen ||
                             (BuildMenuManager.Instance != null && BuildMenuManager.Instance.IsBuildMenuOpen);
             if (menuOpen)
             {

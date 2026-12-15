@@ -19,6 +19,10 @@ namespace CubicTycoon
         public InventorySystem inventory;
         public PlayerMining playerMining;
 
+        [Header("Custom Cel-Shaded UI Sprites")]
+        public Sprite windowFrameSprite;
+        public Sprite slotNormalSprite;
+
         public CoalFurnace ActiveCoalFurnace { get; private set; }
         public WoodCutter ActiveWoodCutter { get; private set; }
         public StoneCutter ActiveStoneCutter { get; private set; }
@@ -177,7 +181,18 @@ namespace CubicTycoon
             cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             cardRt.sizeDelta = new Vector2(640f, 430f);
-            card.GetComponent<Image>().color = new Color(0.11f, 0.16f, 0.24f, 0.98f);
+            var cardImg = card.GetComponent<Image>();
+            if (windowFrameSprite != null)
+            {
+                cardImg.sprite = windowFrameSprite;
+                cardImg.type = Image.Type.Sliced;
+                cardImg.pixelsPerUnitMultiplier = 1.6f;
+                cardImg.color = Color.white;
+            }
+            else
+            {
+                cardImg.color = new Color(0.11f, 0.16f, 0.24f, 0.98f);
+            }
             var vlg = card.GetComponent<VerticalLayoutGroup>();
             vlg.padding = new RectOffset(18, 18, 14, 16);
             vlg.spacing = 10f;
@@ -423,6 +438,14 @@ namespace CubicTycoon
             go.GetComponent<Image>().color = hasItem ? new Color(0.18f, 0.27f, 0.38f) : new Color(0.14f, 0.19f, 0.27f);
             go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
 
+            var slotBg = go.GetComponent<Image>();
+            if (slotNormalSprite != null)
+            {
+                slotBg.sprite = slotNormalSprite;
+                slotBg.type = Image.Type.Sliced;
+                slotBg.pixelsPerUnitMultiplier = 2.0f;
+                slotBg.color = Color.white;
+            }
             var vlg = go.AddComponent<VerticalLayoutGroup>();
             vlg.padding = new RectOffset(6, 6, 6, 6);
             vlg.spacing = 4f;

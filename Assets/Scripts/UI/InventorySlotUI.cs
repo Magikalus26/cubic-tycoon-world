@@ -17,12 +17,18 @@ namespace CubicTycoon
         public Text countText;
         public Text keyHintText;
 
+        [Header("Custom Cel-Shaded Slot Sprites")]
+        public Sprite normalSlotSprite;
+        public Sprite selectedSlotSprite;
+        public Sprite lockedSlotSprite;
+
         [SerializeField] private Color selectedFrameColor = new Color(1.00f, 0.85f, 0.22f, 0.98f);
         [SerializeField] private Color normalFrameColor = new Color(0.95f, 0.98f, 1.00f, 0.65f);
-        [SerializeField] private float selectedScale = 1.12f;
+        [SerializeField] private float selectedScale = 1.10f;
 
         private InventorySystem _owner;
         private bool _isSelected;
+        private bool _isLocked;
         private Vector3 _targetScale = Vector3.one;
 
         public void Bind(InventorySystem owner, int index)
@@ -30,20 +36,60 @@ namespace CubicTycoon
             _owner = owner;
             slotIndex = index;
             if (keyHintText != null) keyHintText.text = (index + 1).ToString();
+            ApplyFrameVisual();
+        }
+
+        public void SetLocked(bool locked)
+        {
+            _isLocked = locked;
+            if (locked)
+            {
+                _isSelected = false;
+                _targetScale = Vector3.one;
+                if (iconImage != null) iconImage.enabled = false;
+                if (countText != null) countText.text = string.Empty;
+                if (keyHintText != null) keyHintText.text = string.Empty;
+            }
+            ApplyFrameVisual();
         }
 
         public void SetSelected(bool selected)
         {
-            _isSelected = selected;
-            _targetScale = selected ? Vector3.one * selectedScale : Vector3.one;
-            if (frameImage != null)
+            _isSelected = !_isLocked && selected;
+            _targetScale = _isSelected ? Vector3.one * selectedScale : Vector3.one;
+            ApplyFrameVisual();
+        }
+
+        private void ApplyFrameVisual()
+        {
+            if (frameImage == null) return;
+            if (_isLocked && lockedSlotSprite != null)
             {
-                frameImage.color = selected ? selectedFrameColor : normalFrameColor;
+                frameImage.sprite = lockedSlotSprite;
+                frameImage.type = Image.Type.Simple;
+                frameImage.color = Color.white;
+            }
+            else if (_isSelected && selectedSlotSprite != null)
+            {
+                frameImage.sprite = selectedSlotSprite;
+                frameImage.type = Image.Type.Simple;
+                frameImage.color = Color.white;
+            }
+            else if (normalSlotSprite != null)
+            {
+                frameImage.sprite = normalSlotSprite;
+                frameImage.type = Image.Type.Simple;
+                frameImage.color = Color.white;
+            }
+            else
+            {
+                frameImage.color = _isSelected ? selectedFrameColor : normalFrameColor;
             }
         }
 
         public void SetVisual(Sprite icon, int count, bool isPickaxeSlot)
         {
+            if (_isLocked) return;
             if (iconImage != null)
             {
                 iconImage.sprite = icon;
@@ -66,11 +112,19 @@ namespace CubicTycoon
 
         private void Update()
         {
-            transform.localScale = Vector3.Lerp(transform.localScale, _targetScale, Time.deltaTime * 14f);
+            Vector3 desired = _targetScale;
+            if (_isSelected && !_isLocked)
+            {
+                // Subtle soft golden pulse on the active equipped slot
+                float pulse = 1f + Mathf.Sin(Time.unscaledTime * 4.5f) * 0.03f;
+                desired = Vector3.one * (selectedScale * pulse);
+            }
+            transform.localScale = Vector3.Lerp(transform.localScale, desired, Time.unscaledDeltaTime * 14f);
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            if (_isLocked) return;
             if (_owner != null)
             {
                 _owner.SelectSlot(slotIndex);
@@ -79,6 +133,7 @@ namespace CubicTycoon
 
         public void OnPointerClick(PointerEventData eventData)
         {
+            if (_isLocked) return;
             var drag = GetComponent<DraggableSlotUI>();
             if (drag != null && drag.ShouldSuppressClick) return;
             if (_owner != null)

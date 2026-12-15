@@ -152,6 +152,8 @@ namespace CubicTycoon
 
         private void Update()
         {
+            if (MainMenuController.IsBlockingGameplay) return;
+
             Keyboard kb = Keyboard.current;
             if (kb != null)
             {

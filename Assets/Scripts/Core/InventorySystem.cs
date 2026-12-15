@@ -119,6 +119,8 @@ namespace CubicTycoon
 
         private void Update()
         {
+            if (MainMenuController.IsBlockingGameplay) return;
+
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
 
@@ -513,7 +515,7 @@ namespace CubicTycoon
                 }
             }
 
-            // 2. Update collapsible 28-slot Backpack Grid (only unlocked slots are active!)
+            // 2. Update collapsible 28-slot Backpack Grid (unlocked slots interactive, locked slots show padlock!)
             if (backpackSlotWidgets != null)
             {
                 for (int i = 0; i < backpackSlotWidgets.Length; i++)
@@ -521,10 +523,12 @@ namespace CubicTycoon
                     var w = backpackSlotWidgets[i];
                     if (w == null) continue;
                     bool unlocked = i < MaxSlots;
-                    w.gameObject.SetActive(unlocked);
+                    w.gameObject.SetActive(true);
+                    w.SetLocked(!unlocked);
                     if (unlocked)
                     {
                         UpdateWidgetAtIndex(w, i, false);
+                        w.SetSelected(i == SelectedSlotIndex);
                     }
                 }
             }

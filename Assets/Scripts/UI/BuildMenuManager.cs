@@ -196,6 +196,15 @@ namespace CubicTycoon
         public Image[] tabBackgrounds;
         public GameObject[] tabPages;
 
+        [Header("Custom Cel-Shaded UI Theme Sprites (9-Slice)")]
+        public Sprite tabNormalSprite;
+        public Sprite tabSelectedSprite;
+        public Sprite cardNormalSprite;
+        public Sprite cardSelectedSprite;
+        public Sprite buildBtnReadySprite;
+        public Sprite buildBtnLockedSprite;
+        public Image[] tabGlowBars;
+
         [Header("Tab 0 — Machine")]
         public Text stationCostText;
         public Button placeStationButton;
@@ -422,6 +431,8 @@ namespace CubicTycoon
                 float t = _feedbackFlashTimer / 0.55f;
                 scanFeedbackBackground.color = Color.Lerp(FeedbackIdleColor, FeedbackFlashColor, t);
             }
+
+            if (MainMenuController.IsBlockingGameplay) return;
 
             Keyboard kb = Keyboard.current;
             if (kb != null)
@@ -681,6 +692,18 @@ namespace CubicTycoon
             if (cardRt == null) return;
 
             _highlightedCard = cardRt;
+            if (cardSelectedSprite != null)
+            {
+                var bgImg = cardRt.GetComponent<Image>();
+                if (bgImg != null)
+                {
+                    bgImg.sprite = cardSelectedSprite;
+                    bgImg.type = Image.Type.Sliced;
+                    bgImg.pixelsPerUnitMultiplier = 2.2f;
+                    bgImg.color = Color.white;
+                }
+            }
+
             _highlightedOutline = cardRt.GetComponent<Outline>();
             if (_highlightedOutline != null)
             {
@@ -688,17 +711,31 @@ namespace CubicTycoon
                 _savedOutlineColor = _highlightedOutline.effectColor;
                 _savedOutlineDistance = _highlightedOutline.effectDistance;
             }
-            else
+            else if (cardSelectedSprite == null)
             {
                 _createdHighlightOutline = true;
                 _highlightedOutline = cardRt.gameObject.AddComponent<Outline>();
             }
-            _highlightedOutline.effectColor = HighlightBorderColor;
-            _highlightedOutline.effectDistance = new Vector2(3.5f, -3.5f);
+            if (_highlightedOutline != null && cardSelectedSprite == null)
+            {
+                _highlightedOutline.effectColor = HighlightBorderColor;
+                _highlightedOutline.effectDistance = new Vector2(3.5f, -3.5f);
+            }
         }
 
         private void ClearCardHighlight()
         {
+            if (_highlightedCard != null && cardNormalSprite != null)
+            {
+                var bgImg = _highlightedCard.GetComponent<Image>();
+                if (bgImg != null)
+                {
+                    bgImg.sprite = cardNormalSprite;
+                    bgImg.type = Image.Type.Sliced;
+                    bgImg.pixelsPerUnitMultiplier = 2.2f;
+                    bgImg.color = Color.white;
+                }
+            }
             if (_highlightedOutline != null)
             {
                 if (_createdHighlightOutline)
@@ -756,9 +793,27 @@ namespace CubicTycoon
 
             for (int i = 0; i < tabPages.Length; i++)
             {
-                if (tabPages[i] != null) tabPages[i].SetActive(i == index);
+                bool active = (i == index);
+                if (tabPages[i] != null) tabPages[i].SetActive(active);
                 if (tabBackgrounds != null && i < tabBackgrounds.Length && tabBackgrounds[i] != null)
-                    tabBackgrounds[i].color = i == index ? TabActiveColor : TabIdleColor;
+                {
+                    if (tabSelectedSprite != null && tabNormalSprite != null)
+                    {
+                        tabBackgrounds[i].sprite = active ? tabSelectedSprite : tabNormalSprite;
+                        tabBackgrounds[i].type = Image.Type.Sliced;
+                        tabBackgrounds[i].pixelsPerUnitMultiplier = 3.0f;
+                        tabBackgrounds[i].color = Color.white;
+                    }
+                    else
+                    {
+                        tabBackgrounds[i].color = active ? TabActiveColor : TabIdleColor;
+                    }
+                    tabBackgrounds[i].transform.localScale = active ? new Vector3(1.06f, 1.06f, 1f) : Vector3.one;
+                }
+                if (tabGlowBars != null && i < tabGlowBars.Length && tabGlowBars[i] != null)
+                {
+                    tabGlowBars[i].gameObject.SetActive(active);
+                }
             }
             ScanInventoryAndRefresh(false);
             if (IsBuildMenuOpen) RebuildActiveTabCards();
@@ -986,7 +1041,20 @@ namespace CubicTycoon
             {
                 btn.interactable = canAfford;
                 var img = btn.GetComponent<Image>();
-                if (img != null) img.color = canAfford ? BtnReadyColor : BtnLockedColor;
+                if (img != null)
+                {
+                    if (buildBtnReadySprite != null)
+                    {
+                        img.sprite = canAfford ? buildBtnReadySprite : (buildBtnLockedSprite != null ? buildBtnLockedSprite : buildBtnReadySprite);
+                        img.type = Image.Type.Sliced;
+                        img.pixelsPerUnitMultiplier = 2.2f;
+                        img.color = canAfford ? Color.white : new Color(0.52f, 0.56f, 0.64f, 0.88f);
+                    }
+                    else
+                    {
+                        img.color = canAfford ? BtnReadyColor : BtnLockedColor;
+                    }
+                }
             }
             if (btnLabel != null)
                 btnLabel.text = canAfford ? readyText : "MANQUANT";
