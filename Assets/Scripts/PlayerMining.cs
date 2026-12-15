@@ -601,9 +601,10 @@ namespace CubicTycoon
                 wantMine = true;
             }
 
-            // 3. Desktop Left Mouse Click/Hold (allows clicking anywhere on viewport, even over transparent TouchLookArea!)
+            // 3. Desktop Left Mouse Click/Hold (allows clicking anywhere on viewport, even over transparent TouchLookArea;
+            // skipped while physical touch is active so iOS Safari touch never triggers phantom mouse swings!)
             Mouse mouse = Mouse.current;
-            if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.leftButton.isPressed))
+            if (mouse != null && !TouchPointerTracker.IsAnyTouchActive() && (mouse.leftButton.wasPressedThisFrame || mouse.leftButton.isPressed))
             {
                 Vector2 mousePos = mouse.position.ReadValue();
                 if (!IsPointerOverInteractiveUI(mousePos))

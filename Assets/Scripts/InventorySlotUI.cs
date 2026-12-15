@@ -9,7 +9,7 @@ namespace CubicTycoon
     /// Displays cel-shaded frame, item icon, bottom-right quantity text (e.g. x12),
     /// golden highlight border and smooth selection zoom.
     /// </summary>
-    public class InventorySlotUI : MonoBehaviour, IPointerClickHandler
+    public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerClickHandler
     {
         public int slotIndex;
         public Image frameImage;
@@ -67,6 +67,14 @@ namespace CubicTycoon
         private void Update()
         {
             transform.localScale = Vector3.Lerp(transform.localScale, _targetScale, Time.deltaTime * 14f);
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (_owner != null)
+            {
+                _owner.SelectSlot(slotIndex);
+            }
         }
 
         public void OnPointerClick(PointerEventData eventData)

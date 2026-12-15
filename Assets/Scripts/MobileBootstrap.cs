@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace CubicTycoon
 {
@@ -36,6 +37,14 @@ namespace CubicTycoon
             {
                 float scale = Mathf.Clamp(mobileBufferScale, 0.65f, 1.0f);
                 ScalableBufferManager.ResizeBuffers(scale, scale);
+            }
+
+            // Retina-friendly drag threshold so finger taps on buttons & hotbar slots never cancel
+            EventSystem es = EventSystem.current != null ? EventSystem.current : FindAnyObjectByType<EventSystem>();
+            if (es != null)
+            {
+                int threshold = Screen.dpi > 120f ? Mathf.Clamp(Mathf.RoundToInt(Screen.dpi * 0.08f), 20, 42) : 20;
+                if (es.pixelDragThreshold < threshold) es.pixelDragThreshold = threshold;
             }
         }
     }
