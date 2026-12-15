@@ -716,6 +716,23 @@ namespace CubicTycoon
             OnInventoryChanged?.Invoke();
         }
 
+        public void SetResourceSlotAndRefresh(int resourceSlotIndex, ResourceStack stack)
+        {
+            if (resourceSlotIndex < 0 || resourceSlotIndex >= ResourceSlotCapacity) return;
+            if (!stack.hasItem || stack.count <= 0)
+            {
+                _resourceSlots[resourceSlotIndex] = default;
+            }
+            else
+            {
+                stack.count = Mathf.Min(stack.count, maxStackPerSlot);
+                _resourceSlots[resourceSlotIndex] = stack;
+            }
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            OnSelectedSlotChanged?.Invoke(SelectedSlotIndex);
+        }
+
         public int MaxStackPerSlot => maxStackPerSlot;
 
         public Sprite GetIcon(ResourceType type)

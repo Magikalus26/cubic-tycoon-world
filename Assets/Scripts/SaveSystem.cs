@@ -68,6 +68,12 @@ namespace CubicTycoon
 
         public static SaveSystem Instance { get; private set; }
 
+        public static void SaveGame()
+        {
+            if (Instance != null) Instance.SaveNow(false);
+            else RequestImmediateSave();
+        }
+
         [Header("Core References")]
         public PlayerFPSController playerController;
         public InventorySystem inventory;

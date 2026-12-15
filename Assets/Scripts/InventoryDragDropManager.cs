@@ -1,0 +1,1079 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace CubicTycoon
+{
+    /// <summary>
+    /// Central Hybrid PC (Mouse) + iPhone 16e (Touch) Drag & Drop Manager:
+    /// - Floating DragGhostIcon on top of MobileHUD_Canvas (CanvasGroup.blocksRaycasts = false, scale 1.15f,
+    ///   +28px vertical touch offset so finger never hides the dragged icon on iPhone 16e).
+    /// - Universal drop rules: Move (empty), Merge (same stackable item), Swap (different item), Cancel (outside).
+    /// - Preserves AE2 Disk cellUuid and upgraded Chest tiers with ZERO item loss.
+    /// - Automatically binds DraggableSlotUI to Hotbar, Backpack, Chests, AE_DriveBay, and all Machine slots,
+    ///   plus provides a compact bottom Player Inventory Dock while any Machine / DriveBay window is open!
+    /// - Triggers SaveSystem.SaveGame() automatically after every successful transfer.
+    /// </summary>
+    public class InventoryDragDropManager : MonoBehaviour
+    {
+        public static InventoryDragDropManager Instance { get; private set; }
+
+        [Header("References")]
+        public InventorySystem inventory;
+        public ChestUIManager chestUI;
+        public AEUIManager aeUI;
+        public MachineUIManager machineUI;
+        public PlayerMining playerMining;
+
+        [Header("Floating Ghost Tuning")]
+        [SerializeField] private float ghostScale = 1.15f;
+        [SerializeField] private float touchVerticalOffsetPx = 28f;
+
+        public bool IsDragging => ActiveSource != null;
+        public DraggableSlotUI ActiveSource { get; private set; }
+        public RectTransform GhostRect => _ghostRoot;
+
+        private Canvas _rootCanvas;
+        private RectTransform _ghostRoot;
+        private Image _ghostIcon;
+        private Text _ghostCountText;
+        private bool _dropHandledThisDrag;
+
+        // Compact bottom Player Inventory Dock shown automatically over modal backdrop for Machine & DriveBay panels
+        private GameObject _machineDockRoot;
+        private readonly List<DockSlotView> _dockSlots = new List<DockSlotView>(27);
+        private bool _dockVisible;
+
+        private struct DockSlotView
+        {
+            public GameObject root;
+            public Image icon;
+            public Text count;
+            public DraggableSlotUI drag;
+        }
+
+        public static InventoryDragDropManager EnsureInstance()
+        {
+            if (Instance != null) return Instance;
+            Instance = FindAnyObjectByType<InventoryDragDropManager>();
+            if (Instance != null) return Instance;
+
+            GameObject canvasGo = GameObject.Find("MobileHUD_Canvas");
+            if (canvasGo != null)
+            {
+                Instance = canvasGo.AddComponent<InventoryDragDropManager>();
+            }
+            else
+            {
+                var go = new GameObject("InventoryDragDropManager");
+                Instance = go.AddComponent<InventoryDragDropManager>();
+            }
+            return Instance;
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            Instance = this;
+            ResolveReferences();
+        }
+
+        private void Start()
+        {
+            ResolveReferences();
+            BuildGhostOverlay();
+            BuildMachineInventoryDock();
+            BindAllStaticSlots();
+
+            if (inventory != null)
+            {
+                inventory.OnInventoryChanged += RefreshMachineDock;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (inventory != null)
+                inventory.OnInventoryChanged -= RefreshMachineDock;
+            if (Instance == this) Instance = null;
+        }
+
+        private void ResolveReferences()
+        {
+            if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
+            if (chestUI == null) chestUI = FindAnyObjectByType<ChestUIManager>();
+            if (aeUI == null) aeUI = FindAnyObjectByType<AEUIManager>();
+            if (machineUI == null) machineUI = FindAnyObjectByType<MachineUIManager>();
+            if (playerMining == null) playerMining = FindAnyObjectByType<PlayerMining>();
+            if (_rootCanvas == null)
+            {
+                var go = GameObject.Find("MobileHUD_Canvas");
+                if (go != null) _rootCanvas = go.GetComponent<Canvas>();
+                if (_rootCanvas == null) _rootCanvas = FindAnyObjectByType<Canvas>();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            // Keep compact Player Inventory Dock visible whenever a Machine or AE DriveBay panel is open!
+            bool needDock = (machineUI != null && machineUI.IsMachineUIOpen) ||
+                            (aeUI != null && aeUI.ActiveDriveBay != null && aeUI.driveBayPanelRoot != null && aeUI.driveBayPanelRoot.activeSelf);
+
+            if (_machineDockRoot != null && needDock != _dockVisible)
+            {
+                _dockVisible = needDock;
+                _machineDockRoot.SetActive(_dockVisible);
+                if (_dockVisible)
+                {
+                    _machineDockRoot.transform.SetAsLastSibling();
+                    if (_ghostRoot != null) _ghostRoot.SetAsLastSibling();
+                    RefreshMachineDock();
+                }
+            }
+        }
+
+        // ==========================================================
+        // AUTO-BINDING ALL INVENTORY / CHEST / AE / MACHINE SLOTS
+        // ==========================================================
+        public void BindAllStaticSlots()
+        {
+            ResolveReferences();
+
+            // 1. Hotbar (Slots 1..4) & Extended Backpack (Slots 1..28)
+            if (inventory != null)
+            {
+                if (inventory.slotWidgets != null)
+                {
+                    for (int i = 0; i < inventory.slotWidgets.Length; i++)
+                    {
+                        if (inventory.slotWidgets[i] == null) continue;
+                        if (i == 0)
+                            DraggableSlotUI.Bind(inventory.slotWidgets[i].gameObject, DragSlotKind.PlayerPickaxeLocked, 0);
+                        else
+                            DraggableSlotUI.Bind(inventory.slotWidgets[i].gameObject, DragSlotKind.PlayerResource, i - 1);
+                    }
+                }
+                if (inventory.backpackSlotWidgets != null)
+                {
+                    for (int i = 0; i < inventory.backpackSlotWidgets.Length; i++)
+                    {
+                        if (inventory.backpackSlotWidgets[i] == null) continue;
+                        if (i == 0)
+                            DraggableSlotUI.Bind(inventory.backpackSlotWidgets[i].gameObject, DragSlotKind.PlayerPickaxeLocked, 0);
+                        else
+                            DraggableSlotUI.Bind(inventory.backpackSlotWidgets[i].gameObject, DragSlotKind.PlayerResource, i - 1);
+                    }
+                }
+            }
+
+            // 2. Chest Split-Screen (Player 27 slots + Chest 15 slots)
+            if (chestUI != null)
+            {
+                if (chestUI.playerSlotButtons != null)
+                {
+                    for (int i = 0; i < chestUI.playerSlotButtons.Length; i++)
+                        if (chestUI.playerSlotButtons[i] != null)
+                            DraggableSlotUI.Bind(chestUI.playerSlotButtons[i].gameObject, DragSlotKind.PlayerResource, i);
+                }
+                if (chestUI.chestSlotButtons != null)
+                {
+                    for (int i = 0; i < chestUI.chestSlotButtons.Length; i++)
+                        if (chestUI.chestSlotButtons[i] != null)
+                            DraggableSlotUI.Bind(chestUI.chestSlotButtons[i].gameObject, DragSlotKind.ChestSlot, i);
+                }
+            }
+
+            // 3. AE Drive Bay (8 disk slots)
+            if (aeUI != null && aeUI.baySlotButtons != null)
+            {
+                for (int i = 0; i < aeUI.baySlotButtons.Length; i++)
+                    if (aeUI.baySlotButtons[i] != null)
+                        DraggableSlotUI.Bind(aeUI.baySlotButtons[i].gameObject, DragSlotKind.AEDriveBaySlot, i);
+            }
+
+            // 4. Industrial Machines (Furnace, Crusher, CoalGen, RoostSingle, RoostBreeder)
+            if (machineUI != null)
+            {
+                if (machineUI.furnaceInputSlotBtn != null)
+                    DraggableSlotUI.Bind(machineUI.furnaceInputSlotBtn.gameObject, DragSlotKind.FurnaceInput, 0);
+                if (machineUI.furnaceCoalSlotBtn != null)
+                    DraggableSlotUI.Bind(machineUI.furnaceCoalSlotBtn.gameObject, DragSlotKind.FurnaceCoal, 0);
+                if (machineUI.furnaceOutputSlotBtn != null)
+                    DraggableSlotUI.Bind(machineUI.furnaceOutputSlotBtn.gameObject, DragSlotKind.FurnaceOutput, 0);
+
+                if (machineUI.crusherInputSlotBtn != null)
+                    DraggableSlotUI.Bind(machineUI.crusherInputSlotBtn.gameObject, DragSlotKind.CrusherInput, 0);
+                if (machineUI.crusherOutputSlotBtn != null)
+                    DraggableSlotUI.Bind(machineUI.crusherOutputSlotBtn.gameObject, DragSlotKind.CrusherOutput, 0);
+
+                if (machineUI.coalGenDepositBtn != null)
+                    DraggableSlotUI.Bind(machineUI.coalGenDepositBtn.gameObject, DragSlotKind.CoalGenFuel, 0);
+                if (machineUI.coalGenWithdrawBtn != null)
+                    DraggableSlotUI.Bind(machineUI.coalGenWithdrawBtn.gameObject, DragSlotKind.CoalGenFuel, 0);
+
+                if (machineUI.roostSingleChickenSlotBtn != null)
+                    DraggableSlotUI.Bind(machineUI.roostSingleChickenSlotBtn.gameObject, DragSlotKind.RoostSingleChicken, 0);
+                if (machineUI.roostSingleOutputSlotBtn != null)
+                    DraggableSlotUI.Bind(machineUI.roostSingleOutputSlotBtn.gameObject, DragSlotKind.RoostSingleOutput, 0);
+
+                if (machineUI.roostBreederParentABtn != null)
+                    DraggableSlotUI.Bind(machineUI.roostBreederParentABtn.gameObject, DragSlotKind.RoostBreederParentA, 0);
+                if (machineUI.roostBreederParentBBtn != null)
+                    DraggableSlotUI.Bind(machineUI.roostBreederParentBBtn.gameObject, DragSlotKind.RoostBreederParentB, 0);
+                if (machineUI.roostBreederOffspringBtn != null)
+                    DraggableSlotUI.Bind(machineUI.roostBreederOffspringBtn.gameObject, DragSlotKind.RoostBreederOffspring, 0);
+            }
+        }
+
+        // ==========================================================
+        // DRAG LIFECYCLE & FLOATING GHOST ICON (+28px TOUCH OFFSET)
+        // ==========================================================
+        public bool BeginDrag(DraggableSlotUI source, PointerEventData eventData)
+        {
+            if (source == null || !TryPeekSlot(source, out var stack) || !stack.hasItem || stack.count <= 0)
+                return false;
+
+            ActiveSource = source;
+            _dropHandledThisDrag = false;
+
+            if (_ghostRoot == null) BuildGhostOverlay();
+            if (_ghostRoot != null)
+            {
+                _ghostRoot.gameObject.SetActive(true);
+                _ghostRoot.SetAsLastSibling();
+                _ghostRoot.localScale = Vector3.one * ghostScale;
+
+                Sprite sp = inventory != null ? inventory.GetIcon(stack.resourceType) : null;
+                if (_ghostIcon != null)
+                {
+                    _ghostIcon.sprite = sp;
+                    _ghostIcon.enabled = sp != null;
+                    _ghostIcon.color = Color.white;
+                }
+                if (_ghostCountText != null)
+                {
+                    _ghostCountText.text = stack.count > 1 ? $"x{stack.count}" : "";
+                }
+                UpdateDragPosition(eventData);
+            }
+            return true;
+        }
+
+        public void UpdateDragPosition(PointerEventData eventData)
+        {
+            if (_ghostRoot == null || eventData == null) return;
+
+            bool isTouch = Application.isMobilePlatform;
+            if (eventData is ExtendedPointerEventData ext)
+                isTouch = ext.pointerType == UIPointerType.Touch;
+
+            float scaleFactor = _rootCanvas != null && _rootCanvas.scaleFactor > 0.01f ? _rootCanvas.scaleFactor : 1f;
+            Vector2 pos = eventData.position;
+            if (isTouch)
+                pos.y += Mathf.Max(touchVerticalOffsetPx, touchVerticalOffsetPx * scaleFactor);
+
+            _ghostRoot.position = pos;
+        }
+
+        public void HandleDropOn(DraggableSlotUI target, PointerEventData eventData)
+        {
+            if (ActiveSource == null || target == null) return;
+            _dropHandledThisDrag = true;
+            TryPerformDrop(ActiveSource, target);
+            FinishGhost();
+        }
+
+        public void EndActiveDrag(DraggableSlotUI source, PointerEventData eventData)
+        {
+            if (ActiveSource != source) return;
+            // If dropped outside any valid slot, nothing was mutated -> clean cancel with zero loss!
+            FinishGhost();
+        }
+
+        public void CancelActiveDrag(DraggableSlotUI source)
+        {
+            if (ActiveSource != source) return;
+            FinishGhost();
+        }
+
+        private void FinishGhost()
+        {
+            ActiveSource = null;
+            _dropHandledThisDrag = false;
+            if (_ghostRoot != null) _ghostRoot.gameObject.SetActive(false);
+        }
+
+        // ==========================================================
+        // UNIVERSAL SLOT PEEK & ATOMIC DROP MATRIX
+        // ==========================================================
+        public bool TryPeekSlot(DraggableSlotUI slot, out InventorySystem.ResourceStack stack)
+        {
+            stack = default;
+            if (slot == null) return false;
+            ResolveReferences();
+
+            switch (slot.slotKind)
+            {
+                case DragSlotKind.PlayerResource:
+                    if (inventory == null) return false;
+                    stack = inventory.GetResourceSlot(slot.slotIndex);
+                    return true;
+
+                case DragSlotKind.ChestSlot:
+                    if (chestUI == null || chestUI.ActiveChest == null) return false;
+                    stack = chestUI.ActiveChest.GetSlot(slot.slotIndex);
+                    return true;
+
+                case DragSlotKind.AEDriveBaySlot:
+                    if (aeUI == null || aeUI.ActiveDriveBay == null) return false;
+                    var cell = aeUI.ActiveDriveBay.GetMountedCell(slot.slotIndex);
+                    if (cell != null)
+                    {
+                        stack = new InventorySystem.ResourceStack
+                        {
+                            hasItem = true,
+                            resourceType = cell.GetDiskResourceType(),
+                            count = 1,
+                            cellUuid = cell.uuid
+                        };
+                    }
+                    return true;
+
+                case DragSlotKind.FurnaceInput:
+                    if (machineUI == null || machineUI.ActiveFurnace == null) return false;
+                    if (machineUI.ActiveFurnace.InputCount > 0)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveFurnace.InputType, count = machineUI.ActiveFurnace.InputCount };
+                    return true;
+
+                case DragSlotKind.FurnaceCoal:
+                    if (machineUI == null || machineUI.ActiveFurnace == null) return false;
+                    if (machineUI.ActiveFurnace.SecondaryCoalCount > 0)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Coal, count = machineUI.ActiveFurnace.SecondaryCoalCount };
+                    return true;
+
+                case DragSlotKind.FurnaceOutput:
+                    if (machineUI == null || machineUI.ActiveFurnace == null) return false;
+                    if (machineUI.ActiveFurnace.OutputCount > 0)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveFurnace.OutputType, count = machineUI.ActiveFurnace.OutputCount };
+                    return true;
+
+                case DragSlotKind.CrusherInput:
+                    if (machineUI == null || machineUI.ActiveCrusher == null) return false;
+                    if (machineUI.ActiveCrusher.InputCount > 0)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveCrusher.InputType, count = machineUI.ActiveCrusher.InputCount };
+                    return true;
+
+                case DragSlotKind.CrusherOutput:
+                    if (machineUI == null || machineUI.ActiveCrusher == null) return false;
+                    if (machineUI.ActiveCrusher.OutputCount > 0)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveCrusher.OutputType, count = machineUI.ActiveCrusher.OutputCount };
+                    return true;
+
+                case DragSlotKind.CoalGenFuel:
+                    if (machineUI == null || machineUI.ActiveCoalGen == null) return false;
+                    if (machineUI.ActiveCoalGen.CoalStored > 0)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Coal, count = machineUI.ActiveCoalGen.CoalStored };
+                    return true;
+
+                case DragSlotKind.RoostSingleChicken:
+                    if (machineUI == null || machineUI.ActiveRoostSingle == null) return false;
+                    if (machineUI.ActiveRoostSingle.HasChicken)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveRoostSingle.ChickenType, count = 1 };
+                    return true;
+
+                case DragSlotKind.RoostSingleOutput:
+                    if (machineUI == null || machineUI.ActiveRoostSingle == null) return false;
+                    if (machineUI.ActiveRoostSingle.OutputCount > 0)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveRoostSingle.OutputResourceType, count = machineUI.ActiveRoostSingle.OutputCount };
+                    return true;
+
+                case DragSlotKind.RoostBreederParentA:
+                    if (machineUI == null || machineUI.ActiveRoostBreeder == null) return false;
+                    if (machineUI.ActiveRoostBreeder.HasParentA)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveRoostBreeder.ParentA, count = 1 };
+                    return true;
+
+                case DragSlotKind.RoostBreederParentB:
+                    if (machineUI == null || machineUI.ActiveRoostBreeder == null) return false;
+                    if (machineUI.ActiveRoostBreeder.HasParentB)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveRoostBreeder.ParentB, count = 1 };
+                    return true;
+
+                case DragSlotKind.RoostBreederOffspring:
+                    if (machineUI == null || machineUI.ActiveRoostBreeder == null) return false;
+                    if (machineUI.ActiveRoostBreeder.OffspringCount > 0)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveRoostBreeder.OffspringType, count = machineUI.ActiveRoostBreeder.OffspringCount };
+                    return true;
+            }
+            return false;
+        }
+
+        public bool TryPerformDrop(DraggableSlotUI src, DraggableSlotUI dst)
+        {
+            if (src == null || dst == null) return false;
+            if (src.slotKind == dst.slotKind && src.slotIndex == dst.slotIndex) return false;
+            if (src.slotKind == DragSlotKind.PlayerPickaxeLocked || dst.slotKind == DragSlotKind.PlayerPickaxeLocked)
+                return false;
+
+            ResolveReferences();
+            if (!TryPeekSlot(src, out var srcStack) || !srcStack.hasItem || srcStack.count <= 0)
+                return false;
+
+            bool moved = false;
+
+            // 1. General Inventory / Chest Pair (supports Move, Merge, Swap + AE2 Disk UUID preservation!)
+            if (IsGeneralStorageSlot(src.slotKind) && IsGeneralStorageSlot(dst.slotKind))
+            {
+                moved = TransferBetweenGeneralSlots(src, dst);
+            }
+            // 2. AE2 Drive Bay Pair (Player <-> DriveBay or DriveBay <-> DriveBay — strictly Disks only!)
+            else if (src.slotKind == DragSlotKind.AEDriveBaySlot || dst.slotKind == DragSlotKind.AEDriveBaySlot)
+            {
+                moved = TransferInvolvingDriveBay(src, dst, srcStack);
+            }
+            // 3. Machine Input / Output Pair (Player <-> Furnace / Crusher / CoalGen / RoostSingle / RoostBreeder)
+            else if (src.slotKind == DragSlotKind.PlayerResource && IsMachineSlot(dst.slotKind))
+            {
+                moved = TransferPlayerToMachine(src.slotIndex, srcStack, dst.slotKind);
+            }
+            else if (IsMachineSlot(src.slotKind) && dst.slotKind == DragSlotKind.PlayerResource)
+            {
+                moved = TransferMachineToPlayer(src.slotKind, dst.slotIndex);
+            }
+
+            if (moved)
+            {
+                RefreshAllOpenUIs();
+                SaveSystem.SaveGame();
+            }
+            return moved;
+        }
+
+        private static bool IsGeneralStorageSlot(DragSlotKind k) =>
+            k == DragSlotKind.PlayerResource || k == DragSlotKind.ChestSlot;
+
+        private static bool IsMachineSlot(DragSlotKind k) =>
+            k == DragSlotKind.FurnaceInput || k == DragSlotKind.FurnaceCoal || k == DragSlotKind.FurnaceOutput ||
+            k == DragSlotKind.CrusherInput || k == DragSlotKind.CrusherOutput ||
+            k == DragSlotKind.CoalGenFuel ||
+            k == DragSlotKind.RoostSingleChicken || k == DragSlotKind.RoostSingleOutput ||
+            k == DragSlotKind.RoostBreederParentA || k == DragSlotKind.RoostBreederParentB || k == DragSlotKind.RoostBreederOffspring;
+
+        private bool TransferBetweenGeneralSlots(DraggableSlotUI src, DraggableSlotUI dst)
+        {
+            if (!TryPeekSlot(src, out var s) || !s.hasItem || s.count <= 0) return false;
+            if (!TryPeekSlot(dst, out var d)) return false;
+
+            int dstMax = dst.slotKind == DragSlotKind.PlayerResource
+                ? (inventory != null ? inventory.MaxStackPerSlot : 20)
+                : (chestUI != null && chestUI.ActiveChest != null ? chestUI.ActiveChest.MaxStackPerSlot : 20);
+
+            bool sIsDisk = ResourceNode.IsAEDisk(s.resourceType, out _, out _);
+
+            // Case 1: Target empty -> Move full stack (including cellUuid!)
+            if (!d.hasItem || d.count <= 0)
+            {
+                WriteGeneralSlot(dst, s);
+                WriteGeneralSlot(src, default);
+                return true;
+            }
+
+            // Case 2: Same stackable item (never stack AE2 disks!) -> Merge
+            if (!sIsDisk && d.resourceType == s.resourceType && d.count < dstMax)
+            {
+                int space = dstMax - d.count;
+                int move = Mathf.Min(space, s.count);
+                d.count += move;
+                s.count -= move;
+                WriteGeneralSlot(dst, d);
+                WriteGeneralSlot(src, s.count > 0 ? s : default);
+                return true;
+            }
+
+            // Case 3: Different item (or full stack / disk) -> Atomic Swap
+            WriteGeneralSlot(dst, s);
+            WriteGeneralSlot(src, d);
+            return true;
+        }
+
+        private void WriteGeneralSlot(DraggableSlotUI slot, InventorySystem.ResourceStack stack)
+        {
+            if (slot.slotKind == DragSlotKind.PlayerResource && inventory != null)
+            {
+                inventory.SetResourceSlotAndRefresh(slot.slotIndex, stack);
+            }
+            else if (slot.slotKind == DragSlotKind.ChestSlot && chestUI != null && chestUI.ActiveChest != null)
+            {
+                chestUI.ActiveChest.SetSlotRaw(slot.slotIndex, stack);
+            }
+        }
+
+        private bool TransferInvolvingDriveBay(DraggableSlotUI src, DraggableSlotUI dst, InventorySystem.ResourceStack srcStack)
+        {
+            if (aeUI == null || aeUI.ActiveDriveBay == null || inventory == null) return false;
+            var bay = aeUI.ActiveDriveBay;
+
+            // Bay -> Bay (move or swap disks cleanly between slots 0..7)
+            if (src.slotKind == DragSlotKind.AEDriveBaySlot && dst.slotKind == DragSlotKind.AEDriveBaySlot)
+            {
+                var cellA = bay.RemoveCell(src.slotIndex);
+                if (cellA == null) return false;
+                var cellB = bay.RemoveCell(dst.slotIndex);
+                bay.InsertCell(dst.slotIndex, cellA);
+                if (cellB != null) bay.InsertCell(src.slotIndex, cellB);
+                return true;
+            }
+
+            // Player -> Bay (STRICTLY AE2 disks only!)
+            if (src.slotKind == DragSlotKind.PlayerResource && dst.slotKind == DragSlotKind.AEDriveBaySlot)
+            {
+                if (!ResourceNode.IsAEDisk(srcStack.resourceType, out var cat, out var tier))
+                {
+                    if (playerMining != null)
+                        playerMining.ShowExternalToast("Seuls les disques AE2 vont dans la Baie !", new Color(1f, 0.42f, 0.28f));
+                    return false;
+                }
+
+                var cellToInsert = AENetworkManager.EnsureInstance().GetOrCreateCell(srcStack.cellUuid, cat, tier);
+                var existingBayCell = bay.RemoveCell(dst.slotIndex);
+
+                if (!bay.InsertCell(dst.slotIndex, cellToInsert))
+                {
+                    // Rollback safely
+                    if (existingBayCell != null) bay.InsertCell(dst.slotIndex, existingBayCell);
+                    return false;
+                }
+
+                // Swap existing bay disk into the source player slot, or clear source player slot!
+                if (existingBayCell != null)
+                {
+                    inventory.SetResourceSlotAndRefresh(src.slotIndex, new InventorySystem.ResourceStack
+                    {
+                        hasItem = true,
+                        resourceType = existingBayCell.GetDiskResourceType(),
+                        count = 1,
+                        cellUuid = existingBayCell.uuid
+                    });
+                }
+                else
+                {
+                    inventory.SetResourceSlotAndRefresh(src.slotIndex, default);
+                }
+                return true;
+            }
+
+            // Bay -> Player (empty target or swap with another disk in player slot!)
+            if (src.slotKind == DragSlotKind.AEDriveBaySlot && dst.slotKind == DragSlotKind.PlayerResource)
+            {
+                var dstStack = inventory.GetResourceSlot(dst.slotIndex);
+                if (dstStack.hasItem && dstStack.count > 0)
+                {
+                    // Swap only if player target slot ALSO holds an AE2 disk!
+                    if (!ResourceNode.IsAEDisk(dstStack.resourceType, out var dCat, out var dTier))
+                    {
+                        if (playerMining != null)
+                            playerMining.ShowExternalToast("Déposez le disque sur une case vide ou un autre disque !", new Color(1f, 0.72f, 0.28f));
+                        return false;
+                    }
+                    var removedFromBay = bay.RemoveCell(src.slotIndex);
+                    if (removedFromBay == null) return false;
+                    var fromPlayerCell = AENetworkManager.EnsureInstance().GetOrCreateCell(dstStack.cellUuid, dCat, dTier);
+                    bay.InsertCell(src.slotIndex, fromPlayerCell);
+                    inventory.SetResourceSlotAndRefresh(dst.slotIndex, new InventorySystem.ResourceStack
+                    {
+                        hasItem = true,
+                        resourceType = removedFromBay.GetDiskResourceType(),
+                        count = 1,
+                        cellUuid = removedFromBay.uuid
+                    });
+                    return true;
+                }
+                else
+                {
+                    var removedFromBay = bay.RemoveCell(src.slotIndex);
+                    if (removedFromBay == null) return false;
+                    inventory.SetResourceSlotAndRefresh(dst.slotIndex, new InventorySystem.ResourceStack
+                    {
+                        hasItem = true,
+                        resourceType = removedFromBay.GetDiskResourceType(),
+                        count = 1,
+                        cellUuid = removedFromBay.uuid
+                    });
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool TransferPlayerToMachine(int playerSlotIdx, InventorySystem.ResourceStack srcStack, DragSlotKind dstKind)
+        {
+            if (inventory == null || machineUI == null) return false;
+
+            switch (dstKind)
+            {
+                case DragSlotKind.FurnaceInput:
+                    if (machineUI.ActiveFurnace == null) return false;
+                    if (!ElectricFurnace.CanAcceptPrimaryInput(srcStack.resourceType)) return false;
+                    // If furnace has a different input item, swap cleanly!
+                    if (machineUI.ActiveFurnace.InputCount > 0 && machineUI.ActiveFurnace.InputType != srcStack.resourceType)
+                    {
+                        int oldCnt = machineUI.ActiveFurnace.RemovePrimaryInput(machineUI.ActiveFurnace.InputCount, out ResourceType oldType);
+                        int added = machineUI.ActiveFurnace.AddPrimaryInput(srcStack.resourceType, srcStack.count);
+                        if (added > 0)
+                        {
+                            inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = oldType, count = oldCnt });
+                            return true;
+                        }
+                        machineUI.ActiveFurnace.AddPrimaryInput(oldType, oldCnt);
+                        return false;
+                    }
+                    {
+                        int added = machineUI.ActiveFurnace.AddPrimaryInput(srcStack.resourceType, srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
+
+                case DragSlotKind.FurnaceCoal:
+                    if (machineUI.ActiveFurnace == null || srcStack.resourceType != ResourceType.Coal) return false;
+                    {
+                        int added = machineUI.ActiveFurnace.AddSecondaryCoal(srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
+
+                case DragSlotKind.CrusherInput:
+                    if (machineUI.ActiveCrusher == null || !OreCrusher.TryGetOutputFor(srcStack.resourceType, out _)) return false;
+                    if (machineUI.ActiveCrusher.InputCount > 0 && machineUI.ActiveCrusher.InputType != srcStack.resourceType)
+                    {
+                        int oldCnt = machineUI.ActiveCrusher.RemoveInput(machineUI.ActiveCrusher.InputCount, out ResourceType oldType);
+                        int added = machineUI.ActiveCrusher.AddInput(srcStack.resourceType, srcStack.count);
+                        if (added > 0)
+                        {
+                            inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = oldType, count = oldCnt });
+                            return true;
+                        }
+                        machineUI.ActiveCrusher.AddInput(oldType, oldCnt);
+                        return false;
+                    }
+                    {
+                        int added = machineUI.ActiveCrusher.AddInput(srcStack.resourceType, srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
+
+                case DragSlotKind.CoalGenFuel:
+                    if (machineUI.ActiveCoalGen == null || srcStack.resourceType != ResourceType.Coal) return false;
+                    {
+                        int added = machineUI.ActiveCoalGen.AddCoal(srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
+
+                case DragSlotKind.RoostSingleChicken:
+                    if (machineUI.ActiveRoostSingle == null || !ResourceNode.IsChicken(srcStack.resourceType)) return false;
+                    if (machineUI.ActiveRoostSingle.HasChicken)
+                    {
+                        // Swap chickens if single count
+                        if (srcStack.count != 1) return false;
+                        machineUI.ActiveRoostSingle.RemoveChicken(out ResourceType oldC);
+                        machineUI.ActiveRoostSingle.SetChicken(srcStack.resourceType);
+                        inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = oldC, count = 1 });
+                        return true;
+                    }
+                    if (!machineUI.ActiveRoostSingle.SetChicken(srcStack.resourceType)) return false;
+                    DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                    return true;
+
+                case DragSlotKind.RoostBreederParentA:
+                    if (machineUI.ActiveRoostBreeder == null || !ResourceNode.IsChicken(srcStack.resourceType)) return false;
+                    if (machineUI.ActiveRoostBreeder.HasParentA)
+                    {
+                        if (srcStack.count != 1) return false;
+                        machineUI.ActiveRoostBreeder.RemoveParentA(out ResourceType oldA);
+                        machineUI.ActiveRoostBreeder.SetParentA(srcStack.resourceType);
+                        inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = oldA, count = 1 });
+                        return true;
+                    }
+                    if (!machineUI.ActiveRoostBreeder.SetParentA(srcStack.resourceType)) return false;
+                    DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                    return true;
+
+                case DragSlotKind.RoostBreederParentB:
+                    if (machineUI.ActiveRoostBreeder == null || !ResourceNode.IsChicken(srcStack.resourceType)) return false;
+                    if (machineUI.ActiveRoostBreeder.HasParentB)
+                    {
+                        if (srcStack.count != 1) return false;
+                        machineUI.ActiveRoostBreeder.RemoveParentB(out ResourceType oldB);
+                        machineUI.ActiveRoostBreeder.SetParentB(srcStack.resourceType);
+                        inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = oldB, count = 1 });
+                        return true;
+                    }
+                    if (!machineUI.ActiveRoostBreeder.SetParentB(srcStack.resourceType)) return false;
+                    DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                    return true;
+            }
+            return false;
+        }
+
+        private bool TransferMachineToPlayer(DragSlotKind srcKind, int playerSlotIdx)
+        {
+            if (inventory == null || machineUI == null) return false;
+            var dst = inventory.GetResourceSlot(playerSlotIdx);
+            int maxStack = inventory.MaxStackPerSlot;
+
+            // Compute available capacity in the specific target player slot
+            int CalcSpace(ResourceType itemType)
+            {
+                if (!dst.hasItem || dst.count <= 0) return maxStack;
+                if (dst.resourceType == itemType && dst.count < maxStack) return maxStack - dst.count;
+                return 0;
+            }
+
+            void DepositIntoTargetSlot(ResourceType itemType, int qty)
+            {
+                if (qty <= 0) return;
+                if (!dst.hasItem || dst.count <= 0)
+                    inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = itemType, count = qty });
+                else
+                {
+                    dst.count += qty;
+                    inventory.SetResourceSlotAndRefresh(playerSlotIdx, dst);
+                }
+            }
+
+            switch (srcKind)
+            {
+                case DragSlotKind.FurnaceInput:
+                    if (machineUI.ActiveFurnace == null || machineUI.ActiveFurnace.InputCount <= 0) return false;
+                    {
+                        int sp = CalcSpace(machineUI.ActiveFurnace.InputType);
+                        if (sp <= 0) return false;
+                        int taken = machineUI.ActiveFurnace.RemovePrimaryInput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.FurnaceCoal:
+                    if (machineUI.ActiveFurnace == null || machineUI.ActiveFurnace.SecondaryCoalCount <= 0) return false;
+                    {
+                        int sp = CalcSpace(ResourceType.Coal);
+                        if (sp <= 0) return false;
+                        int taken = machineUI.ActiveFurnace.RemoveSecondaryCoal(sp);
+                        DepositIntoTargetSlot(ResourceType.Coal, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.FurnaceOutput:
+                    if (machineUI.ActiveFurnace == null || machineUI.ActiveFurnace.OutputCount <= 0) return false;
+                    {
+                        int sp = CalcSpace(machineUI.ActiveFurnace.OutputType);
+                        if (sp <= 0) return false;
+                        int taken = machineUI.ActiveFurnace.RemoveOutput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.CrusherInput:
+                    if (machineUI.ActiveCrusher == null || machineUI.ActiveCrusher.InputCount <= 0) return false;
+                    {
+                        int sp = CalcSpace(machineUI.ActiveCrusher.InputType);
+                        if (sp <= 0) return false;
+                        int taken = machineUI.ActiveCrusher.RemoveInput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.CrusherOutput:
+                    if (machineUI.ActiveCrusher == null || machineUI.ActiveCrusher.OutputCount <= 0) return false;
+                    {
+                        int sp = CalcSpace(machineUI.ActiveCrusher.OutputType);
+                        if (sp <= 0) return false;
+                        int taken = machineUI.ActiveCrusher.RemoveOutput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.CoalGenFuel:
+                    if (machineUI.ActiveCoalGen == null || machineUI.ActiveCoalGen.CoalStored <= 0) return false;
+                    {
+                        int sp = CalcSpace(ResourceType.Coal);
+                        if (sp <= 0) return false;
+                        int taken = machineUI.ActiveCoalGen.RemoveCoal(sp);
+                        DepositIntoTargetSlot(ResourceType.Coal, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.RoostSingleChicken:
+                    if (machineUI.ActiveRoostSingle == null || !machineUI.ActiveRoostSingle.HasChicken) return false;
+                    {
+                        if (CalcSpace(machineUI.ActiveRoostSingle.ChickenType) <= 0) return false;
+                        if (!machineUI.ActiveRoostSingle.RemoveChicken(out ResourceType c)) return false;
+                        DepositIntoTargetSlot(c, 1);
+                        return true;
+                    }
+                case DragSlotKind.RoostSingleOutput:
+                    if (machineUI.ActiveRoostSingle == null || machineUI.ActiveRoostSingle.OutputCount <= 0) return false;
+                    {
+                        int sp = CalcSpace(machineUI.ActiveRoostSingle.OutputResourceType);
+                        if (sp <= 0) return false;
+                        int taken = machineUI.ActiveRoostSingle.CollectOutput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.RoostBreederParentA:
+                    if (machineUI.ActiveRoostBreeder == null || !machineUI.ActiveRoostBreeder.HasParentA) return false;
+                    {
+                        if (CalcSpace(machineUI.ActiveRoostBreeder.ParentA) <= 0) return false;
+                        if (!machineUI.ActiveRoostBreeder.RemoveParentA(out ResourceType pA)) return false;
+                        DepositIntoTargetSlot(pA, 1);
+                        return true;
+                    }
+                case DragSlotKind.RoostBreederParentB:
+                    if (machineUI.ActiveRoostBreeder == null || !machineUI.ActiveRoostBreeder.HasParentB) return false;
+                    {
+                        if (CalcSpace(machineUI.ActiveRoostBreeder.ParentB) <= 0) return false;
+                        if (!machineUI.ActiveRoostBreeder.RemoveParentB(out ResourceType pB)) return false;
+                        DepositIntoTargetSlot(pB, 1);
+                        return true;
+                    }
+                case DragSlotKind.RoostBreederOffspring:
+                    if (machineUI.ActiveRoostBreeder == null || machineUI.ActiveRoostBreeder.OffspringCount <= 0) return false;
+                    {
+                        int sp = CalcSpace(machineUI.ActiveRoostBreeder.OffspringType);
+                        if (sp <= 0) return false;
+                        int taken = machineUI.ActiveRoostBreeder.CollectOffspring(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+            }
+            return false;
+        }
+
+        private void DeductFromPlayerSlot(int playerSlotIdx, InventorySystem.ResourceStack srcStack, int deducted)
+        {
+            srcStack.count -= deducted;
+            inventory.SetResourceSlotAndRefresh(playerSlotIdx, srcStack.count > 0 ? srcStack : default);
+        }
+
+        public void RefreshAllOpenUIs()
+        {
+            if (inventory != null) inventory.RefreshAllUI();
+            if (chestUI != null && chestUI.IsChestUIOpen) chestUI.RefreshUI();
+            if (aeUI != null && aeUI.ActiveDriveBay != null) aeUI.RefreshDriveBayUI();
+            if (machineUI != null && machineUI.IsMachineUIOpen) machineUI.RefreshActiveUI();
+            RefreshMachineDock();
+        }
+
+        // ==========================================================
+        // FLOATING DRAG GHOST ICON + MACHINE INVENTORY DOCK UI
+        // ==========================================================
+        private void BuildGhostOverlay()
+        {
+            if (_rootCanvas == null || _ghostRoot != null) return;
+
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+            GameObject go = new GameObject("DragGhostIcon", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
+            go.transform.SetParent(_rootCanvas.transform, false);
+            _ghostRoot = go.GetComponent<RectTransform>();
+            _ghostRoot.sizeDelta = new Vector2(86f, 86f);
+            _ghostRoot.pivot = new Vector2(0.5f, 0.5f);
+
+            var cg = go.GetComponent<CanvasGroup>();
+            cg.blocksRaycasts = false;
+            cg.interactable = false;
+            cg.alpha = 0.94f;
+
+            var bg = go.GetComponent<Image>();
+            bg.color = new Color(0.10f, 0.18f, 0.30f, 0.92f);
+            bg.raycastTarget = false;
+            var outline = go.AddComponent<Outline>();
+            outline.effectColor = new Color(1.0f, 0.86f, 0.24f, 0.98f);
+            outline.effectDistance = new Vector2(3f, -3f);
+
+            GameObject icGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            icGo.transform.SetParent(go.transform, false);
+            var irt = icGo.GetComponent<RectTransform>();
+            irt.anchorMin = new Vector2(0.10f, 0.10f);
+            irt.anchorMax = new Vector2(0.90f, 0.90f);
+            irt.offsetMin = Vector2.zero;
+            irt.offsetMax = Vector2.zero;
+            _ghostIcon = icGo.GetComponent<Image>();
+            _ghostIcon.preserveAspect = true;
+            _ghostIcon.raycastTarget = false;
+
+            GameObject cntGo = new GameObject("Count", typeof(RectTransform), typeof(Text));
+            cntGo.transform.SetParent(go.transform, false);
+            var crt = cntGo.GetComponent<RectTransform>();
+            crt.anchorMin = new Vector2(0f, 0f);
+            crt.anchorMax = new Vector2(1f, 0.45f);
+            crt.offsetMin = new Vector2(4f, 2f);
+            crt.offsetMax = new Vector2(-6f, 0f);
+            _ghostCountText = cntGo.GetComponent<Text>();
+            _ghostCountText.font = font;
+            _ghostCountText.fontStyle = FontStyle.Bold;
+            _ghostCountText.fontSize = 22;
+            _ghostCountText.alignment = TextAnchor.LowerRight;
+            _ghostCountText.color = Color.white;
+            _ghostCountText.raycastTarget = false;
+            var sh = cntGo.AddComponent<Shadow>();
+            sh.effectColor = new Color(0, 0, 0, 0.85f);
+            sh.effectDistance = new Vector2(1.5f, -1.5f);
+
+            go.SetActive(false);
+        }
+
+        private void BuildMachineInventoryDock()
+        {
+            if (_rootCanvas == null || _machineDockRoot != null) return;
+
+            Transform parent = _rootCanvas.transform.Find("SafeAreaRoot") ?? _rootCanvas.transform;
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+            GameObject dock = new GameObject("MachinePlayerInventoryDock", typeof(RectTransform), typeof(Image));
+            dock.transform.SetParent(parent, false);
+            var drt = dock.GetComponent<RectTransform>();
+            drt.anchorMin = new Vector2(0.06f, 0.01f);
+            drt.anchorMax = new Vector2(0.94f, 0.01f);
+            drt.pivot = new Vector2(0.5f, 0f);
+            drt.anchoredPosition = new Vector2(0f, 8f);
+            drt.sizeDelta = new Vector2(0f, 118f);
+
+            var dImg = dock.GetComponent<Image>();
+            dImg.color = new Color(0.06f, 0.11f, 0.19f, 0.94f);
+            var outline = dock.AddComponent<Outline>();
+            outline.effectColor = new Color(0.32f, 0.86f, 1.0f, 0.85f);
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            // Header hint
+            GameObject hdrGo = new GameObject("DockTitle", typeof(RectTransform), typeof(Text));
+            hdrGo.transform.SetParent(dock.transform, false);
+            var hrt = hdrGo.GetComponent<RectTransform>();
+            hrt.anchorMin = new Vector2(0f, 0.74f);
+            hrt.anchorMax = new Vector2(1f, 1f);
+            hrt.offsetMin = new Vector2(12f, 0f);
+            hrt.offsetMax = new Vector2(-12f, 0f);
+            var hTxt = hdrGo.GetComponent<Text>();
+            hTxt.font = font;
+            hTxt.text = "VOTRE INVENTAIRE  —  Glissez-déposez vers/depuis la machine";
+            hTxt.fontStyle = FontStyle.Bold;
+            hTxt.fontSize = 15;
+            hTxt.alignment = TextAnchor.MiddleCenter;
+            hTxt.color = new Color(0.75f, 0.94f, 1.0f, 1f);
+            hTxt.raycastTarget = false;
+
+            // ScrollRect horizontal strip
+            GameObject svGo = new GameObject("ScrollStrip", typeof(RectTransform), typeof(Image), typeof(Mask), typeof(ScrollRect));
+            svGo.transform.SetParent(dock.transform, false);
+            var svRt = svGo.GetComponent<RectTransform>();
+            svRt.anchorMin = new Vector2(0.01f, 0.05f);
+            svRt.anchorMax = new Vector2(0.99f, 0.74f);
+            svRt.offsetMin = Vector2.zero;
+            svRt.offsetMax = Vector2.zero;
+            svGo.GetComponent<Image>().color = new Color(0, 0, 0, 0.01f);
+            svGo.GetComponent<Mask>().showMaskGraphic = false;
+
+            GameObject contentGo = new GameObject("Content", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+            contentGo.transform.SetParent(svGo.transform, false);
+            var crt = contentGo.GetComponent<RectTransform>();
+            crt.anchorMin = new Vector2(0f, 0f);
+            crt.anchorMax = new Vector2(0f, 1f);
+            crt.pivot = new Vector2(0f, 0.5f);
+            crt.anchoredPosition = Vector2.zero;
+            var hlg = contentGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 8f;
+            hlg.padding = new RectOffset(8, 8, 4, 4);
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            contentGo.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var sr = svGo.GetComponent<ScrollRect>();
+            sr.content = crt;
+            sr.viewport = svRt;
+            sr.horizontal = true;
+            sr.vertical = false;
+            sr.movementType = ScrollRect.MovementType.Elastic;
+
+            _dockSlots.Clear();
+            for (int i = 0; i < InventorySystem.MAX_POSSIBLE_SLOTS - 1; i++)
+            {
+                GameObject sGo = new GameObject($"DockSlot_{i}", typeof(RectTransform), typeof(Image));
+                sGo.transform.SetParent(contentGo.transform, false);
+                var sRt = sGo.GetComponent<RectTransform>();
+                sRt.sizeDelta = new Vector2(70f, 70f);
+                var sImg = sGo.GetComponent<Image>();
+                sImg.color = new Color(0.14f, 0.22f, 0.34f, 0.96f);
+                var sOut = sGo.AddComponent<Outline>();
+                sOut.effectColor = new Color(0.68f, 0.84f, 0.98f, 0.72f);
+                sOut.effectDistance = new Vector2(1.5f, -1.5f);
+
+                GameObject ic = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+                ic.transform.SetParent(sGo.transform, false);
+                var icRt = ic.GetComponent<RectTransform>();
+                icRt.anchorMin = new Vector2(0.10f, 0.14f);
+                icRt.anchorMax = new Vector2(0.90f, 0.90f);
+                icRt.offsetMin = Vector2.zero;
+                icRt.offsetMax = Vector2.zero;
+                var icImg = ic.GetComponent<Image>();
+                icImg.preserveAspect = true;
+                icImg.raycastTarget = false;
+                icImg.enabled = false;
+
+                GameObject cnt = new GameObject("Count", typeof(RectTransform), typeof(Text));
+                cnt.transform.SetParent(sGo.transform, false);
+                var cntRt = cnt.GetComponent<RectTransform>();
+                cntRt.anchorMin = new Vector2(0f, 0f);
+                cntRt.anchorMax = new Vector2(1f, 0.44f);
+                cntRt.offsetMin = new Vector2(2f, 2f);
+                cntRt.offsetMax = new Vector2(-4f, 0f);
+                var cntTxt = cnt.GetComponent<Text>();
+                cntTxt.font = font;
+                cntTxt.fontStyle = FontStyle.Bold;
+                cntTxt.fontSize = 15;
+                cntTxt.alignment = TextAnchor.LowerRight;
+                cntTxt.color = Color.white;
+                cntTxt.raycastTarget = false;
+
+                var drag = DraggableSlotUI.Bind(sGo, DragSlotKind.PlayerResource, i);
+                _dockSlots.Add(new DockSlotView { root = sGo, icon = icImg, count = cntTxt, drag = drag });
+            }
+
+            _machineDockRoot = dock;
+            _machineDockRoot.SetActive(false);
+            _dockVisible = false;
+        }
+
+        public void RefreshMachineDock()
+        {
+            if (!_dockVisible || inventory == null) return;
+            int cap = inventory.ResourceSlotCapacity;
+            for (int i = 0; i < _dockSlots.Count; i++)
+            {
+                var v = _dockSlots[i];
+                bool unlocked = i < cap;
+                if (v.root != null && v.root.activeSelf != unlocked) v.root.SetActive(unlocked);
+                if (!unlocked) continue;
+
+                var st = inventory.GetResourceSlot(i);
+                bool has = st.hasItem && st.count > 0;
+                if (v.icon != null)
+                {
+                    v.icon.sprite = has ? inventory.GetIcon(st.resourceType) : null;
+                    v.icon.enabled = has && v.icon.sprite != null;
+                }
+                if (v.count != null)
+                {
+                    v.count.text = has && st.count > 1 ? $"x{st.count}" : "";
+                }
+            }
+        }
+    }
+}

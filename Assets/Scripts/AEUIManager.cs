@@ -275,6 +275,11 @@ namespace CubicTycoon
         // ==========================================================
         public void OnBaySlotClicked(int slotIdx)
         {
+            if (baySlotButtons != null && slotIdx >= 0 && slotIdx < baySlotButtons.Length && baySlotButtons[slotIdx] != null)
+            {
+                var drag = baySlotButtons[slotIdx].GetComponent<DraggableSlotUI>();
+                if (drag != null && drag.ShouldSuppressClick) return;
+            }
             if (ActiveDriveBay == null || inventory == null) return;
             var mounted = ActiveDriveBay.GetMountedCell(slotIdx);
             if (mounted != null)
@@ -337,7 +342,16 @@ namespace CubicTycoon
                     int captured = i;
                     var cell = AENetworkManager.EnsureInstance().GetOrCreateCell(st.cellUuid, cat, tier);
                     string lbl = $"{ResourceNode.GetMaterialDisplayName(st.resourceType)} ({cell.GetCapacitySummary()})";
-                    CreateQuickPill(playerDisksContent, _spawnedBayPlayerDisks, lbl, inventory.GetIcon(st.resourceType), new Color(0.16f, 0.46f, 0.72f, 1f), () => InsertPlayerDiskIntoBay(captured));
+                    CreateQuickPill(playerDisksContent, _spawnedBayPlayerDisks, lbl, inventory.GetIcon(st.resourceType), new Color(0.16f, 0.46f, 0.72f, 1f), () =>
+                    {
+                        if (InventoryDragDropManager.Instance != null && InventoryDragDropManager.Instance.IsDragging) return;
+                        InsertPlayerDiskIntoBay(captured);
+                    });
+                    if (_spawnedBayPlayerDisks.Count > 0)
+                    {
+                        var pillGo = _spawnedBayPlayerDisks[_spawnedBayPlayerDisks.Count - 1];
+                        DraggableSlotUI.Bind(pillGo, DragSlotKind.PlayerResource, captured);
+                    }
                 }
             }
         }

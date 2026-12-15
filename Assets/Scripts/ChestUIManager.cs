@@ -119,6 +119,11 @@ namespace CubicTycoon
 
         public bool TransferPlayerSlotToChest(int playerResourceSlotIndex)
         {
+            if (playerSlotButtons != null && playerResourceSlotIndex >= 0 && playerResourceSlotIndex < playerSlotButtons.Length && playerSlotButtons[playerResourceSlotIndex] != null)
+            {
+                var drag = playerSlotButtons[playerResourceSlotIndex].GetComponent<DraggableSlotUI>();
+                if (drag != null && drag.ShouldSuppressClick) return false;
+            }
             if (ActiveChest == null || inventory == null) return false;
             var stack = inventory.GetResourceSlot(playerResourceSlotIndex);
             if (!stack.hasItem || stack.count <= 0) return false;
@@ -143,6 +148,11 @@ namespace CubicTycoon
 
         public bool TransferChestSlotToPlayer(int chestSlotIndex)
         {
+            if (chestSlotButtons != null && chestSlotIndex >= 0 && chestSlotIndex < chestSlotButtons.Length && chestSlotButtons[chestSlotIndex] != null)
+            {
+                var drag = chestSlotButtons[chestSlotIndex].GetComponent<DraggableSlotUI>();
+                if (drag != null && drag.ShouldSuppressClick) return false;
+            }
             if (ActiveChest == null || inventory == null) return false;
             var stack = ActiveChest.GetSlot(chestSlotIndex);
             if (!stack.hasItem || stack.count <= 0) return false;

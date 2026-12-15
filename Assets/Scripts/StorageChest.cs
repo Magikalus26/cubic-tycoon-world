@@ -378,10 +378,27 @@ namespace CubicTycoon
         // ==========================================================
         // STORAGE OPERATIONS (6 -> 9 -> 12 -> 15 SLOTS)
         // ==========================================================
+        public int MaxStackPerSlot => maxStackPerSlot;
+
         public InventorySystem.ResourceStack GetSlot(int index)
         {
             if (index < 0 || index >= SlotCapacity) return default;
             return _slots[index];
+        }
+
+        public void SetSlotRaw(int index, InventorySystem.ResourceStack stack)
+        {
+            if (index < 0 || index >= SlotCapacity) return;
+            if (!stack.hasItem || stack.count <= 0)
+            {
+                _slots[index] = default;
+            }
+            else
+            {
+                stack.count = Mathf.Min(stack.count, maxStackPerSlot);
+                _slots[index] = stack;
+            }
+            OnChestChanged?.Invoke();
         }
 
         public int GetUsedSlotCount()

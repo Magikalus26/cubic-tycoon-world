@@ -397,8 +397,16 @@ namespace CubicTycoon
             RefreshFurnaceUI();
         }
 
+        private static bool IsClickSuppressed(Button btn)
+        {
+            if (btn == null) return false;
+            var d = btn.GetComponent<DraggableSlotUI>();
+            return d != null && d.ShouldSuppressClick;
+        }
+
         public void WithdrawFurnaceInput()
         {
+            if (IsClickSuppressed(furnaceInputSlotBtn)) return;
             if (ActiveFurnace == null || inventory == null || !ActiveFurnace.HasInput) return;
             if (!inventory.CanAddResource(ActiveFurnace.InputType)) return;
             int taken = ActiveFurnace.RemovePrimaryInput(ActiveFurnace.InputCount, out ResourceType t);
@@ -408,6 +416,7 @@ namespace CubicTycoon
 
         public void WithdrawFurnaceCoal()
         {
+            if (IsClickSuppressed(furnaceCoalSlotBtn)) return;
             if (ActiveFurnace == null || inventory == null || ActiveFurnace.SecondaryCoalCount <= 0) return;
             if (!inventory.CanAddResource(ResourceType.Coal)) return;
             int taken = ActiveFurnace.RemoveSecondaryCoal(ActiveFurnace.SecondaryCoalCount);
@@ -417,6 +426,7 @@ namespace CubicTycoon
 
         public void CollectFurnaceOutput()
         {
+            if (IsClickSuppressed(furnaceOutputSlotBtn)) return;
             if (ActiveFurnace == null || inventory == null || !ActiveFurnace.HasOutput) return;
             if (!inventory.CanAddResource(ActiveFurnace.OutputType)) return;
             int taken = ActiveFurnace.RemoveOutput(ActiveFurnace.OutputCount, out ResourceType t);
@@ -437,6 +447,7 @@ namespace CubicTycoon
 
         public void WithdrawCoalFromGenerator()
         {
+            if (IsClickSuppressed(coalGenWithdrawBtn)) return;
             if (ActiveCoalGen == null || inventory == null || ActiveCoalGen.CoalStored <= 0) return;
             if (!inventory.CanAddResource(ResourceType.Coal)) return;
             int taken = ActiveCoalGen.RemoveCoal(ActiveCoalGen.CoalStored);
@@ -457,6 +468,7 @@ namespace CubicTycoon
 
         public void WithdrawCrusherInput()
         {
+            if (IsClickSuppressed(crusherInputSlotBtn)) return;
             if (ActiveCrusher == null || inventory == null || !ActiveCrusher.HasInput) return;
             if (!inventory.CanAddResource(ActiveCrusher.InputType)) return;
             int taken = ActiveCrusher.RemoveInput(ActiveCrusher.InputCount, out ResourceType t);
@@ -466,6 +478,7 @@ namespace CubicTycoon
 
         public void CollectCrusherOutput()
         {
+            if (IsClickSuppressed(crusherOutputSlotBtn)) return;
             if (ActiveCrusher == null || inventory == null || !ActiveCrusher.HasOutput) return;
             if (!inventory.CanAddResource(ActiveCrusher.OutputType)) return;
             int taken = ActiveCrusher.RemoveOutput(ActiveCrusher.OutputCount, out ResourceType t);
@@ -495,6 +508,7 @@ namespace CubicTycoon
 
         public void WithdrawRoostChicken()
         {
+            if (IsClickSuppressed(roostSingleChickenSlotBtn)) return;
             if (ActiveRoostSingle == null || inventory == null || !ActiveRoostSingle.HasChicken) return;
             if (!inventory.CanAddResource(ActiveRoostSingle.ChickenType)) return;
             if (ActiveRoostSingle.RemoveChicken(out ResourceType removed))
@@ -504,6 +518,7 @@ namespace CubicTycoon
 
         public void CollectRoostOutput()
         {
+            if (IsClickSuppressed(roostSingleOutputSlotBtn)) return;
             if (ActiveRoostSingle == null || inventory == null || ActiveRoostSingle.OutputCount <= 0) return;
             if (!inventory.CanAddResource(ActiveRoostSingle.OutputResourceType)) return;
             int taken = ActiveRoostSingle.CollectOutput(ActiveRoostSingle.OutputCount, out ResourceType t);
@@ -523,6 +538,7 @@ namespace CubicTycoon
 
         public void WithdrawBreederParent(bool isParentA)
         {
+            if (IsClickSuppressed(isParentA ? roostBreederParentABtn : roostBreederParentBBtn)) return;
             if (ActiveRoostBreeder == null || inventory == null) return;
             if (isParentA)
             {
@@ -539,11 +555,23 @@ namespace CubicTycoon
 
         public void CollectBreederOffspring()
         {
+            if (IsClickSuppressed(roostBreederOffspringBtn)) return;
             if (ActiveRoostBreeder == null || inventory == null || !ActiveRoostBreeder.HasOffspring) return;
             if (!inventory.CanAddResource(ActiveRoostBreeder.OffspringType)) return;
             int taken = ActiveRoostBreeder.CollectOffspring(ActiveRoostBreeder.OffspringCount, out ResourceType t);
             if (taken > 0) inventory.TryAddResource(t, taken);
             RefreshRoostBreederUI();
+        }
+
+        public void RefreshActiveUI()
+        {
+            if (ActiveFurnace != null) RefreshFurnaceUI();
+            if (ActiveCoalGen != null) RefreshCoalGenUI();
+            if (ActiveCrusher != null) RefreshCrusherUI();
+            if (ActiveSawmill != null) RefreshSawmillUI();
+            if (ActiveRoostSingle != null) RefreshRoostSingleUI();
+            if (ActiveRoostBreeder != null) RefreshRoostBreederUI();
+            if (ActiveRoostCollector != null) RefreshRoostCollectorUI();
         }
 
         // --- Roost Collector Actions ---

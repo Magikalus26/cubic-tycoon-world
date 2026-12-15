@@ -136,6 +136,28 @@ namespace CubicTycoon
             return true;
         }
 
+        public bool SetParentA(ResourceType chickenType)
+        {
+            if (!ResourceNode.IsChicken(chickenType) || HasParentA) return false;
+            HasParentA = true;
+            ParentA = chickenType;
+            BreedProgress = 0f;
+            OnBreederChanged?.Invoke();
+            SaveSystem.RequestImmediateSave();
+            return true;
+        }
+
+        public bool SetParentB(ResourceType chickenType)
+        {
+            if (!ResourceNode.IsChicken(chickenType) || HasParentB) return false;
+            HasParentB = true;
+            ParentB = chickenType;
+            BreedProgress = 0f;
+            OnBreederChanged?.Invoke();
+            SaveSystem.RequestImmediateSave();
+            return true;
+        }
+
         public bool RemoveParentA(out ResourceType t)
         {
             t = ParentA;

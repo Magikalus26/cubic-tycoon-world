@@ -79,6 +79,8 @@ namespace CubicTycoon
 
         public void OnPointerClick(PointerEventData eventData)
         {
+            var drag = GetComponent<DraggableSlotUI>();
+            if (drag != null && drag.ShouldSuppressClick) return;
             if (_owner != null)
             {
                 _owner.SelectSlot(slotIndex);
