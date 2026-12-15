@@ -37,8 +37,12 @@ Material:
     - _BandLow: 0.02
     - _BandSmooth: 0.018
     - _BumpScale: 0.95
+    - _DetailScale: 4.2
+    - _DetailStrength: 0.15
     - _OutlineWidth: 0.028
     - _RimPower: 3.2
+    - _SpecularStrength: 0.18
+    - _SpecularThreshold: 0.86
     m_Colors:
     - _BaseColor: {r: 0.5, g: 0.54, b: 0.61, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

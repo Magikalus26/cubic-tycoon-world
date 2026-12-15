@@ -8,9 +8,9 @@ namespace CubicTycoon
     public class FloatingClouds : MonoBehaviour
     {
         [SerializeField] private Vector3 windDirection = new Vector3(1.0f, 0f, 0.28f);
-        [SerializeField] private float baseSpeed = 1.8f;
-        [SerializeField] private float wrapMin = -80f;
-        [SerializeField] private float wrapMax = 580f;
+        [SerializeField] private float baseSpeed = 2.4f;
+        [SerializeField] private float wrapMin = -620f;
+        [SerializeField] private float wrapMax = 1120f;
 
         private Transform[] _clouds;
         private float[] _speedMultipliers;

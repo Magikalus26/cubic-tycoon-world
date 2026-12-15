@@ -105,12 +105,12 @@
   </div>
   <div id="loading-overlay">
     <div class="title">CUBIC TYCOON WORLD</div>
-    <div class="subtitle">ZQSD / Joystick • Caméra • F / MINE (Démonter / Miner) • E / OUVRIR • B Build • N Réseau • K Compétences</div>
+    <div class="subtitle">ZQSD / Joystick • Caméra Droite / Flèches • F / Clic / MINE • B Build • N Réseau • K Compétences</div>
     <div class="bar-bg"><div class="bar-fill" id="bar-fill"></div></div>
     <div id="loading-pct">0%</div>
     <div id="error-box"></div>
   </div>
-  <script src="Build/docs.loader.js?v=27"></script>
+  <script src="Build/docs.loader.js?v=28"></script>
   <script>
     const canvas = document.querySelector("#unity-canvas");
     const overlay = document.querySelector("#loading-overlay");
@@ -122,14 +122,14 @@
 
     createUnityInstance(canvas, {
       arguments: [],
-      dataUrl: "Build/docs.data.unityweb?v=27",
-      frameworkUrl: "Build/docs.framework.js.unityweb?v=27",
-      codeUrl: "Build/docs.wasm.unityweb?v=27",
+      dataUrl: "Build/docs.data.unityweb?v=28",
+      frameworkUrl: "Build/docs.framework.js.unityweb?v=28",
+      codeUrl: "Build/docs.wasm.unityweb?v=28",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Magikalus26",
       productName: "Cubic Tycoon World",
-      productVersion: "0.27.0",
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5)
+      productVersion: "0.28.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.65)
     }, (progress) => {
       const pct = Math.round(progress * 100);
       barFill.style.width = pct + "%";

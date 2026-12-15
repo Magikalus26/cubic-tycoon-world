@@ -51,6 +51,22 @@ namespace CubicTycoon
             _flashMpb = new MaterialPropertyBlock();
         }
 
+        private void OnEnable()
+        {
+            // Automatically clear GPU-instanced grass & flowers beneath every placed chest/machine!
+            DenseFoliageRenderer.RegisterBuildingFootprint(GetHashCode(), transform.position, 1.75f);
+        }
+
+        private void Start()
+        {
+            DenseFoliageRenderer.RegisterBuildingFootprint(GetHashCode(), transform.position, 1.75f);
+        }
+
+        private void OnDisable()
+        {
+            DenseFoliageRenderer.UnregisterBuildingFootprint(GetHashCode());
+        }
+
         public ResourceType GetBuildingItemType()
         {
             if (GetComponent<StorageChest>() is StorageChest chest)

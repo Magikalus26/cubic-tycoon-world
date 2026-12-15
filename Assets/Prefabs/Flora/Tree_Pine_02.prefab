@@ -137,10 +137,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 1.05
-  m_Height: 8.2
+  m_Radius: 0.65
+  m_Height: 4.6
   m_Direction: 1
-  m_Center: {x: 0, y: 4.1, z: 0}
+  m_Center: {x: 0, y: 2.3, z: 0}
 --- !u!23 &3994226823223065486 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 78772fc600ad7c54a960ba4b2d1c0e07, type: 3}

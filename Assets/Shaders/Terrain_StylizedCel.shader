@@ -1,0 +1,415 @@
+Shader "Custom/Terrain_StylizedCel"
+{
+    Properties
+    {
+        [Header(Biome Colors)]
+        _GrassBase("Grass Emerald", Color) = (0.17, 0.49, 0.20, 1)
+        _GrassBright("Grass Sunlit Spring", Color) = (0.29, 0.64, 0.24, 1)
+        _GrassMeadow("Grass Golden Meadow", Color) = (0.49, 0.68, 0.23, 1)
+        _DirtColor("Dirt & Trails", Color) = (0.52, 0.37, 0.22, 1)
+        _RockColor("Cliff Rock Light", Color) = (0.48, 0.53, 0.60, 1)
+        _RockDark("Cliff Rock Strata", Color) = (0.33, 0.38, 0.45, 1)
+        _SandColor("Golden Beach Sand", Color) = (0.91, 0.79, 0.49, 1)
+        _WetSandColor("Shoreline Wet Sand", Color) = (0.68, 0.55, 0.32, 1)
+        _SnowColor("Alpine Snow", Color) = (0.94, 0.97, 1.0, 1)
+
+        [Header(World Elevation and Biome Rules)]
+        _WaterLevel("Water Level Y", Float) = 8.0
+        _SandHeight("Sand Height Above Water", Range(0.5, 8.0)) = 3.2
+        _SnowHeight("Snow Altitude Y", Float) = 42.0
+        _DesertMaxZ("Desert Biome Max Z", Float) = -70.0
+        _TaigaMinZ("Taiga Biome Min Z", Float) = 540.0
+
+        [Header(Cel Shading 3 Bands)]
+        _HighlightColor("Warm Golden Highlight", Color) = (1.18, 1.13, 0.96, 1)
+        _MidtoneColor("Clean Midtone", Color) = (0.90, 0.94, 0.96, 1)
+        _ShadowColor("Cool Sky Blue Shadow", Color) = (0.42, 0.56, 0.80, 1)
+        _BandHigh("Highlight Threshold", Range(-0.5, 1.0)) = 0.44
+        _BandLow("Shadow Threshold", Range(-0.5, 1.0)) = 0.08
+        _BandSmooth("Band Smoothness", Range(0.01, 0.20)) = 0.045
+
+        [Header(Close Range Micro Detail)]
+        _MicroDetailStrength("Micro Detail Strength", Range(0.0, 0.45)) = 0.20
+        _MicroDetailFade("Micro Detail Fade Dist", Float) = 28.0
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderType" = "Opaque"
+            "RenderPipeline" = "UniversalPipeline"
+            "Queue" = "Geometry-100"
+        }
+
+        // =====================================================================
+        // PASS 1: High-Definition Anti-Tiling Procedural Cel-Shaded Terrain
+        // =====================================================================
+        Pass
+        {
+            Name "UniversalForward"
+            Tags { "LightMode" = "UniversalForward" }
+
+            Cull Back
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fog
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                half4 _GrassBase;
+                half4 _GrassBright;
+                half4 _GrassMeadow;
+                half4 _DirtColor;
+                half4 _RockColor;
+                half4 _RockDark;
+                half4 _SandColor;
+                half4 _WetSandColor;
+                half4 _SnowColor;
+                float _WaterLevel;
+                float _SandHeight;
+                float _SnowHeight;
+                float _DesertMaxZ;
+                float _TaigaMinZ;
+                half4 _HighlightColor;
+                half4 _MidtoneColor;
+                half4 _ShadowColor;
+                half _BandHigh;
+                half _BandLow;
+                half _BandSmooth;
+                half _MicroDetailStrength;
+                float _MicroDetailFade;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                half3 normalWS    : TEXCOORD1;
+                half fogFactor    : TEXCOORD2;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            // Fast mobile-friendly 2D hash & smooth value noise (zero texture fetches!)
+            float hash21(float2 p)
+            {
+                p = frac(p * float2(234.34, 435.345));
+                p += dot(p, p + 34.23);
+                return frac(p.x * p.y);
+            }
+
+            float vnoise(float2 p)
+            {
+                float2 i = floor(p);
+                float2 f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float a = hash21(i);
+                float b = hash21(i + float2(1.0, 0.0));
+                float c = hash21(i + float2(0.0, 1.0));
+                float d = hash21(i + float2(1.0, 1.0));
+                return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+            }
+
+            // 2-octave rotated FBM -> completely eliminates visual grid tiling!
+            float fbm2(float2 p)
+            {
+                float n = vnoise(p) * 0.65;
+                float2 p2 = float2(p.x * 1.62 - p.y * 1.18, p.x * 1.18 + p.y * 1.62);
+                n += vnoise(p2 + 19.37) * 0.35;
+                return n;
+            }
+
+            Varyings Vert(Attributes IN)
+            {
+                Varyings OUT;
+                UNITY_SETUP_INSTANCE_ID(IN);
+                UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(OUT);
+
+                VertexPositionInputs posInputs = GetVertexPositionInputs(IN.positionOS.xyz);
+                OUT.positionCS = posInputs.positionCS;
+                OUT.positionWS = posInputs.positionWS;
+                OUT.normalWS = normalize(TransformObjectToWorldNormal(IN.normalOS));
+                OUT.fogFactor = ComputeFogFactor(posInputs.positionCS.z);
+                return OUT;
+            }
+
+            half4 Frag(Varyings IN) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(IN);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(IN);
+
+                float3 wp = IN.positionWS;
+                half3 N = normalize(IN.normalWS);
+                float camDist = distance(wp, _WorldSpaceCameraPos);
+                float nearMask = 1.0 - saturate((camDist - 4.0) / max(_MicroDetailFade, 1.0));
+
+                // Macro anti-tiling biome/patch fields
+                float macroPatch = fbm2(wp.xz * 0.018);
+                float midPatch   = fbm2(wp.xz * 0.085 + 7.4);
+                float fineDetail = vnoise(wp.xz * 0.65);
+
+                // Close-range crisp micro-detail right in front of the player's feet (iPhone OLED sharpness)
+                float microGrass = 0.5;
+                if (nearMask > 0.01)
+                {
+                    float bladeA = vnoise(wp.xz * float2(4.5, 2.2) + float2(midPatch * 1.8, 0.0));
+                    float bladeB = vnoise(wp.xz * float2(2.3, 4.9) - float2(0.0, fineDetail * 1.6));
+                    float microSpeck = vnoise(wp.xz * 10.5);
+                    microGrass = bladeA * 0.40 + bladeB * 0.40 + microSpeck * 0.20;
+                }
+
+                // 1) Rich multi-tone grass (emerald -> sunlit spring -> golden meadow patches)
+                half3 grassCol = lerp(_GrassBase.rgb, _GrassBright.rgb, smoothstep(0.28, 0.74, macroPatch));
+                half meadowBand = smoothstep(0.55, 0.80, midPatch * 0.65 + macroPatch * 0.35);
+                grassCol = lerp(grassCol, _GrassMeadow.rgb, meadowBand * 0.65h);
+                // Crisp stylized painterly tufts & micro blades right under player's boots
+                half tuftHighlight = (step(0.54, fineDetail) - 0.5h) * 0.14h;
+                half microBoost = (half(microGrass) - 0.5h) * _MicroDetailStrength * 1.55h * half(nearMask);
+                grassCol *= (1.0h + tuftHighlight + microBoost);
+                grassCol += half3(0.03h, 0.05h, 0.01h) * max(0.0h, microBoost);
+
+                // 2) Natural dirt & subtle trails around rocky transitions / central paths
+                float dirtNoise = fbm2(wp.xz * 0.055 + 31.2);
+                half3 dirtCol = _DirtColor.rgb * (0.90h + 0.22h * half(fineDetail) + half(microGrass - 0.5) * 0.16h * half(nearMask));
+                half dirtWeight = smoothstep(0.64, 0.79, dirtNoise) * smoothstep(0.05h, 0.22h, 1.0h - N.y + 0.10h);
+
+                // 3) Striated cubic cliff rock on steep slopes
+                float strata = sin(wp.y * 1.55 + macroPatch * 5.0) * 0.5 + 0.5;
+                float rockFacet = step(0.45, vnoise(float2(wp.x + wp.z, wp.y * 1.6) * 0.42));
+                half3 rockCol = lerp(_RockDark.rgb, _RockColor.rgb, half(strata * 0.65 + rockFacet * 0.35));
+                rockCol *= (0.93h + 0.14h * half(fineDetail));
+
+                // 4) Golden coastal & desert sand with stylized wind ripples
+                float ripple = sin((wp.x * 0.65 + wp.z * 0.45) * 2.2 + midPatch * 4.5) * 0.5 + 0.5;
+                half3 sandCol = lerp(_SandColor.rgb * 0.93h, _SandColor.rgb * 1.06h, half(step(0.52, ripple) * 0.55 + fineDetail * 0.45));
+                // Wet darker sand right along water edge
+                float heightAboveWater = wp.y - _WaterLevel;
+                half wetMask = 1.0h - smoothstep(-0.3, 1.05, heightAboveWater);
+                sandCol = lerp(sandCol, _WetSandColor.rgb, wetMask * 0.85h);
+
+                // 5) Alpine & Taiga snow with subtle icy sparkle
+                half3 snowCol = _SnowColor.rgb * (0.95h + 0.08h * half(fineDetail));
+
+                // Biome & slope blending weights
+                float coastSandMask = 1.0 - smoothstep(_SandHeight * 0.55, _SandHeight + macroPatch * 1.8, heightAboveWater);
+                float desertBiome   = 1.0 - smoothstep(_DesertMaxZ - 75.0, _DesertMaxZ + 75.0, wp.z + (macroPatch - 0.5) * 90.0);
+                float taigaBiome    = smoothstep(_TaigaMinZ - 80.0, _TaigaMinZ + 80.0, wp.z + (macroPatch - 0.5) * 90.0);
+                float alpineSnow    = smoothstep(_SnowHeight - 6.0, _SnowHeight + 6.0, wp.y + (macroPatch - 0.5) * 8.0);
+                float snowWeight    = saturate(max(alpineSnow, taigaBiome * smoothstep(10.0, 16.0, wp.y)));
+                float sandWeight    = saturate(max(coastSandMask, desertBiome * (1.0 - snowWeight)));
+
+                float slope = 1.0 - saturate(N.y);
+                float rockWeight = smoothstep(0.18, 0.36, slope + (midPatch - 0.5) * 0.08);
+                // Rocky mountain flanks above 30m get extra exposed stone
+                rockWeight = saturate(max(rockWeight, smoothstep(28.0, 38.0, wp.y) * smoothstep(0.08, 0.22, slope)));
+
+                // Composite final albedo
+                half3 albedo = lerp(grassCol, dirtCol, dirtWeight * 0.55h);
+                albedo = lerp(albedo, sandCol, half(sandWeight));
+                albedo = lerp(albedo, snowCol, half(snowWeight));
+                albedo = lerp(albedo, rockCol, half(rockWeight));
+
+                // Subtle macro normal perturbation for close-range crisp cel lighting
+                half3 perturbedN = normalize(N + half3((half(fineDetail) - 0.5h) * 0.14h, 0.0h, (half(midPatch) - 0.5h) * 0.14h));
+
+                // 3-Band Cel Lighting + Main Light Real-Time Shadows
+                float4 shadowCoord = TransformWorldToShadowCoord(wp);
+                Light mainLight = GetMainLight(shadowCoord);
+                half ndotl = dot(perturbedN, mainLight.direction);
+                half shadowAtten = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
+
+                half litTerm = ndotl * lerp(0.28h, 1.0h, shadowAtten);
+                half s = max(_BandSmooth, 0.005h);
+                half midF  = smoothstep(_BandLow - s, _BandLow + s, litTerm);
+                half highF = smoothstep(_BandHigh - s, _BandHigh + s, litTerm);
+
+                half3 bandTint = lerp(_ShadowColor.rgb, _MidtoneColor.rgb, midF);
+                bandTint = lerp(bandTint, _HighlightColor.rgb, highF);
+
+                half3 ambient = SampleSH(N) * 0.24h;
+                half3 color = albedo * (bandTint * mainLight.color + ambient);
+
+                color = MixFog(color, IN.fogFactor);
+                return half4(color, 1.0h);
+            }
+            ENDHLSL
+        }
+
+        // =====================================================================
+        // PASS 2: ShadowCaster
+        // =====================================================================
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            Varyings ShadowVert(Attributes IN)
+            {
+                Varyings OUT;
+                UNITY_SETUP_INSTANCE_ID(IN);
+                UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
+                float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
+                float3 normWS = TransformObjectToWorldNormal(IN.normalOS);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                    float3 lightDir = normalize(_LightPosition - posWS);
+                #else
+                    float3 lightDir = _LightDirection;
+                #endif
+                float4 posCS = TransformWorldToHClip(ApplyShadowBias(posWS, normWS, lightDir));
+                #if UNITY_REVERSED_Z
+                    posCS.z = min(posCS.z, UNITY_NEAR_CLIP_VALUE);
+                #else
+                    posCS.z = max(posCS.z, UNITY_NEAR_CLIP_VALUE);
+                #endif
+                OUT.positionCS = posCS;
+                return OUT;
+            }
+
+            half4 ShadowFrag(Varyings IN) : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        // =====================================================================
+        // PASS 3: DepthOnly (Required for Stylized Water Shoreline Foam!)
+        // =====================================================================
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            ZWrite On
+            ColorMask R
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            Varyings DepthVert(Attributes IN)
+            {
+                Varyings OUT;
+                UNITY_SETUP_INSTANCE_ID(IN);
+                UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
+                OUT.positionCS = TransformObjectToHClip(IN.positionOS.xyz);
+                return OUT;
+            }
+
+            half4 DepthFrag(Varyings IN) : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        // =====================================================================
+        // PASS 4: DepthNormals
+        // =====================================================================
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex DepthNormVert
+            #pragma fragment DepthNormFrag
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                half3 normalWS    : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            Varyings DepthNormVert(Attributes IN)
+            {
+                Varyings OUT;
+                UNITY_SETUP_INSTANCE_ID(IN);
+                UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
+                OUT.positionCS = TransformObjectToHClip(IN.positionOS.xyz);
+                OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
+                return OUT;
+            }
+
+            half4 DepthNormFrag(Varyings IN) : SV_Target
+            {
+                return half4(NormalizeNormalPerPixel(IN.normalWS), 0.0h);
+            }
+            ENDHLSL
+        }
+    }
+
+    FallBack "Universal Render Pipeline/Terrain/Lit"
+}

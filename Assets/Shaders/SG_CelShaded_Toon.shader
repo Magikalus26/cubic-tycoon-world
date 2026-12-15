@@ -21,6 +21,12 @@ Shader "Custom/SG_CelShaded_Toon"
         _RimPower("Rim Power", Range(1.0, 10.0)) = 3.2
         [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 1)
 
+        [Header(Stylized Micro Grain and Cel Specular)]
+        _DetailScale("Procedural Grain Scale", Range(0.5, 24.0)) = 4.5
+        _DetailStrength("Procedural Grain Strength", Range(0.0, 0.35)) = 0.09
+        _SpecularStrength("Cel Specular Strength", Range(0.0, 1.0)) = 0.22
+        _SpecularThreshold("Cel Specular Threshold", Range(0.5, 0.99)) = 0.86
+
         [Header(Inverted Hull Outline)]
         _OutlineWidth("Outline Width (0 = Off)", Range(0.0, 0.08)) = 0.0
         _OutlineColor("Outline Color", Color) = (0.07, 0.09, 0.15, 1)
@@ -79,6 +85,10 @@ Shader "Custom/SG_CelShaded_Toon"
                 half4 _RimColor;
                 half _RimPower;
                 half4 _EmissionColor;
+                half _DetailScale;
+                half _DetailStrength;
+                half _SpecularStrength;
+                half _SpecularThreshold;
                 half _OutlineWidth;
                 half4 _OutlineColor;
             CBUFFER_END
@@ -133,6 +143,16 @@ Shader "Custom/SG_CelShaded_Toon"
                 half4 albedoTex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv);
                 half3 albedo = albedoTex.rgb * _BaseColor.rgb;
 
+                // Subtle world-space stylized facet/grain variation (wood grain, rock facets, brushed metal)
+                if (_DetailStrength > 0.001h)
+                {
+                    float3 pGrain = IN.positionWS * _DetailScale;
+                    float g1 = sin(pGrain.x * 1.7 + pGrain.y * 3.1 + sin(pGrain.z * 2.3));
+                    float g2 = cos(pGrain.z * 2.1 - pGrain.y * 1.9 + pGrain.x * 0.8);
+                    half grain = half((g1 * 0.55 + g2 * 0.45) * 0.5);
+                    albedo *= (1.0h + grain * _DetailStrength);
+                }
+
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, IN.uv), _BumpScale);
                 half3x3 tbn = half3x3(normalize(IN.tangentWS), normalize(IN.bitangentWS), normalize(IN.normalWS));
                 half3 normalWS = normalize(mul(normalTS, tbn));
@@ -153,11 +173,20 @@ Shader "Custom/SG_CelShaded_Toon"
                 bandTint = lerp(bandTint, _HighlightColor.rgb, highFactor);
 
                 half3 lightCol = mainLight.color;
-                half3 ambient = SampleSH(normalWS) * 0.18h;
+                half3 ambient = SampleSH(normalWS) * 0.22h;
                 half3 color = albedo * (bandTint * lightCol + ambient);
 
-                // Crisp stylized cel rim highlight on vegetation & rocks
+                // Crisp stylized cel specular catchlight (brushed metal, faceted rocks, ore crystals)
                 half3 viewDirWS = normalize(GetWorldSpaceViewDir(IN.positionWS));
+                if (_SpecularStrength > 0.001h)
+                {
+                    half3 halfVec = normalize(mainLight.direction + viewDirWS);
+                    half ndoth = saturate(dot(normalWS, halfVec));
+                    half specStep = smoothstep(_SpecularThreshold, _SpecularThreshold + 0.03h, ndoth) * shadowAtten * highFactor;
+                    color += mainLight.color * (specStep * _SpecularStrength * 0.65h);
+                }
+
+                // Crisp stylized cel rim highlight on vegetation & rocks
                 half fresnel = pow(saturate(1.0h - dot(normalWS, viewDirWS)), _RimPower);
                 half rimStep = smoothstep(0.28h, 0.42h, fresnel) * saturate(ndotl * 0.55h + 0.55h) * lerp(0.35h, 1.0h, shadowAtten);
                 color += _RimColor.rgb * (_RimColor.a * rimStep);
@@ -205,6 +234,10 @@ Shader "Custom/SG_CelShaded_Toon"
                 half4 _RimColor;
                 half _RimPower;
                 half4 _EmissionColor;
+                half _DetailScale;
+                half _DetailStrength;
+                half _SpecularStrength;
+                half _SpecularThreshold;
                 half _OutlineWidth;
                 half4 _OutlineColor;
             CBUFFER_END

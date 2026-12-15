@@ -105,9 +105,11 @@ Shader "Custom/CelShadedWater"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(OUT);
 
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
+                float camDist = distance(posWS, _WorldSpaceCameraPos);
+                float nearFade = 1.0 - saturate((camDist - 90.0) / 160.0);
                 float wave = sin(posWS.x * 0.45 + _Time.y * _WaveSpeed * 1.4)
                            * cos(posWS.z * 0.35 + _Time.y * _WaveSpeed);
-                posWS.y += wave * _WaveHeight;
+                posWS.y += wave * _WaveHeight * nearFade;
 
                 OUT.positionWS = posWS;
                 OUT.positionCS = TransformWorldToHClip(posWS);
@@ -125,27 +127,29 @@ Shader "Custom/CelShadedWater"
                 float rawDepth = SampleSceneDepth(screenUV);
                 float sceneEyeDepth = LinearEyeDepth(rawDepth, _ZBufferParams);
                 float surfaceEyeDepth = LinearEyeDepth(IN.positionCS.z, _ZBufferParams);
-                float depthDiff = max(0.0, sceneEyeDepth - surfaceEyeDepth);
+                float depthDiff = clamp(sceneEyeDepth - surfaceEyeDepth, 0.0, 50.0);
 
-                // Quantized 2-step cel water gradient (shallow turquoise -> mid -> deep blue)
+                // Quantized 2-step cel water gradient (shallow turquoise -> mid -> deep ocean blue)
                 half depth01 = saturate(depthDiff / max(_DepthMaxDistance, 0.01));
                 half steppedDepth = smoothstep(0.18h, 0.25h, depth01) * 0.5h + smoothstep(0.55h, 0.65h, depth01) * 0.5h;
                 half4 waterCol = lerp(_ShallowColor, _DeepColor, steppedDepth);
 
-                // Animated stylized surface ripple bands
+                // Animated stylized surface ripple bands (faded softly at far ocean distances to avoid aliasing)
+                float camDist = distance(IN.positionWS, _WorldSpaceCameraPos);
+                float detailFade = 1.0 - saturate((camDist - 85.0) / 180.0);
                 float t = _Time.y;
                 float2 uvA = IN.positionWS.xz * _WaveScale + float2(t * 0.14, t * 0.08) * _WaveSpeed;
                 float2 uvB = IN.positionWS.xz * (_WaveScale * 1.6) - float2(t * 0.09, t * 0.15) * _WaveSpeed;
                 float nA = valueNoise(uvA);
                 float nB = valueNoise(uvB);
                 float surfacePattern = (nA + nB) * 0.5;
-                half rippleBand = step(0.66, surfacePattern);
+                half rippleBand = step(0.66, surfacePattern) * half(detailFade);
                 waterCol.rgb = lerp(waterCol.rgb, waterCol.rgb + half3(0.10h, 0.16h, 0.18h), rippleBand * _SparkleStrength);
 
-                // Animated white shoreline foam where water meets banks/coast/rocks
+                // Animated white shoreline foam where water meets banks/coast/rocks (only near shore)
                 float foamNoise = valueNoise(IN.positionWS.xz * _FoamNoiseScale + float2(t * 0.3, -t * 0.22));
                 float wavePulse = sin(depthDiff * 7.0 - t * _FoamSpeed * 2.5) * 0.5 + 0.5;
-                float foamZone = 1.0 - saturate(depthDiff / max(_FoamDistance, 0.05));
+                float foamZone = (1.0 - saturate(depthDiff / max(_FoamDistance, 0.05))) * detailFade;
                 float foamEdge = step(0.32, foamZone + foamNoise * 0.28 - 0.12);
                 float foamRing = step(0.68, foamZone * 0.85 + wavePulse * 0.42) * step(0.08, foamZone);
                 half foamMask = saturate(max(foamEdge, foamRing));
