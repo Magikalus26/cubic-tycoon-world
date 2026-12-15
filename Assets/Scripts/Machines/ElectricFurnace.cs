@@ -25,7 +25,7 @@ namespace CubicTycoon
         public bool CanExtractEnergy => false;
 
         public bool HasInput => InputCount > 0;
-        public ResourceType InputType { get; private set; } = ResourceType.Copper;
+        public ResourceType InputType { get; private set; } = ResourceType.RawCopper;
         public int InputCount { get; private set; }
 
         public int SecondaryCoalCount { get; private set; }
@@ -69,9 +69,9 @@ namespace CubicTycoon
 
         public static bool CanAcceptPrimaryInput(ResourceType type)
         {
-            return type == ResourceType.Copper ||
+            return type == ResourceType.RawCopper ||
                    type == ResourceType.CopperDust ||
-                   type == ResourceType.Iron ||
+                   type == ResourceType.RawIron ||
                    type == ResourceType.IronDust ||
                    type == ResourceType.IronIngot;
         }
@@ -82,12 +82,12 @@ namespace CubicTycoon
             needsCoal = false;
             if (InputCount <= 0) return false;
 
-            if (InputType == ResourceType.Copper || InputType == ResourceType.CopperDust)
+            if (InputType == ResourceType.RawCopper || InputType == ResourceType.CopperDust)
             {
                 resultType = ResourceType.CopperIngot;
                 return true;
             }
-            if (InputType == ResourceType.Iron || InputType == ResourceType.IronDust)
+            if (InputType == ResourceType.RawIron || InputType == ResourceType.IronDust)
             {
                 resultType = ResourceType.IronIngot;
                 return true;

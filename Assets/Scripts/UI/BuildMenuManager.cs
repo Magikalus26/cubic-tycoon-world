@@ -24,8 +24,8 @@ namespace CubicTycoon
         public static readonly List<ResourceCost> ElectricFurnaceCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.Stone, 20),
-            new ResourceCost(ResourceType.Copper, 15),
-            new ResourceCost(ResourceType.Iron, 10)
+            new ResourceCost(ResourceType.CopperIngot, 15),
+            new ResourceCost(ResourceType.IronIngot, 10)
         };
 
         public static readonly List<ResourceCost> OreCrusherCosts = new List<ResourceCost>
@@ -144,32 +144,32 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Wood, 10)
         };
 
-        // --- Énergie Tab ---
+        // --- Énergie Tab (strictly smelted ingots!) ---
         public static readonly List<ResourceCost> CoalGenCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.Stone, 15),
-            new ResourceCost(ResourceType.Iron, 10)
+            new ResourceCost(ResourceType.IronIngot, 10)
         };
 
         public static readonly List<ResourceCost> SolarGenCosts = new List<ResourceCost>
         {
-            new ResourceCost(ResourceType.Copper, 10),
-            new ResourceCost(ResourceType.Iron, 10),
+            new ResourceCost(ResourceType.CopperIngot, 10),
+            new ResourceCost(ResourceType.IronIngot, 10),
             new ResourceCost(ResourceType.Diamond, 5)
         };
 
         public static readonly List<ResourceCost> WindGenCosts = new List<ResourceCost>
         {
-            new ResourceCost(ResourceType.Iron, 20),
+            new ResourceCost(ResourceType.IronIngot, 20),
             new ResourceCost(ResourceType.Wood, 15),
-            new ResourceCost(ResourceType.Copper, 5)
+            new ResourceCost(ResourceType.CopperIngot, 5)
         };
 
         public static readonly List<ResourceCost> WaterWheelCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.Wood, 20),
             new ResourceCost(ResourceType.Stone, 10),
-            new ResourceCost(ResourceType.Iron, 5)
+            new ResourceCost(ResourceType.IronIngot, 5)
         };
 
         [Header("Core References")]
@@ -290,8 +290,8 @@ namespace CubicTycoon
             ResourceType.Wood,
             ResourceType.Stone,
             ResourceType.Coal,
-            ResourceType.Copper,
-            ResourceType.Iron,
+            ResourceType.RawCopper,
+            ResourceType.RawIron,
             ResourceType.CopperIngot,
             ResourceType.IronIngot,
             ResourceType.SteelIngot,

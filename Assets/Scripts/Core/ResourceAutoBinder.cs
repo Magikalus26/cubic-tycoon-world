@@ -18,6 +18,8 @@ namespace CubicTycoon
         public GameObject dropCoalPrefab;
         public GameObject dropCopperPrefab;
         public GameObject dropIronPrefab;
+        public GameObject dropRawCopperPrefab;
+        public GameObject dropRawIronPrefab;
         public GameObject dropDiamondPrefab;
 
         private bool _hasLoggedAudit;
@@ -63,6 +65,8 @@ namespace CubicTycoon
             if (dropCoalPrefab == null) dropCoalPrefab = mining.dropCoalPrefab;
             if (dropCopperPrefab == null) dropCopperPrefab = mining.dropCopperPrefab;
             if (dropIronPrefab == null) dropIronPrefab = mining.dropIronPrefab;
+            if (dropRawCopperPrefab == null) dropRawCopperPrefab = mining.dropRawCopperPrefab;
+            if (dropRawIronPrefab == null) dropRawIronPrefab = mining.dropRawIronPrefab;
             if (dropDiamondPrefab == null) dropDiamondPrefab = mining.dropDiamondPrefab;
         }
 
@@ -212,6 +216,8 @@ namespace CubicTycoon
                     case ResourceType.Coal:
                     case ResourceType.Copper:
                     case ResourceType.Iron:
+                    case ResourceType.RawCopper:
+                    case ResourceType.RawIron:
                     case ResourceType.Diamond:
                         ores++;
                         break;
@@ -230,10 +236,12 @@ namespace CubicTycoon
             {
                 case ResourceType.Wood:    return dropWoodPrefab;
                 case ResourceType.Stone:   return dropStonePrefab;
-                case ResourceType.Coal:    return dropCoalPrefab;
-                case ResourceType.Copper:  return dropCopperPrefab;
-                case ResourceType.Iron:    return dropIronPrefab;
-                case ResourceType.Diamond: return dropDiamondPrefab;
+                case ResourceType.Coal:      return dropCoalPrefab;
+                case ResourceType.Copper:    return dropCopperPrefab;
+                case ResourceType.Iron:      return dropIronPrefab;
+                case ResourceType.RawCopper: return dropRawCopperPrefab != null ? dropRawCopperPrefab : dropCopperPrefab;
+                case ResourceType.RawIron:   return dropRawIronPrefab != null ? dropRawIronPrefab : dropIronPrefab;
+                case ResourceType.Diamond:   return dropDiamondPrefab;
                 default:                   return dropStonePrefab;
             }
         }
@@ -268,16 +276,16 @@ namespace CubicTycoon
             }
             if (ContainsAny(low, OreIronKeywords))
             {
-                type = ResourceType.Iron;
-                displayName = "Fer";
+                type = ResourceType.RawIron;
+                displayName = "Filon de Fer";
                 hp = 4;
                 hitColor = new Color(0.68f, 0.78f, 0.88f);
                 return true;
             }
             if (ContainsAny(low, OreCopperKeywords))
             {
-                type = ResourceType.Copper;
-                displayName = "Cuivre";
+                type = ResourceType.RawCopper;
+                displayName = "Filon de Cuivre";
                 hp = 4;
                 hitColor = new Color(0.92f, 0.48f, 0.16f);
                 return true;

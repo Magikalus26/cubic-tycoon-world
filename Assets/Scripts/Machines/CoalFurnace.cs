@@ -27,7 +27,7 @@ namespace CubicTycoon
         public bool IsBurning => BurnTimeRemaining > 0.01f;
 
         public bool HasInput => InputCount > 0;
-        public ResourceType InputType { get; private set; } = ResourceType.Copper;
+        public ResourceType InputType { get; private set; } = ResourceType.RawCopper;
         public int InputCount { get; private set; }
 
         public bool HasOutput => OutputCount > 0;
@@ -77,10 +77,10 @@ namespace CubicTycoon
         {
             switch (input)
             {
-                case ResourceType.Copper:
+                case ResourceType.RawCopper:
                 case ResourceType.CopperDust:
                     output = ResourceType.CopperIngot; return true;
-                case ResourceType.Iron:
+                case ResourceType.RawIron:
                 case ResourceType.IronDust:
                     output = ResourceType.IronIngot; return true;
                 case ResourceType.Sand:
@@ -240,7 +240,7 @@ namespace CubicTycoon
             FuelCount = Mathf.Clamp(fuelCount, 0, MAX_SLOT_STACK);
             CurrentFuelDuration = Mathf.Max(4f, GetFuelDuration(FuelType));
             BurnTimeRemaining = Mathf.Clamp(burnRemaining, 0f, CurrentFuelDuration);
-            InputType = TryGetSmeltResult(inType, out _) ? inType : ResourceType.Copper;
+            InputType = TryGetSmeltResult(inType, out _) ? inType : ResourceType.RawCopper;
             InputCount = Mathf.Clamp(inCount, 0, MAX_SLOT_STACK);
             OutputType = outType;
             OutputCount = Mathf.Clamp(outCount, 0, MAX_SLOT_STACK);

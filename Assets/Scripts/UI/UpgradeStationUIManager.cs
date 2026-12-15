@@ -16,20 +16,20 @@ namespace CubicTycoon
     {
         public static readonly List<ResourceCost> CardCopperCosts = new List<ResourceCost>
         {
-            new ResourceCost(ResourceType.Copper, 10),
+            new ResourceCost(ResourceType.CopperIngot, 10),
             new ResourceCost(ResourceType.Wood, 5)
         };
 
         public static readonly List<ResourceCost> CardIronCosts = new List<ResourceCost>
         {
-            new ResourceCost(ResourceType.Iron, 15),
-            new ResourceCost(ResourceType.Copper, 5)
+            new ResourceCost(ResourceType.IronIngot, 15),
+            new ResourceCost(ResourceType.CopperIngot, 5)
         };
 
         public static readonly List<ResourceCost> CardDiamondCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.Diamond, 10),
-            new ResourceCost(ResourceType.Iron, 10)
+            new ResourceCost(ResourceType.IronIngot, 10)
         };
 
         public static readonly List<ResourceCost> ChickenWoodEggCosts = new List<ResourceCost>

@@ -88,10 +88,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 4
-  displayName: Fer
+  resourceType: 78
+  displayName: Filon de Fer
   hitParticleColor: {r: 0.68, g: 0.78, b: 0.88, a: 1}
-  dropPrefab: {fileID: 1550700362487798179, guid: c7c54e6b3f6e7bb4f9c65262d3ae8433, type: 3}
+  dropPrefab: {fileID: 8287662934118041864, guid: 8399ab0bee1892e4181c85417bd35655, type: 3}
   maxHealth: 4
   currentHealth: 4
   yieldPerHarvest: 1

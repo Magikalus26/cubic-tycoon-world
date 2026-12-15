@@ -106,21 +106,21 @@ namespace CubicTycoon
                     title = "Sac Renforcé",
                     bonusSlots = 4,
                     totalSlotsAfter = 14,
-                    costs = new[] { new ResourceCost(ResourceType.Stone, 15), new ResourceCost(ResourceType.Copper, 5) }
+                    costs = new[] { new ResourceCost(ResourceType.Stone, 15), new ResourceCost(ResourceType.CopperIngot, 5) }
                 },
                 new SkillTierDef
                 {
                     title = "Sac d'Artisan",
                     bonusSlots = 4,
                     totalSlotsAfter = 18,
-                    costs = new[] { new ResourceCost(ResourceType.Copper, 5), new ResourceCost(ResourceType.Iron, 10) }
+                    costs = new[] { new ResourceCost(ResourceType.CopperIngot, 5), new ResourceCost(ResourceType.IronIngot, 10) }
                 },
                 new SkillTierDef
                 {
                     title = "Sac d'Explorateur",
                     bonusSlots = 4,
                     totalSlotsAfter = 22,
-                    costs = new[] { new ResourceCost(ResourceType.Iron, 20), new ResourceCost(ResourceType.Diamond, 5) }
+                    costs = new[] { new ResourceCost(ResourceType.IronIngot, 20), new ResourceCost(ResourceType.Diamond, 5) }
                 },
                 new SkillTierDef
                 {

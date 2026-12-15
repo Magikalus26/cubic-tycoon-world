@@ -26,7 +26,7 @@ namespace CubicTycoon
         public bool CanExtractEnergy => false;
 
         public bool HasInput => InputCount > 0;
-        public ResourceType InputType { get; private set; } = ResourceType.Copper;
+        public ResourceType InputType { get; private set; } = ResourceType.RawCopper;
         public int InputCount { get; private set; }
 
         public bool HasOutput => OutputCount > 0;
@@ -72,8 +72,8 @@ namespace CubicTycoon
 
         public static bool TryGetOutputFor(ResourceType input, out ResourceType dustOut)
         {
-            if (input == ResourceType.Copper) { dustOut = ResourceType.CopperDust; return true; }
-            if (input == ResourceType.Iron)   { dustOut = ResourceType.IronDust;   return true; }
+            if (input == ResourceType.RawCopper) { dustOut = ResourceType.CopperDust; return true; }
+            if (input == ResourceType.RawIron)   { dustOut = ResourceType.IronDust;   return true; }
             dustOut = ResourceType.CopperDust;
             return false;
         }

@@ -67,7 +67,10 @@ namespace CubicTycoon
         SteelPlate,
         Building_CoalFurnace,
         Building_WoodCutter,
-        Building_StoneCutter
+        Building_StoneCutter,
+        // Stage 9 Raw Ores (strictly separated from smelted CopperIngot & IronIngot!)
+        RawCopper,
+        RawIron
     }
 
     /// <summary>
@@ -352,8 +355,8 @@ namespace CubicTycoon
                 case ResourceType.ChickenWood:    return ResourceType.Wood;
                 case ResourceType.ChickenStone:   return ResourceType.Stone;
                 case ResourceType.ChickenCoal:    return ResourceType.Coal;
-                case ResourceType.ChickenCopper:  return ResourceType.Copper;
-                case ResourceType.ChickenIron:    return ResourceType.Iron;
+                case ResourceType.ChickenCopper:  return ResourceType.RawCopper;
+                case ResourceType.ChickenIron:    return ResourceType.RawIron;
                 case ResourceType.ChickenDiamond: return ResourceType.Diamond;
                 default:                          return ResourceType.Wood;
             }
@@ -538,6 +541,8 @@ namespace CubicTycoon
                 case ResourceType.Building_CoalFurnace:     return "Four à Charbon";
                 case ResourceType.Building_WoodCutter:      return "Tailleuse de Bois";
                 case ResourceType.Building_StoneCutter:     return "Tailleuse de Pierre";
+                case ResourceType.RawCopper:                return "Minerai Cuivre Brut";
+                case ResourceType.RawIron:                  return "Minerai Fer Brut";
                 default:                          return "Ressource";
             }
         }

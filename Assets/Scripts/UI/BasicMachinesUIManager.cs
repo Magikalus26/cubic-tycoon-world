@@ -257,8 +257,8 @@ namespace CubicTycoon
                 // Quick Deposit buttons (Fuel + Smeltables)
                 CreateQuickDepositBtn(_actionsRow, "+Charbon (Feu)", ResourceType.Coal, new Color(0.28f, 0.30f, 0.34f), () => DepositCoalFurnaceFuel(ResourceType.Coal));
                 CreateQuickDepositBtn(_actionsRow, "+Ch.Bois (Feu)", ResourceType.Charcoal, new Color(0.32f, 0.28f, 0.24f), () => DepositCoalFurnaceFuel(ResourceType.Charcoal));
-                CreateQuickDepositBtn(_actionsRow, "+Cuivre", ResourceType.Copper, new Color(0.84f, 0.44f, 0.16f), () => DepositCoalFurnaceInput(ResourceType.Copper));
-                CreateQuickDepositBtn(_actionsRow, "+Fer", ResourceType.Iron, new Color(0.42f, 0.56f, 0.72f), () => DepositCoalFurnaceInput(ResourceType.Iron));
+                CreateQuickDepositBtn(_actionsRow, "+Cuivre Brut", ResourceType.RawCopper, new Color(0.84f, 0.44f, 0.16f), () => DepositCoalFurnaceInput(ResourceType.RawCopper));
+                CreateQuickDepositBtn(_actionsRow, "+Fer Brut", ResourceType.RawIron, new Color(0.42f, 0.56f, 0.72f), () => DepositCoalFurnaceInput(ResourceType.RawIron));
                 CreateQuickDepositBtn(_actionsRow, "+Sable", ResourceType.Sand, new Color(0.84f, 0.72f, 0.34f), () => DepositCoalFurnaceInput(ResourceType.Sand));
                 CreateQuickDepositBtn(_actionsRow, "+Bois→Ch.", ResourceType.Wood, new Color(0.55f, 0.36f, 0.18f), () => DepositCoalFurnaceInput(ResourceType.Wood));
             }

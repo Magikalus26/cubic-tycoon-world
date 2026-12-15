@@ -613,7 +613,10 @@ namespace CubicTycoon
                     for (int i = 0; i < data.inventorySlots.Count; i++)
                     {
                         var sl = data.inventorySlots[i];
-                        inventory.SetResourceSlotRaw(sl.slotIndex, (ResourceType)sl.resourceType, sl.count, sl.cellUuid);
+                        // Preserve all existing CopperIngot/IronIngot & support RawCopper/RawIron;
+                        // migrate legacy pre-v0.32 Copper/Iron items cleanly into smelted ingots so old saves lose nothing!
+                        ResourceType migratedType = MigrateLegacyStoredResource((ResourceType)sl.resourceType);
+                        inventory.SetResourceSlotRaw(sl.slotIndex, migratedType, sl.count, sl.cellUuid);
                     }
                 }
                 inventory.RefreshAllUI();
@@ -654,7 +657,19 @@ namespace CubicTycoon
                         spawned = Instantiate(storageChestPrefab, pos, rot);
                         spawned.name = "StorageChest_Saved";
                         var chest = spawned.GetComponent<StorageChest>();
-                        if (chest != null) chest.RestoreFromSave((ChestTier)Mathf.Clamp(b.tier, 0, 3), b.storedItems);
+                        if (chest != null)
+                        {
+                            if (b.storedItems != null)
+                            {
+                                for (int s = 0; s < b.storedItems.Count; s++)
+                                {
+                                    var item = b.storedItems[s];
+                                    item.resourceType = (int)MigrateLegacyStoredResource((ResourceType)item.resourceType);
+                                    b.storedItems[s] = item;
+                                }
+                            }
+                            chest.RestoreFromSave((ChestTier)Mathf.Clamp(b.tier, 0, 3), b.storedItems);
+                        }
                     }
                     else if (b.buildingType == "UpgradeStation" && upgradeStationPrefab != null)
                     {
@@ -729,7 +744,7 @@ namespace CubicTycoon
                         spawned = Instantiate(oreCrusherPrefab, pos, rot);
                         spawned.name = "OreCrusher_Saved";
                         var cr = spawned.GetComponent<OreCrusher>();
-                        if (cr != null) cr.RestoreState(b.energyStored, (ResourceType)b.furnaceInType, b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
+                        if (cr != null) cr.RestoreState(b.energyStored, MigrateLegacyMachineInput((ResourceType)b.furnaceInType), b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
                     }
                     else if (b.buildingType == "AEController" && aeControllerPrefab != null)
                     {
@@ -765,7 +780,7 @@ namespace CubicTycoon
                     {
                         spawned = Instantiate(coalFurnacePrefab, pos, rot);
                         spawned.name = "CoalFurnace_Saved";
-                        spawned.GetComponent<CoalFurnace>()?.RestoreState((ResourceType)b.subMode, b.coalStored, b.burnTime, (ResourceType)b.furnaceInType, b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
+                        spawned.GetComponent<CoalFurnace>()?.RestoreState((ResourceType)b.subMode, b.coalStored, b.burnTime, MigrateLegacyMachineInput((ResourceType)b.furnaceInType), b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
                     }
                     else if (b.buildingType == "WoodCutter" && woodCutterPrefab != null)
                     {
@@ -791,6 +806,20 @@ namespace CubicTycoon
             Physics.SyncTransforms();
             LogisticsNetworkManager.RefreshAllNodeLinks();
             return true;
+        }
+
+        private static ResourceType MigrateLegacyStoredResource(ResourceType t)
+        {
+            if (t == ResourceType.Copper) return ResourceType.CopperIngot;
+            if (t == ResourceType.Iron)   return ResourceType.IronIngot;
+            return t;
+        }
+
+        private static ResourceType MigrateLegacyMachineInput(ResourceType t)
+        {
+            if (t == ResourceType.Copper) return ResourceType.RawCopper;
+            if (t == ResourceType.Iron)   return ResourceType.RawIron;
+            return t;
         }
 
         public void ResetSaveAndWorld()

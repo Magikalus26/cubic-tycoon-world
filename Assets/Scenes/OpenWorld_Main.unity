@@ -73057,6 +73057,8 @@ MonoBehaviour:
   dropCoalPrefab: {fileID: 4529969132634592383, guid: 54849235921ff1349a249a24c38de0f8, type: 3}
   dropCopperPrefab: {fileID: 1014336716131140237, guid: c6aaf2136cb018146846e8f1a66f016b, type: 3}
   dropIronPrefab: {fileID: 1550700362487798179, guid: c7c54e6b3f6e7bb4f9c65262d3ae8433, type: 3}
+  dropRawCopperPrefab: {fileID: 3619163227373901117, guid: 9dd2b9fd0dd48dd49bd704283fb7d8a6, type: 3}
+  dropRawIronPrefab: {fileID: 8287662934118041864, guid: 8399ab0bee1892e4181c85417bd35655, type: 3}
   dropDiamondPrefab: {fileID: 6910916398229044541, guid: 1766b2207fb5c054db510087c1e1071b, type: 3}
   targetHudRoot: {fileID: 559034688}
   targetNameText: {fileID: 1301591319}
@@ -73187,6 +73189,8 @@ MonoBehaviour:
   chestDiamondIcon: {fileID: 21300000, guid: f5c81f20043f84f44ae4536d44e4a90a, type: 3}
   machineGenericIcon: {fileID: 21300000, guid: 91f0f8cb320df044992ee6ad4f759fbb, type: 3}
   aeMachineIcon: {fileID: 5917285209932425421, guid: cc64381db2a3e7f428468c02266e5a1d, type: 3}
+  rawCopperIcon: {fileID: 0}
+  rawIronIcon: {fileID: 0}
 --- !u!114 &1365267623
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -101610,6 +101614,8 @@ MonoBehaviour:
   dropCoalPrefab: {fileID: 4529969132634592383, guid: 54849235921ff1349a249a24c38de0f8, type: 3}
   dropCopperPrefab: {fileID: 1014336716131140237, guid: c6aaf2136cb018146846e8f1a66f016b, type: 3}
   dropIronPrefab: {fileID: 1550700362487798179, guid: c7c54e6b3f6e7bb4f9c65262d3ae8433, type: 3}
+  dropRawCopperPrefab: {fileID: 3619163227373901117, guid: 9dd2b9fd0dd48dd49bd704283fb7d8a6, type: 3}
+  dropRawIronPrefab: {fileID: 8287662934118041864, guid: 8399ab0bee1892e4181c85417bd35655, type: 3}
   dropDiamondPrefab: {fileID: 6910916398229044541, guid: 1766b2207fb5c054db510087c1e1071b, type: 3}
 --- !u!1 &1822376153
 GameObject:

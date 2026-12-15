@@ -29,7 +29,7 @@ namespace CubicTycoon
         public static readonly ResourceType[] AllFilterableResources =
         {
             ResourceType.Wood, ResourceType.Stone, ResourceType.Coal,
-            ResourceType.Copper, ResourceType.Iron, ResourceType.Diamond,
+            ResourceType.RawCopper, ResourceType.RawIron, ResourceType.Diamond,
             ResourceType.CopperDust, ResourceType.IronDust,
             ResourceType.CopperIngot, ResourceType.IronIngot, ResourceType.SteelIngot,
             ResourceType.Glass, ResourceType.Charcoal, ResourceType.WoodPlank,
@@ -196,8 +196,8 @@ namespace CubicTycoon
             if (furnaceInputSlotBtn != null) furnaceInputSlotBtn.onClick.AddListener(WithdrawFurnaceInput);
             if (furnaceCoalSlotBtn != null) furnaceCoalSlotBtn.onClick.AddListener(WithdrawFurnaceCoal);
             if (furnaceOutputSlotBtn != null) furnaceOutputSlotBtn.onClick.AddListener(CollectFurnaceOutput);
-            if (furnaceDepositCopperBtn != null) furnaceDepositCopperBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.Copper));
-            if (furnaceDepositIronBtn != null) furnaceDepositIronBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.Iron));
+            if (furnaceDepositCopperBtn != null) furnaceDepositCopperBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.RawCopper));
+            if (furnaceDepositIronBtn != null) furnaceDepositIronBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.RawIron));
             if (furnaceDepositCopperDustBtn != null) furnaceDepositCopperDustBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.CopperDust));
             if (furnaceDepositIronDustBtn != null) furnaceDepositIronDustBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.IronDust));
             if (furnaceDepositIronIngotBtn != null) furnaceDepositIronIngotBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.IronIngot));
@@ -210,8 +210,8 @@ namespace CubicTycoon
             // Ore Crusher
             if (crusherInputSlotBtn != null) crusherInputSlotBtn.onClick.AddListener(WithdrawCrusherInput);
             if (crusherOutputSlotBtn != null) crusherOutputSlotBtn.onClick.AddListener(CollectCrusherOutput);
-            if (crusherDepositCopperBtn != null) crusherDepositCopperBtn.onClick.AddListener(() => DepositToCrusher(ResourceType.Copper));
-            if (crusherDepositIronBtn != null) crusherDepositIronBtn.onClick.AddListener(() => DepositToCrusher(ResourceType.Iron));
+            if (crusherDepositCopperBtn != null) crusherDepositCopperBtn.onClick.AddListener(() => DepositToCrusher(ResourceType.RawCopper));
+            if (crusherDepositIronBtn != null) crusherDepositIronBtn.onClick.AddListener(() => DepositToCrusher(ResourceType.RawIron));
 
             // Auto Sawmill
             if (sawmillCollectBtn != null) sawmillCollectBtn.onClick.AddListener(CollectSawmillWood);
@@ -602,8 +602,8 @@ namespace CubicTycoon
             SetSlot(furnaceCoalIcon, furnaceCoalCount, ActiveFurnace.SecondaryCoalCount > 0, ResourceType.Coal, ActiveFurnace.SecondaryCoalCount);
             SetSlot(furnaceOutputIcon, furnaceOutputCount, ActiveFurnace.HasOutput, ActiveFurnace.OutputType, ActiveFurnace.OutputCount);
 
-            if (furnaceDepositCopperBtn != null) furnaceDepositCopperBtn.interactable = inventory.GetResourceCount(ResourceType.Copper) > 0;
-            if (furnaceDepositIronBtn != null) furnaceDepositIronBtn.interactable = inventory.GetResourceCount(ResourceType.Iron) > 0;
+            if (furnaceDepositCopperBtn != null) furnaceDepositCopperBtn.interactable = inventory.GetResourceCount(ResourceType.RawCopper) > 0;
+            if (furnaceDepositIronBtn != null) furnaceDepositIronBtn.interactable = inventory.GetResourceCount(ResourceType.RawIron) > 0;
             if (furnaceDepositCopperDustBtn != null) furnaceDepositCopperDustBtn.interactable = inventory.GetResourceCount(ResourceType.CopperDust) > 0;
             if (furnaceDepositIronDustBtn != null) furnaceDepositIronDustBtn.interactable = inventory.GetResourceCount(ResourceType.IronDust) > 0;
             if (furnaceDepositIronIngotBtn != null) furnaceDepositIronIngotBtn.interactable = inventory.GetResourceCount(ResourceType.IronIngot) > 0;
@@ -634,8 +634,8 @@ namespace CubicTycoon
             SetSlot(crusherInputIcon, crusherInputCount, ActiveCrusher.HasInput, ActiveCrusher.InputType, ActiveCrusher.InputCount);
             SetSlot(crusherOutputIcon, crusherOutputCount, ActiveCrusher.HasOutput, ActiveCrusher.OutputType, ActiveCrusher.OutputCount);
 
-            if (crusherDepositCopperBtn != null) crusherDepositCopperBtn.interactable = inventory.GetResourceCount(ResourceType.Copper) > 0;
-            if (crusherDepositIronBtn != null) crusherDepositIronBtn.interactable = inventory.GetResourceCount(ResourceType.Iron) > 0;
+            if (crusherDepositCopperBtn != null) crusherDepositCopperBtn.interactable = inventory.GetResourceCount(ResourceType.RawCopper) > 0;
+            if (crusherDepositIronBtn != null) crusherDepositIronBtn.interactable = inventory.GetResourceCount(ResourceType.RawIron) > 0;
         }
 
         private void RefreshSawmillUI()

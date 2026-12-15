@@ -806,9 +806,17 @@ namespace CubicTycoon
                 case ResourceType.Sand:
                 case ResourceType.SteelPlate:
                     return GetOrCreateProceduralMaterialIcon(type);
+                case ResourceType.RawCopper:
+                    return rawCopperIcon != null ? rawCopperIcon : GetOrCreateProceduralMaterialIcon(type);
+                case ResourceType.RawIron:
+                    return rawIronIcon != null ? rawIronIcon : GetOrCreateProceduralMaterialIcon(type);
                 default:                          return null;
             }
         }
+
+        [Header("Raw Ore Icons")]
+        public Sprite rawCopperIcon;
+        public Sprite rawIronIcon;
 
         private static readonly Dictionary<ResourceType, Sprite> _procIcons = new Dictionary<ResourceType, Sprite>();
 
@@ -829,6 +837,8 @@ namespace CubicTycoon
                 case ResourceType.Gravel:         mainCol = new Color(0.48f, 0.50f, 0.52f); accentCol = new Color(0.68f, 0.70f, 0.72f); break;
                 case ResourceType.Sand:           mainCol = new Color(0.94f, 0.82f, 0.46f); accentCol = new Color(0.80f, 0.66f, 0.32f); break;
                 case ResourceType.SteelPlate:     mainCol = new Color(0.62f, 0.72f, 0.82f); accentCol = new Color(0.88f, 0.94f, 1.00f); break;
+                case ResourceType.RawCopper:      mainCol = new Color(0.46f, 0.50f, 0.56f); accentCol = new Color(0.96f, 0.48f, 0.16f); break;
+                case ResourceType.RawIron:        mainCol = new Color(0.44f, 0.48f, 0.54f); accentCol = new Color(0.82f, 0.90f, 0.98f); break;
             }
 
             const int sz = 48;
@@ -848,6 +858,7 @@ namespace CubicTycoon
                                   (type == ResourceType.ReinforcedBeam && (x < 14 || x > sz - 15)) ||
                                   (type == ResourceType.Glass && Mathf.Abs((x - y) - 6) < 3) ||
                                   (type == ResourceType.SteelPlate && ((x < 13 && y < 13) || (x > sz - 14 && y > sz - 14) || (x < 13 && y > sz - 14) || (x > sz - 14 && y < 13))) ||
+                                  ((type == ResourceType.RawCopper || type == ResourceType.RawIron) && (((x - 16) * (x - 16) + (y - 30) * (y - 30) < 42) || ((x - 31) * (x - 31) + (y - 22) * (y - 22) < 48) || ((x - 20) * (x - 20) + (y - 15) * (y - 15) < 30))) ||
                                   ((type == ResourceType.Sand || type == ResourceType.Gravel || type == ResourceType.Sawdust) && ((x * 7 + y * 13) % 11 < 3));
                     Color c = stripe ? accentCol : (y > sz * 0.62f ? Color.Lerp(mainCol, Color.white, 0.18f) : mainCol);
                     tex.SetPixel(x, y, c);

@@ -134,27 +134,27 @@ namespace CubicTycoon
                     if (ae.GetItemCount(ResourceType.CopperDust) > 0)
                         FeedIngredientToFurnace(ae, ResourceType.CopperDust, isCoal: false);
                     else
-                        FeedIngredientToFurnace(ae, ResourceType.Copper, isCoal: false);
+                        FeedIngredientToFurnace(ae, ResourceType.RawCopper, isCoal: false);
                 }
                 else if (targetItem == ResourceType.IronIngot)
                 {
                     if (ae.GetItemCount(ResourceType.IronDust) > 0)
                         FeedIngredientToFurnace(ae, ResourceType.IronDust, isCoal: false);
                     else
-                        FeedIngredientToFurnace(ae, ResourceType.Iron, isCoal: false);
+                        FeedIngredientToFurnace(ae, ResourceType.RawIron, isCoal: false);
                 }
             }
             else if (_adjCrusher != null)
             {
                 if (targetItem == ResourceType.CopperDust && _adjCrusher.InputCount < 4)
                 {
-                    if (ae.ExtractItem(ResourceType.Copper, 1) == 1)
-                        if (_adjCrusher.AddInput(ResourceType.Copper, 1) == 0) ae.InsertItem(ResourceType.Copper, 1);
+                    if (ae.ExtractItem(ResourceType.RawCopper, 1) == 1)
+                        if (_adjCrusher.AddInput(ResourceType.RawCopper, 1) == 0) ae.InsertItem(ResourceType.RawCopper, 1);
                 }
                 else if (targetItem == ResourceType.IronDust && _adjCrusher.InputCount < 4)
                 {
-                    if (ae.ExtractItem(ResourceType.Iron, 1) == 1)
-                        if (_adjCrusher.AddInput(ResourceType.Iron, 1) == 0) ae.InsertItem(ResourceType.Iron, 1);
+                    if (ae.ExtractItem(ResourceType.RawIron, 1) == 1)
+                        if (_adjCrusher.AddInput(ResourceType.RawIron, 1) == 0) ae.InsertItem(ResourceType.RawIron, 1);
                 }
             }
         }

@@ -83,10 +83,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
-  resourceType: 3
-  displayName: Cuivre
+  resourceType: 77
+  displayName: Filon de Cuivre
   hitParticleColor: {r: 0.92, g: 0.48, b: 0.16, a: 1}
-  dropPrefab: {fileID: 1014336716131140237, guid: c6aaf2136cb018146846e8f1a66f016b, type: 3}
+  dropPrefab: {fileID: 3619163227373901117, guid: 9dd2b9fd0dd48dd49bd704283fb7d8a6, type: 3}
   maxHealth: 4
   currentHealth: 4
   yieldPerHarvest: 1
