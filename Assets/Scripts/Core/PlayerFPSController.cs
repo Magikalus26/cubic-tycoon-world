@@ -212,9 +212,11 @@ namespace CubicTycoon
 
         private void Update()
         {
-            if (SkillTreeManager.IsAnyMenuOpen)
+            bool menuOpen = SkillTreeManager.IsAnyMenuOpen ||
+                            (BuildMenuManager.Instance != null && BuildMenuManager.Instance.IsBuildMenuOpen);
+            if (menuOpen)
             {
-                // Keep all touch controls cleanly reset while any modal UI is open
+                // Block ALL player movement, jump, and camera look (arrows/ZQSD/Space/mouse/touch) while ANY UI is open!
                 ResetAllTouchInputs();
                 return;
             }

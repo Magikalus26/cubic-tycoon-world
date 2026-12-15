@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -275,8 +276,11 @@ namespace CubicTycoon
         public Button placeWaterWheelButton;
         public Text placeWaterWheelButtonLabel;
 
+        public static BuildMenuManager Instance { get; private set; }
+
         public bool IsBuildMenuOpen => buildMenuPanel != null && buildMenuPanel.activeSelf;
         public int ActiveTabIndex { get; private set; } = 0;
+        public int SelectedCardIndex => _selectedCardIndex;
 
         private static readonly Color TabActiveColor = new Color(0.98f, 0.72f, 0.14f, 1.0f);
         private static readonly Color TabIdleColor   = new Color(0.16f, 0.24f, 0.38f, 0.94f);
@@ -306,8 +310,28 @@ namespace CubicTycoon
         private AudioClip _scanChimeClip;
         private float _feedbackFlashTimer;
 
+        // Keyboard Navigation & Smooth Scroll state (PC & iPhone Bluetooth keyboard)
+        private readonly List<RectTransform> _activeTabCards = new List<RectTransform>(16);
+        private readonly List<Button> _activeTabCardButtons = new List<Button>(16);
+        private ScrollRect _activeTabScrollRect;
+        private int _selectedCardIndex = -1;
+        private RectTransform _highlightedCard;
+        private Outline _highlightedOutline;
+        private Color _savedOutlineColor;
+        private Vector2 _savedOutlineDistance;
+        private bool _createdHighlightOutline;
+        private float _arrowHoldTimer;
+        private int _arrowHoldDir;
+        private bool _isLerpScrolling;
+        private float _targetScrollNorm = 1f;
+
+        private const float KEYBOARD_SCROLL_SPEED_PX = 440f;
+        private const float KEYBOARD_HOLD_DELAY = 0.22f;
+        private static readonly Color HighlightBorderColor = new Color(0.18f, 0.94f, 1.0f, 1.0f);
+
         private void Awake()
         {
+            Instance = this;
             ResolveReferences();
             _audioSource = gameObject.AddComponent<AudioSource>();
             _audioSource.playOnAwake = false;
@@ -380,12 +404,14 @@ namespace CubicTycoon
 
         private void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             if (inventory != null) inventory.OnInventoryChanged -= OnInventoryChangedHandler;
         }
 
         private void OnInventoryChangedHandler()
         {
             ScanInventoryAndRefresh(false);
+            if (IsBuildMenuOpen) RebuildActiveTabCards();
         }
 
         private void Update()
@@ -398,18 +424,296 @@ namespace CubicTycoon
             }
 
             Keyboard kb = Keyboard.current;
-            if (kb == null) return;
+            if (kb != null)
+            {
+                if (kb.bKey.wasPressedThisFrame)
+                {
+                    if (placementController != null && placementController.IsPlacing)
+                        placementController.CancelPlacement();
+                    ToggleBuildMenu();
+                    return;
+                }
+                else if (IsBuildMenuOpen && kb.escapeKey.wasPressedThisFrame)
+                {
+                    CloseBuildMenu();
+                    return;
+                }
 
-            if (kb.bKey.wasPressedThisFrame)
-            {
-                if (placementController != null && placementController.IsPlacing)
-                    placementController.CancelPlacement();
-                ToggleBuildMenu();
+                if (IsBuildMenuOpen)
+                {
+                    HandleKeyboardNavigation(kb);
+                }
             }
-            else if (IsBuildMenuOpen && kb.escapeKey.wasPressedThisFrame)
+
+            // Smooth ScrollRect animation triggered by Up/Down single-step card selection
+            if (IsBuildMenuOpen && _isLerpScrolling && _activeTabScrollRect != null)
             {
-                CloseBuildMenu();
+                // Yield immediately to mouse wheel or touch drag so keyboard never fights manual scroll
+                Mouse mouse = Mouse.current;
+                if ((mouse != null && Mathf.Abs(mouse.scroll.ReadValue().y) > 0.01f) ||
+                    (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed))
+                {
+                    _isLerpScrolling = false;
+                }
+                else
+                {
+                    float cur = _activeTabScrollRect.verticalNormalizedPosition;
+                    float next = Mathf.MoveTowards(cur, _targetScrollNorm, Time.unscaledDeltaTime * 5.5f);
+                    _activeTabScrollRect.verticalNormalizedPosition = next;
+                    if (Mathf.Abs(next - _targetScrollNorm) < 0.002f)
+                    {
+                        _activeTabScrollRect.verticalNormalizedPosition = _targetScrollNorm;
+                        _isLerpScrolling = false;
+                    }
+                }
             }
+        }
+
+        private void HandleKeyboardNavigation(Keyboard kb)
+        {
+            // Prevent Unity EventSystem default Enter/Space trigger on header Close/Tab buttons
+            if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+
+            // 1. Switch tabs cleanly with LeftArrow / RightArrow
+            if (tabPages != null && tabPages.Length > 1)
+            {
+                if (kb.rightArrowKey.wasPressedThisFrame)
+                {
+                    OnTabChanged((ActiveTabIndex + 1) % tabPages.Length);
+                    return;
+                }
+                if (kb.leftArrowKey.wasPressedThisFrame)
+                {
+                    OnTabChanged((ActiveTabIndex - 1 + tabPages.Length) % tabPages.Length);
+                    return;
+                }
+            }
+
+            // 2. UpArrow / DownArrow: tap steps highlighted card & auto-centers ScrollRect; hold scrolls smoothly!
+            bool upDown = kb.upArrowKey.wasPressedThisFrame;
+            bool downDown = kb.downArrowKey.wasPressedThisFrame;
+            bool upHeld = kb.upArrowKey.isPressed;
+            bool downHeld = kb.downArrowKey.isPressed;
+
+            if (upDown)
+            {
+                _arrowHoldDir = -1;
+                _arrowHoldTimer = 0f;
+                StepKeyboardSelection(-1);
+            }
+            else if (downDown)
+            {
+                _arrowHoldDir = 1;
+                _arrowHoldTimer = 0f;
+                StepKeyboardSelection(1);
+            }
+            else if ((upHeld && !downHeld) || (downHeld && !upHeld))
+            {
+                int dir = downHeld ? 1 : -1;
+                if (dir != _arrowHoldDir)
+                {
+                    _arrowHoldDir = dir;
+                    _arrowHoldTimer = 0f;
+                }
+                _arrowHoldTimer += Time.unscaledDeltaTime;
+                if (_arrowHoldTimer >= KEYBOARD_HOLD_DELAY)
+                {
+                    _isLerpScrolling = false;
+                    float scrollDeltaPx = dir * KEYBOARD_SCROLL_SPEED_PX * Time.unscaledDeltaTime;
+                    if (_activeTabScrollRect != null && CanActiveScrollRectScroll())
+                    {
+                        ScrollActiveTabByPixels(scrollDeltaPx);
+                        SyncSelectionToScrollPosition();
+                    }
+                    else
+                    {
+                        // Non-scrollable tab (e.g. Energy / Storage): step cards periodically on hold
+                        _arrowHoldTimer = KEYBOARD_HOLD_DELAY - 0.16f;
+                        StepKeyboardSelection(dir);
+                    }
+                }
+            }
+            else
+            {
+                _arrowHoldDir = 0;
+                _arrowHoldTimer = 0f;
+            }
+
+            // 3. Confirm selected card with Enter / NumpadEnter / Space
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)
+            {
+                ConfirmSelectedKeyboardCard();
+            }
+        }
+
+        private void RebuildActiveTabCards()
+        {
+            ClearCardHighlight();
+            _activeTabCards.Clear();
+            _activeTabCardButtons.Clear();
+            _activeTabScrollRect = null;
+            _selectedCardIndex = -1;
+            _isLerpScrolling = false;
+
+            if (tabPages == null || ActiveTabIndex < 0 || ActiveTabIndex >= tabPages.Length) return;
+            GameObject page = tabPages[ActiveTabIndex];
+            if (page == null) return;
+
+            _activeTabScrollRect = page.GetComponentInChildren<ScrollRect>(true);
+            Transform cardContainer = (_activeTabScrollRect != null && _activeTabScrollRect.content != null)
+                ? _activeTabScrollRect.content
+                : page.transform;
+
+            for (int i = 0; i < cardContainer.childCount; i++)
+            {
+                Transform child = cardContainer.GetChild(i);
+                if (child == null || !child.gameObject.activeSelf) continue;
+                var rt = child as RectTransform;
+                var btn = child.GetComponentInChildren<Button>(true);
+                if (rt != null && btn != null)
+                {
+                    _activeTabCards.Add(rt);
+                    _activeTabCardButtons.Add(btn);
+                }
+            }
+
+            if (_activeTabScrollRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                if (_activeTabScrollRect.content != null)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(_activeTabScrollRect.content);
+                _activeTabScrollRect.verticalNormalizedPosition = 1f;
+                _targetScrollNorm = 1f;
+            }
+
+            if (_activeTabCards.Count > 0)
+            {
+                SetSelectedCardIndex(0, scrollIntoView: false);
+            }
+        }
+
+        public void StepKeyboardSelection(int delta)
+        {
+            if (_activeTabCards.Count == 0) RebuildActiveTabCards();
+            if (_activeTabCards.Count == 0) return;
+
+            int next = _selectedCardIndex < 0 ? 0 : Mathf.Clamp(_selectedCardIndex + delta, 0, _activeTabCards.Count - 1);
+            SetSelectedCardIndex(next, scrollIntoView: true);
+        }
+
+        public void ScrollActiveTabByPixels(float deltaPixelsDown)
+        {
+            if (_activeTabScrollRect == null || _activeTabScrollRect.content == null || _activeTabScrollRect.viewport == null)
+                return;
+
+            float contentH = _activeTabScrollRect.content.rect.height;
+            float viewportH = _activeTabScrollRect.viewport.rect.height;
+            float scrollable = contentH - viewportH;
+            if (scrollable <= 1f) return;
+
+            float normDelta = deltaPixelsDown / scrollable;
+            float next = Mathf.Clamp01(_activeTabScrollRect.verticalNormalizedPosition - normDelta);
+            _activeTabScrollRect.verticalNormalizedPosition = next;
+            _targetScrollNorm = next;
+        }
+
+        public bool ConfirmSelectedKeyboardCard()
+        {
+            if (_selectedCardIndex < 0 || _selectedCardIndex >= _activeTabCardButtons.Count) return false;
+            Button btn = _activeTabCardButtons[_selectedCardIndex];
+            if (btn == null) return false;
+            if (!btn.interactable)
+            {
+                if (playerMining != null)
+                    playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.38f, 0.30f));
+                return false;
+            }
+            btn.onClick.Invoke();
+            return true;
+        }
+
+        private bool CanActiveScrollRectScroll()
+        {
+            if (_activeTabScrollRect == null || _activeTabScrollRect.content == null || _activeTabScrollRect.viewport == null)
+                return false;
+            return (_activeTabScrollRect.content.rect.height - _activeTabScrollRect.viewport.rect.height) > 4f;
+        }
+
+        private void SetSelectedCardIndex(int index, bool scrollIntoView)
+        {
+            if (index < 0 || index >= _activeTabCards.Count) return;
+            _selectedCardIndex = index;
+            ApplyCardHighlight(_activeTabCards[index]);
+
+            if (scrollIntoView && CanActiveScrollRectScroll())
+            {
+                float contentH = _activeTabScrollRect.content.rect.height;
+                float viewportH = _activeTabScrollRect.viewport.rect.height;
+                float scrollable = contentH - viewportH;
+
+                RectTransform cardRt = _activeTabCards[index];
+                // Distance from top of content to card vertical center
+                float cardCenterFromTop = -cardRt.anchoredPosition.y + cardRt.rect.height * (cardRt.pivot.y - 0.5f);
+                float desiredTop = Mathf.Clamp(cardCenterFromTop - viewportH * 0.5f, 0f, scrollable);
+                _targetScrollNorm = 1f - (desiredTop / scrollable);
+                _isLerpScrolling = true;
+            }
+        }
+
+        private void SyncSelectionToScrollPosition()
+        {
+            if (_activeTabCards.Count == 0 || !CanActiveScrollRectScroll()) return;
+            float norm = _activeTabScrollRect.verticalNormalizedPosition;
+            int idx = Mathf.Clamp(Mathf.RoundToInt((1f - norm) * (_activeTabCards.Count - 1)), 0, _activeTabCards.Count - 1);
+            if (idx != _selectedCardIndex)
+            {
+                _selectedCardIndex = idx;
+                ApplyCardHighlight(_activeTabCards[idx]);
+            }
+        }
+
+        private void ApplyCardHighlight(RectTransform cardRt)
+        {
+            ClearCardHighlight();
+            if (cardRt == null) return;
+
+            _highlightedCard = cardRt;
+            _highlightedOutline = cardRt.GetComponent<Outline>();
+            if (_highlightedOutline != null)
+            {
+                _createdHighlightOutline = false;
+                _savedOutlineColor = _highlightedOutline.effectColor;
+                _savedOutlineDistance = _highlightedOutline.effectDistance;
+            }
+            else
+            {
+                _createdHighlightOutline = true;
+                _highlightedOutline = cardRt.gameObject.AddComponent<Outline>();
+            }
+            _highlightedOutline.effectColor = HighlightBorderColor;
+            _highlightedOutline.effectDistance = new Vector2(3.5f, -3.5f);
+        }
+
+        private void ClearCardHighlight()
+        {
+            if (_highlightedOutline != null)
+            {
+                if (_createdHighlightOutline)
+                {
+                    Destroy(_highlightedOutline);
+                }
+                else
+                {
+                    _highlightedOutline.effectColor = _savedOutlineColor;
+                    _highlightedOutline.effectDistance = _savedOutlineDistance;
+                }
+            }
+            _highlightedOutline = null;
+            _highlightedCard = null;
+            _createdHighlightOutline = false;
         }
 
         public void ToggleBuildMenu()
@@ -428,12 +732,16 @@ namespace CubicTycoon
             SkillTreeManager.CloseAllMenusExcept(this);
             buildMenuPanel.SetActive(true);
             ScanInventoryAndRefresh(false);
+            RebuildActiveTabCards();
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
         public void CloseBuildMenu()
         {
             if (buildMenuPanel == null || !buildMenuPanel.activeSelf) return;
+            ClearCardHighlight();
+            _isLerpScrolling = false;
             buildMenuPanel.SetActive(false);
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -453,6 +761,7 @@ namespace CubicTycoon
                     tabBackgrounds[i].color = i == index ? TabActiveColor : TabIdleColor;
             }
             ScanInventoryAndRefresh(false);
+            if (IsBuildMenuOpen) RebuildActiveTabCards();
         }
 
         public static List<ResourceCost> GetCostsForBuildable(BuildableKind kind)
