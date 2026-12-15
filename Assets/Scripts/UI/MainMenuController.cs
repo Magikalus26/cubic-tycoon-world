@@ -480,7 +480,7 @@ namespace CubicTycoon
                 {
                     ClosePauseMenu();
                 }
-                else if (!SkillTreeManager.IsAnyMenuOpen)
+                else if (!SkillTreeManager.IsAnyMenuOpen && Time.frameCount != SkillTreeManager.LastMenuCloseFrame)
                 {
                     var placement = FindAnyObjectByType<BuildPlacementController>();
                     if (placement == null || !placement.IsPlacing)

@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -42,6 +43,7 @@ namespace CubicTycoon
         public TouchLookArea touchLookArea;
 
         public static bool IsAnyMenuOpen { get; private set; }
+        public static int LastMenuCloseFrame { get; private set; } = -1;
         public bool IsSkillTreeOpen => skillTreePanel != null && skillTreePanel.activeSelf;
         public int UnlockedTierCount { get; private set; } = 0;
 
@@ -49,6 +51,7 @@ namespace CubicTycoon
         private AudioSource _audioSource;
         private AudioClip _unlockFanfareClip;
         private float _badgePulsePhase;
+        private float _lastToggleUnscaledTime = -10f;
 
         private void Awake()
         {
@@ -137,8 +140,17 @@ namespace CubicTycoon
             if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
             if (touchLookArea == null) touchLookArea = FindAnyObjectByType<TouchLookArea>(FindObjectsInactive.Include);
 
-            if (openSkillsButton != null) openSkillsButton.onClick.AddListener(ToggleSkillTree);
-            if (closeSkillsButton != null) closeSkillsButton.onClick.AddListener(CloseSkillTree);
+            if (openSkillsButton != null)
+            {
+                openSkillsButton.onClick.RemoveAllListeners();
+                openSkillsButton.onClick.AddListener(OnOpenSkillsButtonClicked);
+                openSkillsButton.gameObject.SetActive(true);
+            }
+            if (closeSkillsButton != null)
+            {
+                closeSkillsButton.onClick.RemoveAllListeners();
+                closeSkillsButton.onClick.AddListener(CloseSkillTree);
+            }
 
             if (cameraSensitivitySlider != null)
             {
@@ -204,8 +216,17 @@ namespace CubicTycoon
             }
         }
 
+        public void OnOpenSkillsButtonClicked()
+        {
+            // Anti-double-fire guard (prevents WebGL touch+mouse or double-listener instant close!)
+            if (Time.unscaledTime - _lastToggleUnscaledTime < 0.18f) return;
+            if (IsSkillTreeOpen) CloseSkillTree();
+            else OpenSkillTree();
+        }
+
         public void ToggleSkillTree()
         {
+            if (Time.unscaledTime - _lastToggleUnscaledTime < 0.12f) return;
             if (IsSkillTreeOpen) CloseSkillTree();
             else OpenSkillTree();
         }
@@ -213,9 +234,32 @@ namespace CubicTycoon
         public void OpenSkillTree()
         {
             if (skillTreePanel == null) return;
+            _lastToggleUnscaledTime = Time.unscaledTime;
+
+            // Cancel any active placement first so it cannot swallow input or close menus
+            var placement = FindAnyObjectByType<BuildPlacementController>();
+            if (placement != null && placement.IsPlacing) placement.CancelPlacement();
+
+            // Close all OTHER menus BEFORE activating SkillTreePanel (never closes SkillTreePanel itself!)
             CloseAllMenusExcept(this);
 
+            // Keep top-left HUD button always active and visible
+            if (openSkillsButton != null && !openSkillsButton.gameObject.activeSelf)
+                openSkillsButton.gameObject.SetActive(true);
+
+            // Bring SkillTreePanel to the very front above all HUD & window frames with guaranteed full visibility
             skillTreePanel.SetActive(true);
+            skillTreePanel.transform.SetAsLastSibling();
+            skillTreePanel.transform.localScale = Vector3.one;
+
+            var cg = skillTreePanel.GetComponent<CanvasGroup>();
+            if (cg == null) cg = skillTreePanel.AddComponent<CanvasGroup>();
+            cg.alpha = 1f;
+            cg.interactable = true;
+            cg.blocksRaycasts = true;
+
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+
             RefreshUI();
             RefreshGlobalMenuState();
         }
@@ -223,7 +267,9 @@ namespace CubicTycoon
         public void CloseSkillTree()
         {
             if (skillTreePanel == null || !skillTreePanel.activeSelf) return;
+            _lastToggleUnscaledTime = Time.unscaledTime;
             skillTreePanel.SetActive(false);
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
             RefreshGlobalMenuState();
         }
 
@@ -278,7 +324,12 @@ namespace CubicTycoon
                         (nu != null && nu.IsNetworkUIOpen) ||
                         (aeu != null && aeu.IsAEUIOpen) ||
                         (bmu != null && bmu.IsOpen);
+            bool wasOpen = IsAnyMenuOpen;
             IsAnyMenuOpen = open;
+            if (wasOpen && !open)
+            {
+                LastMenuCloseFrame = Time.frameCount;
+            }
 
             if (open)
             {

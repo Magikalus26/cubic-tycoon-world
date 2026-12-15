@@ -2178,11 +2178,11 @@ RectTransform:
   - {fileID: 2130353988}
   m_Father: {fileID: 2048510268}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.56, y: 0.915}
-  m_AnchorMax: {x: 0.89, y: 0.975}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.55, y: 1}
+  m_AnchorMax: {x: 0.9, y: 1}
+  m_AnchoredPosition: {x: 0, y: -20}
+  m_SizeDelta: {x: 0, y: 52}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &32773352
 GameObject:
   m_ObjectHideFlags: 0
@@ -8972,7 +8972,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 150858265}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -8985,7 +8985,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 150858265}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -12087,7 +12087,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 201458687}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -12100,7 +12100,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 201458687}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -13517,7 +13517,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 225207155}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -13712,7 +13712,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 34
+    m_FontSize: 28
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
@@ -17554,7 +17554,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 305993532}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -17567,7 +17567,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 305993532}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -20522,7 +20522,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 361824070}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -20535,7 +20535,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 361824070}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -23310,7 +23310,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 403345704}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -23323,7 +23323,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 403345704}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -25904,7 +25904,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 437254658}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -28976,10 +28976,10 @@ RectTransform:
   m_Father: {fileID: 2048510268}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -40, y: -51}
-  m_SizeDelta: {x: -152, y: 66}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.54, y: 1}
+  m_AnchoredPosition: {x: 28, y: -18}
+  m_SizeDelta: {x: -12, y: 52}
+  m_Pivot: {x: 0, y: 1}
 --- !u!114 &489326513
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29017,18 +29017,18 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 36
+    m_FontSize: 26
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 16
+    m_MaxSize: 26
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "ARBRE DE COMP\xC9TENCES \u2014 SAC"
+  m_Text: "COMP\xC9TENCES \u2014 SAC"
 --- !u!222 &489326515
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -30713,7 +30713,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 514106813}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -30726,7 +30726,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 514106813}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -34119,7 +34119,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 570844006}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -35032,7 +35032,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 586752284}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -37167,7 +37167,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 623534851}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -37180,7 +37180,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 623534851}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -40095,7 +40095,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 650162329}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -40108,7 +40108,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 650162329}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -42140,7 +42140,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 684308692}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -42153,7 +42153,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 684308692}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -45840,7 +45840,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 755601556}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -45853,7 +45853,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 755601556}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -46702,7 +46702,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 762694504}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -47403,7 +47403,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 777819065}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -47416,7 +47416,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 777819065}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -50159,7 +50159,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 808736845}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -50172,7 +50172,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 808736845}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -50391,7 +50391,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 812624512}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -50404,7 +50404,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 812624512}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 819577944}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -64094,7 +64094,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1046561023}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -74070,7 +74070,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1216317513}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -77722,7 +77722,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1270793617}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 1318761708}
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
@@ -78327,6 +78327,7 @@ GameObject:
   - component: {fileID: 1278915815}
   - component: {fileID: 1278915814}
   - component: {fileID: 1278915813}
+  - component: {fileID: 1278915816}
   m_Layer: 0
   m_Name: CloseButton
   m_TagString: Untagged
@@ -78352,8 +78353,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -20, y: -20}
-  m_SizeDelta: {x: 72, y: 72}
+  m_AnchoredPosition: {x: -18, y: -16}
+  m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 1, y: 1}
 --- !u!114 &1278915813
 MonoBehaviour:
@@ -78437,6 +78438,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1278915811}
   m_CullTransparentMesh: 1
+--- !u!114 &1278915816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1278915811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 809765b954db95f4eaf8f0846989df96, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
+  pressedScale: 0.9
 --- !u!1 &1279721854
 GameObject:
   m_ObjectHideFlags: 0
@@ -105737,6 +105751,7 @@ GameObject:
   - component: {fileID: 1671296824}
   - component: {fileID: 1671296826}
   - component: {fileID: 1671296825}
+  - component: {fileID: 1671296827}
   m_Layer: 0
   m_Name: SkillTreePanel
   m_TagString: Untagged
@@ -105778,7 +105793,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.02, g: 0.05, b: 0.11, a: 0.68}
+  m_Color: {r: 0.02, g: 0.05, b: 0.11, a: 0.72}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -105786,7 +105801,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 0}
-  m_Type: 1
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -105803,6 +105818,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1671296823}
   m_CullTransparentMesh: 1
+--- !u!225 &1671296827
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1671296823}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &1673815581
 GameObject:
   m_ObjectHideFlags: 0
@@ -125904,7 +125931,7 @@ MonoBehaviour:
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 42
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
