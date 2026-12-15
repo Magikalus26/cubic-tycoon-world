@@ -13,6 +13,8 @@ namespace CubicTycoon
     public class ResourceDrop : MonoBehaviour
     {
         public ResourceType resourceType = ResourceType.Wood;
+        public int amount = 1;
+        public string cellUuid = "";
         public Transform visualMesh;
         public Transform groundHalo;
 
@@ -203,21 +205,35 @@ namespace CubicTycoon
 
         private void Collect()
         {
+            int qty = Mathf.Max(1, amount);
             if (_inventory != null)
             {
-                bool added = _inventory.TryAddResource(resourceType, 1);
+                bool added;
+                if (!string.IsNullOrEmpty(cellUuid) &&
+                    ResourceNode.IsAEDisk(resourceType, out AECellCategory cat, out AECellTier tier))
+                {
+                    var cell = AENetworkManager.EnsureInstance().GetOrCreateCell(cellUuid, cat, tier);
+                    added = _inventory.TryAddDiskWithCell(cell);
+                    qty = 1;
+                }
+                else
+                {
+                    added = _inventory.TryAddResource(resourceType, qty);
+                }
+
                 if (!added)
                 {
                     if (_playerMining != null) _playerMining.NotifyInventoryFull();
                     _state = DropState.Idle;
                     transform.localScale = _initialScale;
+                    if (groundHalo != null) groundHalo.gameObject.SetActive(true);
                     return;
                 }
             }
 
             if (_playerMining != null)
             {
-                _playerMining.OnDropPickedUp(resourceType, 1);
+                _playerMining.OnDropPickedUp(resourceType, qty);
             }
 
             Destroy(gameObject);

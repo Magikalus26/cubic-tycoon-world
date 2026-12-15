@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 880372388722572462}
   - component: {fileID: 1728659250899657839}
   - component: {fileID: 4226413324327230704}
+  - component: {fileID: 383027791556788173}
   m_Layer: 0
   m_Name: AE_Controller
   m_TagString: Untagged
@@ -150,3 +151,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.AEController
   energyCapacity: 20000
+--- !u!114 &383027791556788173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1071771211403493767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08

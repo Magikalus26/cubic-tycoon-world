@@ -463,6 +463,7 @@ GameObject:
   - component: {fileID: 3279391593934189533}
   - component: {fileID: 8056408394679216375}
   - component: {fileID: 3063722630253334121}
+  - component: {fileID: 8183299561852903227}
   m_Layer: 0
   m_Name: AE_DriveBay
   m_TagString: Untagged
@@ -627,6 +628,23 @@ MonoBehaviour:
   - {fileID: 3031519407993897196, guid: bd42ea853089f2d4b87e2b78ed034469, type: 3}
   - {fileID: 1763299122021643172, guid: b0721e2a5ff79104da470d53c0ad92f4, type: 3}
   - {fileID: 6805647885764130315, guid: 7ae35caa1e960a94ea31e0575931841b, type: 3}
+--- !u!114 &8183299561852903227
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6557990580679858467}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08
 --- !u!1 &6822783428312373978
 GameObject:
   m_ObjectHideFlags: 0

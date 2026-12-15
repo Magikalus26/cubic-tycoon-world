@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3823328333163837591}
   - component: {fileID: 1104579847503609068}
   - component: {fileID: 1172271193156911855}
+  - component: {fileID: 43002660153185202}
   m_Layer: 0
   m_Name: Upgrade_Station
   m_TagString: Untagged
@@ -128,3 +129,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 653e19ff058aa6a4f9bca86f5c43e035, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.UpgradeStation
+--- !u!114 &43002660153185202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5885744868654859683}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08

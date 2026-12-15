@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 236342463142652810}
   - component: {fileID: 4991567675873962468}
   - component: {fileID: 2382254922883860046}
+  - component: {fileID: 5572352365459082743}
   m_Layer: 0
   m_Name: Gen_Coal
   m_TagString: Untagged
@@ -155,3 +156,20 @@ MonoBehaviour:
     filterResource: 3
     fluidFilter: Eau
     priority: 5
+--- !u!114 &5572352365459082743
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4307935295295302719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08

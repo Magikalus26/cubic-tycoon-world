@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6220099879875519164}
   - component: {fileID: 4747045558986591292}
   - component: {fileID: 3798632950424324962}
+  - component: {fileID: 368787400558175703}
   m_Layer: 0
   m_Name: AE_InterfaceCraft
   m_TagString: Untagged
@@ -151,3 +152,20 @@ MonoBehaviour:
   passiveEnabled: 1
   targetItem: 11
   targetStockThreshold: 500
+--- !u!114 &368787400558175703
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6176209649035767370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08

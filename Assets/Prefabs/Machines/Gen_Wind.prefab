@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 3801617823849839520}
   - component: {fileID: 5498496116853710264}
   - component: {fileID: 5813436897827319644}
+  - component: {fileID: 4485498448408578012}
   m_Layer: 0
   m_Name: Gen_Wind
   m_TagString: Untagged
@@ -248,3 +249,20 @@ MonoBehaviour:
     filterResource: 3
     fluidFilter: Eau
     priority: 5
+--- !u!114 &4485498448408578012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3568624809911020712}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1661630326300700517}
   - component: {fileID: 4507007391288771409}
   - component: {fileID: 3525777043994579637}
+  - component: {fileID: 7838426431264849146}
   m_Layer: 0
   m_Name: AE_ExportBus
   m_TagString: Untagged
@@ -165,3 +166,20 @@ MonoBehaviour:
     isFluid: 0
     resourceType: 0
     fluidId: 
+--- !u!114 &7838426431264849146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4341091218257216198}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08

@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 4096859836675961106}
   - component: {fileID: 4379476581881230953}
   - component: {fileID: 3102326076008694562}
+  - component: {fileID: 2164066261993095488}
   m_Layer: 0
   m_Name: Create_AutoSawmill
   m_TagString: Untagged
@@ -244,3 +245,20 @@ MonoBehaviour:
     filterResource: 3
     fluidFilter: Eau
     priority: 5
+--- !u!114 &2164066261993095488
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5695698803953923539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08

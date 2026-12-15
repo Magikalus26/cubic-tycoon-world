@@ -48,6 +48,7 @@ namespace CubicTycoon
         public Text targetNameText;
         public Image targetHealthFill;
         public Image crosshairImage;
+        public Button interactOpenButton;
 
         [Header("Floating Notification")]
         public Text floatingToastText;
@@ -82,6 +83,7 @@ namespace CubicTycoon
         private Material _particleMat;
 
         public ResourceNode CurrentTarget => _currentTarget;
+        public DismantleableBuilding CurrentDismantle => _currentDismantle;
         public StorageChest CurrentChest => _currentChest;
         public UpgradeStation CurrentStation => _currentStation;
         public ElectricFurnace CurrentFurnace => _currentFurnace;
@@ -110,6 +112,7 @@ namespace CubicTycoon
         private AEImportBus _currentAEImportBus;
         private AEExportBus _currentAEExportBus;
         private AEInterfaceCraft _currentAEInterface;
+        private DismantleableBuilding _currentDismantle;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
 
@@ -148,6 +151,11 @@ namespace CubicTycoon
                 inventory.OnSelectedSlotChanged += HandleSlotChanged;
                 inventory.OnInventoryChanged += RefreshHeldItemVisual;
                 HandleSlotChanged(inventory.SelectedSlotIndex);
+            }
+            if (interactOpenButton != null)
+            {
+                interactOpenButton.onClick.AddListener(() => OpenCurrentInteractiveTarget());
+                interactOpenButton.gameObject.SetActive(false);
             }
 
             if (pickaxeRoot != null)
@@ -205,6 +213,7 @@ namespace CubicTycoon
             if (SkillTreeManager.IsAnyMenuOpen || placing)
             {
                 if (targetHudRoot != null && targetHudRoot.activeSelf) targetHudRoot.SetActive(false);
+                if (interactOpenButton != null && interactOpenButton.gameObject.activeSelf) interactOpenButton.gameObject.SetActive(false);
                 UpdateToastAnimation();
                 return;
             }
@@ -319,17 +328,33 @@ namespace CubicTycoon
                         continue;
                     }
                     AEDriveBay bay = col.GetComponentInParent<AEDriveBay>() ?? col.GetComponentInChildren<AEDriveBay>();
-                    if (bay != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEDriveBay = bay; continue; }
+                    if (bay != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEDriveBay = bay; RecordDismantleHit(bay.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     AETerminal term = col.GetComponentInParent<AETerminal>() ?? col.GetComponentInChildren<AETerminal>();
-                    if (term != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAETerminal = term; continue; }
+                    if (term != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAETerminal = term; RecordDismantleHit(term.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     AEController aec = col.GetComponentInParent<AEController>() ?? col.GetComponentInChildren<AEController>();
-                    if (aec != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEController = aec; continue; }
+                    if (aec != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEController = aec; RecordDismantleHit(aec.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     AEExportBus eb = col.GetComponentInParent<AEExportBus>() ?? col.GetComponentInChildren<AEExportBus>();
-                    if (eb != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEExportBus = eb; continue; }
+                    if (eb != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEExportBus = eb; RecordDismantleHit(eb.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     AEImportBus ib = col.GetComponentInParent<AEImportBus>() ?? col.GetComponentInChildren<AEImportBus>();
-                    if (ib != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEImportBus = ib; continue; }
+                    if (ib != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEImportBus = ib; RecordDismantleHit(ib.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     AEInterfaceCraft ifc = col.GetComponentInParent<AEInterfaceCraft>() ?? col.GetComponentInChildren<AEInterfaceCraft>();
-                    if (ifc != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEInterface = ifc; }
+                    if (ifc != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEInterface = ifc; RecordDismantleHit(ifc.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    DismantleableBuilding db = col.GetComponentInParent<DismantleableBuilding>() ?? col.GetComponentInChildren<DismantleableBuilding>();
+                    if (db != null && !db.IsDismantled) { bestInteractDist = d; ClearInteractiveTargets(); _currentDismantle = db; _resolvedHitPoint = d > 0.001f ? _sphereHits[i].point : col.ClosestPoint(camPos); _resolvedHitNormal = d > 0.001f ? _sphereHits[i].normal : -camFwd; _hasValidHit = true; }
+                }
+
+                // Resolve DismantleableBuilding & hit point for any matched interactive building
+                if (HasAnyInteractiveTarget && _currentDismantle == null)
+                {
+                    GameObject matchedGo = GetCurrentInteractiveGameObject();
+                    if (matchedGo != null)
+                    {
+                        _currentDismantle = DismantleableBuilding.EnsureOn(matchedGo);
+                        Collider c = matchedGo.GetComponentInChildren<Collider>();
+                        _resolvedHitPoint = c != null ? c.ClosestPoint(camPos) : matchedGo.transform.position + Vector3.up * 0.5f;
+                        _resolvedHitNormal = -camFwd;
+                        _hasValidHit = true;
+                    }
                 }
 
                 // 1. Primary generous SphereCast (radius 0.35m, range 5.5m, QueryTriggerInteraction.Collide)
@@ -423,13 +448,25 @@ namespace CubicTycoon
                 }
             }
 
+            bool holdingDismantleTool = inventory == null || inventory.CanDismantleWithCurrentTool();
+            bool showOpenBtn = HasAnyInteractiveTarget && _currentDismantle != null && !_currentDismantle.IsDismantled;
+            if (interactOpenButton != null && interactOpenButton.gameObject.activeSelf != showOpenBtn)
+                interactOpenButton.gameObject.SetActive(showOpenBtn);
+
             if (targetHudRoot != null)
             {
-                bool show = HasAnyInteractiveTarget || _currentTarget != null;
+                bool show = HasAnyInteractiveTarget || _currentDismantle != null || _currentTarget != null;
                 if (targetHudRoot.activeSelf != show) targetHudRoot.SetActive(show);
                 if (show)
                 {
-                    if (_currentFlux != null)
+                    if (_currentDismantle != null && !_currentDismantle.IsDismantled && holdingDismantleTool)
+                    {
+                        if (targetNameText != null)
+                            targetNameText.text = $"{_currentDismantle.DisplayName}  {_currentDismantle.currentHealth}/{_currentDismantle.maxHealth}  [MINE: Démonter • E: Ouvrir]";
+                        if (targetHealthFill != null)
+                            targetHealthFill.fillAmount = (float)_currentDismantle.currentHealth / Mathf.Max(1, _currentDismantle.maxHealth);
+                    }
+                    else if (_currentFlux != null)
                     {
                         if (targetNameText != null) targetNameText.text = _currentFlux.GetInteractionPrompt();
                         if (targetHealthFill != null) targetHealthFill.fillAmount = 1.0f;
@@ -556,6 +593,36 @@ namespace CubicTycoon
             _currentAEExportBus = null;
             _currentAEImportBus = null;
             _currentAEInterface = null;
+            _currentDismantle = null;
+        }
+
+        private void RecordDismantleHit(GameObject go, RaycastHit hit, Collider col, Vector3 camPos, Vector3 camFwd)
+        {
+            _currentDismantle = DismantleableBuilding.EnsureOn(go);
+            _resolvedHitPoint = hit.distance > 0.001f ? hit.point : (col != null ? col.ClosestPoint(camPos) : go.transform.position + Vector3.up * 0.5f);
+            _resolvedHitNormal = hit.distance > 0.001f ? hit.normal : -camFwd;
+            _hasValidHit = true;
+        }
+
+        private GameObject GetCurrentInteractiveGameObject()
+        {
+            if (_currentFlux != null) return _currentFlux.gameObject;
+            if (_currentChest != null) return _currentChest.gameObject;
+            if (_currentStation != null) return _currentStation.gameObject;
+            if (_currentFurnace != null) return _currentFurnace.gameObject;
+            if (_currentGenerator != null) return _currentGenerator.gameObject;
+            if (_currentCrusher != null) return _currentCrusher.gameObject;
+            if (_currentSawmill != null) return _currentSawmill.gameObject;
+            if (_currentRoostSingle != null) return _currentRoostSingle.gameObject;
+            if (_currentRoostBreeder != null) return _currentRoostBreeder.gameObject;
+            if (_currentRoostCollector != null) return _currentRoostCollector.gameObject;
+            if (_currentAEDriveBay != null) return _currentAEDriveBay.gameObject;
+            if (_currentAETerminal != null) return _currentAETerminal.gameObject;
+            if (_currentAEController != null) return _currentAEController.gameObject;
+            if (_currentAEExportBus != null) return _currentAEExportBus.gameObject;
+            if (_currentAEImportBus != null) return _currentAEImportBus.gameObject;
+            if (_currentAEInterface != null) return _currentAEInterface.gameObject;
+            return null;
         }
 
         private bool IsPointerOverInteractiveUI(Vector2 screenPos)
@@ -594,8 +661,15 @@ namespace CubicTycoon
                 wantMine = true;
             }
 
-            // 2. Keyboard F key (tap or hold -> auto-chains every 0.45s)
+            // 0. Dedicated Interact / Open Machine key (E on PC; mobile taps OUVRIR button on TargetHud)
             Keyboard kb = Keyboard.current;
+            if (kb != null && kb.eKey.wasPressedThisFrame && HasAnyInteractiveTarget && _cooldownTimer <= 0f)
+            {
+                OpenCurrentInteractiveTarget();
+                return;
+            }
+
+            // 2. Keyboard F key (tap or hold -> auto-chains every 0.45s)
             if (kb != null && (kb.fKey.wasPressedThisFrame || kb.fKey.isPressed))
             {
                 wantMine = true;
@@ -615,113 +689,26 @@ namespace CubicTycoon
 
             if (wantMine && _cooldownTimer <= 0f)
             {
-                // Flux / Machine / Station / Chest interactions take priority over mining!
-                if (_currentFlux != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
-                    if (machineUIManager != null) machineUIManager.OpenFluxNode(_currentFlux);
-                    return;
-                }
-                if (_currentFurnace != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    InteractWithCurrentFurnace();
-                    return;
-                }
-                if (_currentGenerator != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    InteractWithCurrentGenerator();
-                    return;
-                }
-                if (_currentCrusher != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
-                    if (machineUIManager != null) machineUIManager.OpenCrusher(_currentCrusher);
-                    return;
-                }
-                if (_currentSawmill != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
-                    if (machineUIManager != null) machineUIManager.OpenSawmill(_currentSawmill);
-                    return;
-                }
-                if (_currentRoostSingle != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
-                    if (machineUIManager != null) machineUIManager.OpenRoostSingle(_currentRoostSingle);
-                    return;
-                }
-                if (_currentRoostBreeder != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
-                    if (machineUIManager != null) machineUIManager.OpenRoostBreeder(_currentRoostBreeder);
-                    return;
-                }
-                if (_currentRoostCollector != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
-                    if (machineUIManager != null) machineUIManager.OpenRoostCollector(_currentRoostCollector);
-                    return;
-                }
-                if (_currentAEDriveBay != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    var aeu = FindAnyObjectByType<AEUIManager>();
-                    if (aeu != null) aeu.OpenDriveBay(_currentAEDriveBay);
-                    return;
-                }
-                if (_currentAETerminal != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    var aeu = FindAnyObjectByType<AEUIManager>();
-                    if (aeu != null) aeu.OpenTerminal(_currentAETerminal);
-                    return;
-                }
-                if (_currentAEController != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    var nui = FindAnyObjectByType<LogisticsNetworkUIManager>();
-                    if (nui != null) nui.OpenForMachine(_currentAEController.NetworkNode);
-                    return;
-                }
-                if (_currentAEImportBus != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    var nui = FindAnyObjectByType<LogisticsNetworkUIManager>();
-                    if (nui != null) nui.OpenForMachine(_currentAEImportBus.NetworkNode);
-                    return;
-                }
-                if (_currentAEExportBus != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    var aeu = FindAnyObjectByType<AEUIManager>();
-                    if (aeu != null) aeu.OpenExportBus(_currentAEExportBus);
-                    return;
-                }
-                if (_currentAEInterface != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    var aeu = FindAnyObjectByType<AEUIManager>();
-                    if (aeu != null) aeu.OpenInterfaceCraft(_currentAEInterface);
-                    return;
-                }
-                if (_currentStation != null)
-                {
-                    _cooldownTimer = 0.35f;
-                    InteractWithCurrentStation();
-                    return;
-                }
-                if (_currentChest != null)
+                // Holding an Upgrade Card on a Chest applies the physical upgrade!
+                if (_currentChest != null && inventory != null && inventory.IsHoldingUpgradeCard(out _))
                 {
                     _cooldownTimer = 0.35f;
                     InteractWithCurrentChest();
+                    return;
+                }
+
+                // Holding Pickaxe (or any future CanDismantleMachines tool) hitting a building dismantles it (3 HP)!
+                if (_currentDismantle != null && !_currentDismantle.IsDismantled &&
+                    (inventory == null || inventory.CanDismantleWithCurrentTool()))
+                {
+                    TriggerDismantleSwing();
+                    return;
+                }
+
+                // Holding a non-tool item on an interactive building opens its UI cleanly
+                if (HasAnyInteractiveTarget)
+                {
+                    OpenCurrentInteractiveTarget();
                     return;
                 }
 
@@ -738,6 +725,128 @@ namespace CubicTycoon
                     inventory.SelectSlot(0);
                 }
                 TriggerSwing();
+            }
+        }
+
+        public bool OpenCurrentInteractiveTarget()
+        {
+            if (!HasAnyInteractiveTarget) return false;
+            _cooldownTimer = 0.35f;
+
+            if (_currentFlux != null)
+            {
+                if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                if (machineUIManager != null) { machineUIManager.OpenFluxNode(_currentFlux); return true; }
+            }
+            if (_currentFurnace != null) return InteractWithCurrentFurnace();
+            if (_currentGenerator != null) return InteractWithCurrentGenerator();
+            if (_currentCrusher != null)
+            {
+                if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                if (machineUIManager != null) { machineUIManager.OpenCrusher(_currentCrusher); return true; }
+            }
+            if (_currentSawmill != null)
+            {
+                if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                if (machineUIManager != null) { machineUIManager.OpenSawmill(_currentSawmill); return true; }
+            }
+            if (_currentRoostSingle != null)
+            {
+                if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                if (machineUIManager != null) { machineUIManager.OpenRoostSingle(_currentRoostSingle); return true; }
+            }
+            if (_currentRoostBreeder != null)
+            {
+                if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                if (machineUIManager != null) { machineUIManager.OpenRoostBreeder(_currentRoostBreeder); return true; }
+            }
+            if (_currentRoostCollector != null)
+            {
+                if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
+                if (machineUIManager != null) { machineUIManager.OpenRoostCollector(_currentRoostCollector); return true; }
+            }
+            if (_currentAEDriveBay != null)
+            {
+                var aeu = FindAnyObjectByType<AEUIManager>();
+                if (aeu != null) { aeu.OpenDriveBay(_currentAEDriveBay); return true; }
+            }
+            if (_currentAETerminal != null)
+            {
+                var aeu = FindAnyObjectByType<AEUIManager>();
+                if (aeu != null) { aeu.OpenTerminal(_currentAETerminal); return true; }
+            }
+            if (_currentAEController != null)
+            {
+                var nui = FindAnyObjectByType<LogisticsNetworkUIManager>();
+                if (nui != null) { nui.OpenForMachine(_currentAEController.NetworkNode); return true; }
+            }
+            if (_currentAEImportBus != null)
+            {
+                var nui = FindAnyObjectByType<LogisticsNetworkUIManager>();
+                if (nui != null) { nui.OpenForMachine(_currentAEImportBus.NetworkNode); return true; }
+            }
+            if (_currentAEExportBus != null)
+            {
+                var aeu = FindAnyObjectByType<AEUIManager>();
+                if (aeu != null) { aeu.OpenExportBus(_currentAEExportBus); return true; }
+            }
+            if (_currentAEInterface != null)
+            {
+                var aeu = FindAnyObjectByType<AEUIManager>();
+                if (aeu != null) { aeu.OpenInterfaceCraft(_currentAEInterface); return true; }
+            }
+            if (_currentStation != null) return InteractWithCurrentStation();
+            if (_currentChest != null) return InteractWithCurrentChest();
+            return false;
+        }
+
+        public void TriggerDismantleSwing()
+        {
+            _swingTimer = swingDuration;
+            _cooldownTimer = swingCooldown;
+
+            if (_currentDismantle != null && !_currentDismantle.IsDismantled)
+            {
+                Vector3 strikeDir = playerCamera != null ? playerCamera.transform.forward : transform.forward;
+                Vector3 hitPos = _resolvedHitPoint;
+                Vector3 hitNorm = _resolvedHitNormal.sqrMagnitude > 0.001f ? _resolvedHitNormal : -strikeDir;
+                bool broken = _currentDismantle.TakeDismantleHit(hitPos, hitNorm, strikeDir, this);
+                if (broken)
+                {
+                    ClearInteractiveTargets();
+                    _hasValidHit = false;
+                }
+            }
+        }
+
+        public void TriggerMachineHitFX(Vector3 hitPos, Vector3 hitNorm, Color color, bool isWood, bool broken)
+        {
+            EmitHitParticles(hitPos, hitNorm, color);
+            PlayHitAudio(isWood ? ResourceType.Wood : ResourceType.Iron, broken);
+        }
+
+        public void SpawnStackDropAt(Vector3 origin, ResourceType type, int amount, string cellUuid = null)
+        {
+            GameObject prefab = GetDropPrefab(type);
+            if (prefab == null) return;
+
+            Terrain terrain = Terrain.activeTerrain;
+            float angle = Random.Range(0f, Mathf.PI * 2f);
+            float dist = Random.Range(1.0f, 2.0f);
+            Vector3 landingXZ = new Vector3(
+                origin.x + Mathf.Cos(angle) * dist,
+                origin.y,
+                origin.z + Mathf.Sin(angle) * dist
+            );
+
+            GameObject dropGo = Instantiate(prefab, origin, Quaternion.identity);
+            var drop = dropGo.GetComponent<ResourceDrop>();
+            if (drop != null)
+            {
+                drop.resourceType = type;
+                drop.amount = Mathf.Max(1, amount);
+                drop.cellUuid = cellUuid ?? "";
+                drop.Launch(origin, landingXZ, terrain, this, inventory);
             }
         }
 

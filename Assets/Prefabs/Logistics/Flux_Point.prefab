@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3884646552760264001}
   - component: {fileID: 2087553149538725416}
   - component: {fileID: 7407480012326302403}
+  - component: {fileID: 8585011102918419568}
   m_Layer: 0
   m_Name: Flux_Point
   m_TagString: Untagged
@@ -148,3 +149,20 @@ MonoBehaviour:
     filterResource: 3
     fluidFilter: Eau
     priority: 5
+--- !u!114 &8585011102918419568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4847575015705864089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08

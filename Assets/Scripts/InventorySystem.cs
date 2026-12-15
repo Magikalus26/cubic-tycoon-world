@@ -65,6 +65,12 @@ namespace CubicTycoon
         public Sprite[] diskItemIcons;   // 7 icons: 1K..64K
         public Sprite[] diskFluidIcons;  // 7 icons: 1K..64K
         public Sprite[] diskEnergyIcons; // 7 icons: 1K..64K
+        public Sprite chestBasicIcon;
+        public Sprite chestCopperIcon;
+        public Sprite chestIronIcon;
+        public Sprite chestDiamondIcon;
+        public Sprite machineGenericIcon;
+        public Sprite aeMachineIcon;
 
         public int MaxSlots { get; private set; } = BASE_SLOTS;
         public int ResourceSlotCapacity => Mathf.Max(0, MaxSlots - 1);
@@ -577,6 +583,21 @@ namespace CubicTycoon
             return false;
         }
 
+        public bool IsHoldingBuildingItem(out BuildableKind kind, out ChestTier chestTier)
+        {
+            kind = BuildableKind.SmallChest;
+            chestTier = ChestTier.Basic;
+            if (TryGetHeldItem(out ResourceType held) && ResourceNode.IsBuildingItem(held, out kind, out chestTier))
+                return true;
+            return false;
+        }
+
+        public bool CanDismantleWithCurrentTool()
+        {
+            TryGetHeldItem(out ResourceType held);
+            return ResourceNode.CanToolDismantleMachines(IsPickaxeEquipped, held);
+        }
+
         public bool ConsumeOneFromSelectedSlot()
         {
             if (SelectedSlotIndex <= 0) return false;
@@ -729,6 +750,32 @@ namespace CubicTycoon
                 case ResourceType.ChickenCopper:  return chickenCopperIcon;
                 case ResourceType.ChickenIron:    return chickenIronIcon;
                 case ResourceType.ChickenDiamond: return chickenDiamondIcon;
+                case ResourceType.Building_Chest_Basic:     return chestBasicIcon != null ? chestBasicIcon : woodIcon;
+                case ResourceType.Building_Chest_Copper:    return chestCopperIcon != null ? chestCopperIcon : (cardCopperIcon != null ? cardCopperIcon : chestBasicIcon);
+                case ResourceType.Building_Chest_Iron:      return chestIronIcon != null ? chestIronIcon : (cardIronIcon != null ? cardIronIcon : chestBasicIcon);
+                case ResourceType.Building_Chest_Diamond:   return chestDiamondIcon != null ? chestDiamondIcon : (cardDiamondIcon != null ? cardDiamondIcon : chestBasicIcon);
+                case ResourceType.Building_AEController:
+                case ResourceType.Building_AEDriveBay:
+                case ResourceType.Building_AETerminal:
+                case ResourceType.Building_AEImportBus:
+                case ResourceType.Building_AEExportBus:
+                case ResourceType.Building_AEInterfaceCraft:
+                    return aeMachineIcon != null ? aeMachineIcon : (machineGenericIcon != null ? machineGenericIcon : ironIngotIcon);
+                case ResourceType.Building_UpgradeStation:
+                case ResourceType.Building_ElectricFurnace:
+                case ResourceType.Building_OreCrusher:
+                case ResourceType.Building_CoalGenerator:
+                case ResourceType.Building_SolarGenerator:
+                case ResourceType.Building_WindGenerator:
+                case ResourceType.Building_WaterWheel:
+                case ResourceType.Building_AutoSawmill:
+                case ResourceType.Building_RoostSingle:
+                case ResourceType.Building_RoostBreeder:
+                case ResourceType.Building_RoostCollector:
+                case ResourceType.Building_FluxPlug:
+                case ResourceType.Building_FluxPoint:
+                case ResourceType.Building_FluxController:
+                    return machineGenericIcon != null ? machineGenericIcon : ironIngotIcon;
                 default:                          return null;
             }
         }

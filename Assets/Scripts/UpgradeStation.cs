@@ -14,6 +14,7 @@ namespace CubicTycoon
         private void Awake()
         {
             EnsureBoxCollider();
+            DismantleableBuilding.EnsureOn(gameObject);
         }
 
         private void OnEnable()

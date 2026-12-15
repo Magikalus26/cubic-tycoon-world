@@ -1,0 +1,437 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CubicTycoon
+{
+    /// <summary>
+    /// Universal building dismantle component automatically present on EVERY placed machine, chest,
+    /// generator, Flux module, Upgrade Station, and AE2 device:
+    /// - 3 HP with hit wobble, 0.08s bright flash (zero material leak via MPB), particles & hit SFX.
+    /// - Auto-regenerates back to 3/3 HP after 3.0s without hits so accidental taps never break machines.
+    /// - At 0 HP: cleanly unregisters from FactoryTickManager, LogisticsNetworkManager & AENetworkManager
+    ///   BEFORE destruction (zero MissingReferenceException!), transfers ALL stored items, chickens &
+    ///   AE2 disks (preserving UUID data!) to inventory (or drops magnetically if full), and returns the
+    ///   exact building (including Chest Copper/Iron/Diamond tier!) into the player's inventory.
+    /// </summary>
+    public class DismantleableBuilding : MonoBehaviour
+    {
+        [Header("Dismantle Tuning")]
+        public int maxHealth = 3;
+        public int currentHealth = 3;
+        public float regenDelay = 3.0f;
+        [SerializeField] private float hitBounceDuration = 0.22f;
+        [SerializeField] private float hitFlashDuration = 0.08f;
+
+        public bool IsDismantled { get; private set; }
+
+        private Vector3 _baseScale = Vector3.one;
+        private Quaternion _baseRotation = Quaternion.identity;
+        private float _bounceTimer;
+        private float _flashTimer;
+        private float _lastHitTime = -999f;
+        private Vector3 _wobbleAxis = Vector3.right;
+        private MaterialPropertyBlock _flashMpb;
+        private Renderer[] _renderers;
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+        public static DismantleableBuilding EnsureOn(GameObject go)
+        {
+            if (go == null) return null;
+            var d = go.GetComponent<DismantleableBuilding>();
+            if (d == null) d = go.AddComponent<DismantleableBuilding>();
+            return d;
+        }
+
+        private void Awake()
+        {
+            _baseScale = transform.localScale;
+            if (_baseScale.sqrMagnitude < 0.0001f) _baseScale = Vector3.one;
+            _baseRotation = transform.localRotation;
+            currentHealth = maxHealth;
+            _flashMpb = new MaterialPropertyBlock();
+        }
+
+        public ResourceType GetBuildingItemType()
+        {
+            if (GetComponent<StorageChest>() is StorageChest chest)
+                return ResourceNode.GetBuildingItemType(BuildableKind.SmallChest, chest.CurrentTier);
+            if (GetComponent<UpgradeStation>() != null)
+                return ResourceType.Building_UpgradeStation;
+            if (GetComponent<ElectricFurnace>() != null)
+                return ResourceType.Building_ElectricFurnace;
+            if (GetComponent<OreCrusher>() != null)
+                return ResourceType.Building_OreCrusher;
+            if (GetComponent<PowerGenerator>() is PowerGenerator pg)
+            {
+                switch (pg.generatorKind)
+                {
+                    case GeneratorKind.Solar:      return ResourceType.Building_SolarGenerator;
+                    case GeneratorKind.Wind:       return ResourceType.Building_WindGenerator;
+                    case GeneratorKind.WaterWheel: return ResourceType.Building_WaterWheel;
+                    default:                       return ResourceType.Building_CoalGenerator;
+                }
+            }
+            if (GetComponent<AutoSawmill>() != null)    return ResourceType.Building_AutoSawmill;
+            if (GetComponent<RoostSingle>() != null)    return ResourceType.Building_RoostSingle;
+            if (GetComponent<RoostBreeder>() != null)   return ResourceType.Building_RoostBreeder;
+            if (GetComponent<RoostCollector>() != null) return ResourceType.Building_RoostCollector;
+            if (GetComponent<FluxNode>() is FluxNode fn)
+            {
+                switch (fn.nodeKind)
+                {
+                    case FluxNodeKind.Point:      return ResourceType.Building_FluxPoint;
+                    case FluxNodeKind.Controller: return ResourceType.Building_FluxController;
+                    default:                      return ResourceType.Building_FluxPlug;
+                }
+            }
+            if (GetComponent<AEController>() != null)     return ResourceType.Building_AEController;
+            if (GetComponent<AEDriveBay>() != null)       return ResourceType.Building_AEDriveBay;
+            if (GetComponent<AETerminal>() != null)       return ResourceType.Building_AETerminal;
+            if (GetComponent<AEImportBus>() != null)      return ResourceType.Building_AEImportBus;
+            if (GetComponent<AEExportBus>() != null)      return ResourceType.Building_AEExportBus;
+            if (GetComponent<AEInterfaceCraft>() != null) return ResourceType.Building_AEInterfaceCraft;
+
+            return ResourceType.Building_Chest_Basic;
+        }
+
+        public string DisplayName => ResourceNode.GetMaterialDisplayName(GetBuildingItemType());
+
+        public bool IsWoodMaterial
+        {
+            get
+            {
+                ResourceType t = GetBuildingItemType();
+                return t == ResourceType.Building_Chest_Basic ||
+                       t == ResourceType.Building_Chest_Copper ||
+                       t == ResourceType.Building_Chest_Iron ||
+                       t == ResourceType.Building_Chest_Diamond ||
+                       t == ResourceType.Building_WaterWheel ||
+                       t == ResourceType.Building_RoostSingle ||
+                       t == ResourceType.Building_RoostBreeder;
+            }
+        }
+
+        public Color HitParticleColor
+        {
+            get
+            {
+                ResourceType t = GetBuildingItemType();
+                switch (t)
+                {
+                    case ResourceType.Building_Chest_Basic:    return new Color(0.66f, 0.44f, 0.22f, 1f);
+                    case ResourceType.Building_Chest_Copper:   return new Color(0.92f, 0.52f, 0.22f, 1f);
+                    case ResourceType.Building_Chest_Iron:     return new Color(0.75f, 0.84f, 0.92f, 1f);
+                    case ResourceType.Building_Chest_Diamond:  return new Color(0.25f, 0.94f, 1.00f, 1f);
+                    case ResourceType.Building_AEController:
+                    case ResourceType.Building_AEDriveBay:
+                    case ResourceType.Building_AETerminal:     return new Color(0.28f, 0.90f, 1.00f, 1f);
+                    case ResourceType.Building_AEImportBus:    return new Color(1.00f, 0.56f, 0.16f, 1f);
+                    case ResourceType.Building_AEExportBus:    return new Color(0.26f, 0.68f, 1.00f, 1f);
+                    case ResourceType.Building_AEInterfaceCraft: return new Color(0.22f, 0.92f, 0.52f, 1f);
+                    default:                                   return new Color(0.68f, 0.74f, 0.82f, 1f);
+                }
+            }
+        }
+
+        private void Update()
+        {
+            if (IsDismantled) return;
+
+            // Zero-overhead early out when fully healed & idle
+            if (_bounceTimer <= 0f && _flashTimer <= 0f && currentHealth >= maxHealth)
+                return;
+
+            // 1. Hit wobble + vertical squash/rebound
+            if (_bounceTimer > 0f)
+            {
+                _bounceTimer -= Time.deltaTime;
+                float u = 1f - Mathf.Clamp01(_bounceTimer / hitBounceDuration);
+                float damp = 1f - u;
+                float osc = Mathf.Sin(u * Mathf.PI * 2.5f) * damp;
+                float punch = Mathf.Sin(u * Mathf.PI) * damp;
+
+                float tiltAngle = 5.5f * osc;
+                transform.localRotation = Quaternion.AngleAxis(tiltAngle, _wobbleAxis) * _baseRotation;
+
+                float squashY = 1f - 0.12f * punch;
+                float stretchXZ = 1f + 0.08f * punch;
+                transform.localScale = new Vector3(_baseScale.x * stretchXZ, _baseScale.y * squashY, _baseScale.z * stretchXZ);
+
+                if (_bounceTimer <= 0f)
+                {
+                    transform.localRotation = _baseRotation;
+                    transform.localScale = _baseScale;
+                }
+            }
+
+            // 2. Brief white emissive flash (0.08s)
+            if (_flashTimer > 0f)
+            {
+                _flashTimer -= Time.deltaTime;
+                if (_flashTimer <= 0f) ClearHitFlash();
+            }
+
+            // 3. Auto-regenerate to 3/3 HP after 3.0s without hits
+            if (currentHealth < maxHealth && Time.time - _lastHitTime >= regenDelay)
+            {
+                currentHealth = maxHealth;
+            }
+        }
+
+        /// <summary>
+        /// Applies 1 pickaxe/tool dismantle hit. Returns true when building breaks at 0 HP.
+        /// </summary>
+        public bool TakeDismantleHit(Vector3 hitPoint, Vector3 hitNormal, Vector3 strikeDir, PlayerMining miner)
+        {
+            if (IsDismantled) return false;
+
+            if (_bounceTimer <= 0f)
+            {
+                _baseScale = transform.localScale;
+                _baseRotation = transform.localRotation;
+            }
+
+            currentHealth = Mathf.Max(0, currentHealth - 1);
+            _lastHitTime = Time.time;
+
+            Vector3 flatDir = new Vector3(strikeDir.x, 0f, strikeDir.z);
+            _wobbleAxis = flatDir.sqrMagnitude > 0.001f
+                ? Vector3.Cross(Vector3.up, flatDir.normalized)
+                : Vector3.right;
+            _bounceTimer = hitBounceDuration;
+            TriggerHitFlash();
+
+            bool broken = currentHealth <= 0;
+            if (miner != null)
+            {
+                miner.TriggerMachineHitFX(hitPoint, hitNormal, HitParticleColor, IsWoodMaterial, broken);
+            }
+
+            if (broken)
+            {
+                CompleteDismantle(miner);
+            }
+
+            return broken;
+        }
+
+        private void CompleteDismantle(PlayerMining miner)
+        {
+            if (IsDismantled) return;
+            IsDismantled = true;
+            ClearHitFlash();
+
+            Vector3 origin = transform.position + Vector3.up * 0.55f;
+            ResourceType buildingItem = GetBuildingItemType();
+            string buildingName = ResourceNode.GetMaterialDisplayName(buildingItem);
+
+            // 1. Immediately disable colliders & close any modal UI to avoid stale references
+            foreach (var col in GetComponentsInChildren<Collider>(true))
+                if (col != null) col.enabled = false;
+            SkillTreeManager.CloseAllMenusExcept(null);
+
+            // 2. Immediately unregister from FactoryTickManager, LogisticsNetworkManager & AENetworkManager BEFORE destruction!
+            foreach (var tickable in GetComponents<IFactoryTickable>())
+                FactoryTickManager.Unregister(tickable);
+
+            var netNode = GetComponent<NetworkNodeComponent>();
+            if (netNode != null && LogisticsNetworkManager.Instance != null)
+                LogisticsNetworkManager.Instance.UnregisterNode(netNode);
+
+            var aeBay = GetComponent<AEDriveBay>();
+            var aeCtrl = GetComponent<AEController>();
+            var roostSingle = GetComponent<RoostSingle>();
+            if (roostSingle != null) RoostSingle.ActiveRoosts.Remove(roostSingle);
+
+            // 3. Extract ALL stored items, chickens & AE2 disks safely (zero loss!)
+            InventorySystem inv = miner != null ? miner.inventory : FindAnyObjectByType<InventorySystem>();
+            var extractedStacks = new List<InventorySystem.ResourceStack>(16);
+            var extractedCells = new List<StorageCellData>(8);
+            ExtractAllStoredContents(extractedStacks, extractedCells, aeBay);
+
+            if (aeBay != null && AENetworkManager.Instance != null)
+                AENetworkManager.Instance.UnregisterDriveBay(aeBay);
+            if (aeCtrl != null && AENetworkManager.Instance != null)
+                AENetworkManager.Instance.UnregisterController(aeCtrl);
+
+            // Deliver recovered disks (preserving exact UUID & stored contents!)
+            for (int i = 0; i < extractedCells.Count; i++)
+            {
+                StorageCellData cell = extractedCells[i];
+                if (cell == null) continue;
+                bool added = inv != null && inv.TryAddDiskWithCell(cell);
+                if (!added && miner != null)
+                {
+                    miner.SpawnStackDropAt(origin, cell.GetDiskResourceType(), 1, cell.uuid);
+                }
+            }
+
+            // Deliver recovered regular items & chickens (drop magnetically if inventory is full)
+            for (int i = 0; i < extractedStacks.Count; i++)
+            {
+                var st = extractedStacks[i];
+                if (!st.hasItem || st.count <= 0) continue;
+
+                if (!string.IsNullOrEmpty(st.cellUuid) &&
+                    ResourceNode.IsAEDisk(st.resourceType, out AECellCategory cat, out AECellTier tier))
+                {
+                    var cell = AENetworkManager.EnsureInstance().GetOrCreateCell(st.cellUuid, cat, tier);
+                    bool addedDisk = inv != null && inv.TryAddDiskWithCell(cell);
+                    if (!addedDisk && miner != null)
+                        miner.SpawnStackDropAt(origin, st.resourceType, 1, cell.uuid);
+                    continue;
+                }
+
+                int remaining = st.count;
+                if (inv != null)
+                {
+                    // Try adding up to what fits cleanly
+                    if (inv.TryAddResource(st.resourceType, remaining))
+                    {
+                        remaining = 0;
+                    }
+                    else
+                    {
+                        // Add one by one to fill any partial space, drop remainder
+                        while (remaining > 0 && inv.TryAddResource(st.resourceType, 1))
+                            remaining--;
+                    }
+                }
+                if (remaining > 0 && miner != null)
+                {
+                    miner.SpawnStackDropAt(origin, st.resourceType, remaining, null);
+                }
+            }
+
+            // 4. Deliver the building itself (preserving upgraded Chest tier!)
+            bool buildingAdded = inv != null && inv.TryAddResource(buildingItem, 1);
+            if (!buildingAdded && miner != null)
+            {
+                miner.SpawnStackDropAt(origin, buildingItem, 1, null);
+            }
+
+            if (miner != null)
+            {
+                miner.ShowExternalToast($"+1 {buildingName}", new Color(0.42f, 1.0f, 0.72f, 1f));
+            }
+
+            // 5. Destroy cleanly & refresh physics/logistics links + auto-save
+            gameObject.SetActive(false);
+            Physics.SyncTransforms();
+            Destroy(gameObject);
+            LogisticsNetworkManager.RefreshAllNodeLinks();
+            SaveSystem.RequestImmediateSave();
+        }
+
+        private void ExtractAllStoredContents(
+            List<InventorySystem.ResourceStack> stacksOut,
+            List<StorageCellData> cellsOut,
+            AEDriveBay aeBay)
+        {
+            // StorageChest (all 6..15 slots, including AE2 disks with UUIDs!)
+            if (GetComponent<StorageChest>() is StorageChest chest)
+            {
+                int cap = chest.SlotCapacity;
+                for (int i = 0; i < cap; i++)
+                {
+                    var sl = chest.GetSlot(i);
+                    if (sl.hasItem && sl.count > 0)
+                    {
+                        stacksOut.Add(sl);
+                    }
+                }
+                chest.RestoreFromSave(chest.CurrentTier, null);
+            }
+
+            // AEDriveBay (unplug all 8 physical disks cleanly with ZERO data loss!)
+            if (aeBay != null)
+            {
+                for (int i = 0; i < AEDriveBay.SLOT_COUNT; i++)
+                {
+                    var cell = aeBay.RemoveCell(i);
+                    if (cell != null) cellsOut.Add(cell);
+                }
+            }
+
+            // ElectricFurnace
+            if (GetComponent<ElectricFurnace>() is ElectricFurnace fur)
+            {
+                if (fur.InputCount > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = fur.InputType, count = fur.InputCount });
+                if (fur.SecondaryCoalCount > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Coal, count = fur.SecondaryCoalCount });
+                if (fur.OutputCount > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = fur.OutputType, count = fur.OutputCount });
+            }
+
+            // OreCrusher
+            if (GetComponent<OreCrusher>() is OreCrusher cr)
+            {
+                if (cr.InputCount > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = cr.InputType, count = cr.InputCount });
+                if (cr.OutputCount > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = cr.OutputType, count = cr.OutputCount });
+            }
+
+            // PowerGenerator (Coal fuel buffer)
+            if (GetComponent<PowerGenerator>() is PowerGenerator pg && pg.CoalStored > 0)
+            {
+                stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Coal, count = pg.CoalStored });
+            }
+
+            // AutoSawmill
+            if (GetComponent<AutoSawmill>() is AutoSawmill saw && saw.WoodStored > 0)
+            {
+                stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Wood, count = saw.WoodStored });
+            }
+
+            // RoostSingle (chicken + laid output)
+            if (GetComponent<RoostSingle>() is RoostSingle rs)
+            {
+                if (rs.HasChicken)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = rs.ChickenType, count = 1 });
+                if (rs.OutputCount > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = rs.OutputResourceType, count = rs.OutputCount });
+            }
+
+            // RoostBreeder (parents + offspring)
+            if (GetComponent<RoostBreeder>() is RoostBreeder rb)
+            {
+                if (rb.HasParentA)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = rb.ParentA, count = 1 });
+                if (rb.HasParentB)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = rb.ParentB, count = 1 });
+                if (rb.OffspringCount > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = rb.OffspringType, count = rb.OffspringCount });
+            }
+
+            // RoostCollector (6 buffer slots)
+            if (GetComponent<RoostCollector>() is RoostCollector rc)
+            {
+                for (int i = 0; i < RoostCollector.SLOT_COUNT; i++)
+                {
+                    var sl = rc.GetSlot(i);
+                    if (sl.hasItem && sl.count > 0)
+                        stacksOut.Add(sl);
+                }
+            }
+        }
+
+        private void TriggerHitFlash()
+        {
+            _flashTimer = hitFlashDuration;
+            _renderers = GetComponentsInChildren<Renderer>(true);
+            if (_renderers == null) return;
+            _flashMpb.SetColor(EmissionColorId, new Color(0.88f, 0.88f, 0.88f, 1f));
+            for (int i = 0; i < _renderers.Length; i++)
+                if (_renderers[i] != null) _renderers[i].SetPropertyBlock(_flashMpb);
+        }
+
+        private void ClearHitFlash()
+        {
+            if (_renderers == null) return;
+            for (int i = 0; i < _renderers.Length; i++)
+                if (_renderers[i] != null) _renderers[i].SetPropertyBlock(null);
+        }
+    }
+}

@@ -29,7 +29,32 @@ namespace CubicTycoon
         // 21 AE2 3D Storage Disks (7 tiers x 3 categories)
         DiskItem1K, DiskItem4K, DiskItem8K, DiskItem12K, DiskItem16K, DiskItem32K, DiskItem64K,
         DiskFluid1K, DiskFluid4K, DiskFluid8K, DiskFluid12K, DiskFluid16K, DiskFluid32K, DiskFluid64K,
-        DiskEnergy1K, DiskEnergy4K, DiskEnergy8K, DiskEnergy12K, DiskEnergy16K, DiskEnergy32K, DiskEnergy64K
+        DiskEnergy1K, DiskEnergy4K, DiskEnergy8K, DiskEnergy12K, DiskEnergy16K, DiskEnergy32K, DiskEnergy64K,
+        // 24 Recoverable / Placeable Building Items (Machines, Generators, AE2, Flux & 4 Chest Tiers)
+        Building_Chest_Basic,
+        Building_Chest_Copper,
+        Building_Chest_Iron,
+        Building_Chest_Diamond,
+        Building_UpgradeStation,
+        Building_ElectricFurnace,
+        Building_OreCrusher,
+        Building_CoalGenerator,
+        Building_SolarGenerator,
+        Building_WindGenerator,
+        Building_WaterWheel,
+        Building_AutoSawmill,
+        Building_RoostSingle,
+        Building_RoostBreeder,
+        Building_RoostCollector,
+        Building_FluxPlug,
+        Building_FluxPoint,
+        Building_FluxController,
+        Building_AEController,
+        Building_AEDriveBay,
+        Building_AETerminal,
+        Building_AEImportBus,
+        Building_AEExportBus,
+        Building_AEInterfaceCraft
     }
 
     /// <summary>
@@ -351,6 +376,83 @@ namespace CubicTycoon
             return false;
         }
 
+        public static bool CanToolDismantleMachines(bool isPickaxeSlot, ResourceType heldItem)
+        {
+            // Slot 1 Pickaxe always dismantles machines; ready for future Copper/Iron/Diamond Pickaxes & Omni-Tool!
+            return isPickaxeSlot;
+        }
+
+        public static bool IsBuildingItem(ResourceType type, out BuildableKind kind, out ChestTier chestTier)
+        {
+            chestTier = ChestTier.Basic;
+            switch (type)
+            {
+                case ResourceType.Building_Chest_Basic:     kind = BuildableKind.SmallChest;       chestTier = ChestTier.Basic;   return true;
+                case ResourceType.Building_Chest_Copper:    kind = BuildableKind.SmallChest;       chestTier = ChestTier.Copper;  return true;
+                case ResourceType.Building_Chest_Iron:      kind = BuildableKind.SmallChest;       chestTier = ChestTier.Iron;    return true;
+                case ResourceType.Building_Chest_Diamond:   kind = BuildableKind.SmallChest;       chestTier = ChestTier.Diamond; return true;
+                case ResourceType.Building_UpgradeStation:  kind = BuildableKind.UpgradeStation;   return true;
+                case ResourceType.Building_ElectricFurnace: kind = BuildableKind.ElectricFurnace;  return true;
+                case ResourceType.Building_OreCrusher:      kind = BuildableKind.OreCrusher;       return true;
+                case ResourceType.Building_CoalGenerator:   kind = BuildableKind.CoalGenerator;    return true;
+                case ResourceType.Building_SolarGenerator:  kind = BuildableKind.SolarGenerator;   return true;
+                case ResourceType.Building_WindGenerator:   kind = BuildableKind.WindGenerator;    return true;
+                case ResourceType.Building_WaterWheel:      kind = BuildableKind.WaterWheel;       return true;
+                case ResourceType.Building_AutoSawmill:     kind = BuildableKind.AutoSawmill;      return true;
+                case ResourceType.Building_RoostSingle:     kind = BuildableKind.RoostSingle;      return true;
+                case ResourceType.Building_RoostBreeder:    kind = BuildableKind.RoostBreeder;     return true;
+                case ResourceType.Building_RoostCollector:  kind = BuildableKind.RoostCollector;   return true;
+                case ResourceType.Building_FluxPlug:        kind = BuildableKind.FluxPlug;         return true;
+                case ResourceType.Building_FluxPoint:       kind = BuildableKind.FluxPoint;        return true;
+                case ResourceType.Building_FluxController:  kind = BuildableKind.FluxController;   return true;
+                case ResourceType.Building_AEController:    kind = BuildableKind.AEController;     return true;
+                case ResourceType.Building_AEDriveBay:      kind = BuildableKind.AEDriveBay;       return true;
+                case ResourceType.Building_AETerminal:      kind = BuildableKind.AETerminal;       return true;
+                case ResourceType.Building_AEImportBus:     kind = BuildableKind.AEImportBus;      return true;
+                case ResourceType.Building_AEExportBus:     kind = BuildableKind.AEExportBus;      return true;
+                case ResourceType.Building_AEInterfaceCraft:kind = BuildableKind.AEInterfaceCraft; return true;
+                default:
+                    kind = BuildableKind.SmallChest;
+                    return false;
+            }
+        }
+
+        public static ResourceType GetBuildingItemType(BuildableKind kind, ChestTier chestTier = ChestTier.Basic)
+        {
+            switch (kind)
+            {
+                case BuildableKind.SmallChest:
+                    switch (chestTier)
+                    {
+                        case ChestTier.Copper:  return ResourceType.Building_Chest_Copper;
+                        case ChestTier.Iron:    return ResourceType.Building_Chest_Iron;
+                        case ChestTier.Diamond: return ResourceType.Building_Chest_Diamond;
+                        default:                return ResourceType.Building_Chest_Basic;
+                    }
+                case BuildableKind.UpgradeStation:   return ResourceType.Building_UpgradeStation;
+                case BuildableKind.ElectricFurnace:  return ResourceType.Building_ElectricFurnace;
+                case BuildableKind.OreCrusher:       return ResourceType.Building_OreCrusher;
+                case BuildableKind.CoalGenerator:    return ResourceType.Building_CoalGenerator;
+                case BuildableKind.SolarGenerator:   return ResourceType.Building_SolarGenerator;
+                case BuildableKind.WindGenerator:    return ResourceType.Building_WindGenerator;
+                case BuildableKind.WaterWheel:       return ResourceType.Building_WaterWheel;
+                case BuildableKind.AutoSawmill:      return ResourceType.Building_AutoSawmill;
+                case BuildableKind.RoostSingle:      return ResourceType.Building_RoostSingle;
+                case BuildableKind.RoostBreeder:     return ResourceType.Building_RoostBreeder;
+                case BuildableKind.RoostCollector:   return ResourceType.Building_RoostCollector;
+                case BuildableKind.FluxPlug:         return ResourceType.Building_FluxPlug;
+                case BuildableKind.FluxPoint:        return ResourceType.Building_FluxPoint;
+                case BuildableKind.FluxController:   return ResourceType.Building_FluxController;
+                case BuildableKind.AEController:     return ResourceType.Building_AEController;
+                case BuildableKind.AEDriveBay:       return ResourceType.Building_AEDriveBay;
+                case BuildableKind.AETerminal:       return ResourceType.Building_AETerminal;
+                case BuildableKind.AEImportBus:      return ResourceType.Building_AEImportBus;
+                case BuildableKind.AEExportBus:      return ResourceType.Building_AEExportBus;
+                case BuildableKind.AEInterfaceCraft: return ResourceType.Building_AEInterfaceCraft;
+                default:                             return ResourceType.Building_Chest_Basic;
+            }
+        }
+
         public static string GetMaterialDisplayName(ResourceType type)
         {
             if (IsAEDisk(type, out AECellCategory cat, out AECellTier tier))
@@ -381,6 +483,30 @@ namespace CubicTycoon
                 case ResourceType.ChickenCopper:  return "Poule Cuivre";
                 case ResourceType.ChickenIron:    return "Poule Fer";
                 case ResourceType.ChickenDiamond: return "Poule Diamant";
+                case ResourceType.Building_Chest_Basic:     return "Petit Coffre";
+                case ResourceType.Building_Chest_Copper:    return "Coffre Cuivre";
+                case ResourceType.Building_Chest_Iron:      return "Coffre Fer";
+                case ResourceType.Building_Chest_Diamond:   return "Coffre Diamant";
+                case ResourceType.Building_UpgradeStation:  return "Station d'Amélioration";
+                case ResourceType.Building_ElectricFurnace: return "Four à Énergie";
+                case ResourceType.Building_OreCrusher:      return "Broyeur x2";
+                case ResourceType.Building_CoalGenerator:   return "Générateur Charbon";
+                case ResourceType.Building_SolarGenerator:  return "Panneau Solaire";
+                case ResourceType.Building_WindGenerator:   return "Éolienne";
+                case ResourceType.Building_WaterWheel:      return "Roue à Eau";
+                case ResourceType.Building_AutoSawmill:     return "Scie Forestière";
+                case ResourceType.Building_RoostSingle:     return "Poulailler";
+                case ResourceType.Building_RoostBreeder:    return "Éleveur Poules";
+                case ResourceType.Building_RoostCollector:  return "Collecteur";
+                case ResourceType.Building_FluxPlug:        return "Flux Plug";
+                case ResourceType.Building_FluxPoint:       return "Flux Point";
+                case ResourceType.Building_FluxController:  return "Flux Controller";
+                case ResourceType.Building_AEController:    return "Contrôleur AE2";
+                case ResourceType.Building_AEDriveBay:      return "Baie Disques AE2";
+                case ResourceType.Building_AETerminal:      return "Terminal AE2";
+                case ResourceType.Building_AEImportBus:     return "Bus Import AE2";
+                case ResourceType.Building_AEExportBus:     return "Bus Export AE2";
+                case ResourceType.Building_AEInterfaceCraft:return "Interface Stock AE2";
                 default:                          return "Ressource";
             }
         }

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1391097342776215259}
   - component: {fileID: 4311146819581304835}
   - component: {fileID: 5785217828094087187}
+  - component: {fileID: 2684873649321162779}
   m_Layer: 0
   m_Name: Machine_Crusher
   m_TagString: Untagged
@@ -154,6 +155,23 @@ MonoBehaviour:
     filterResource: 3
     fluidFilter: Eau
     priority: 5
+--- !u!114 &2684873649321162779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 104157300088285189}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08
 --- !u!1 &127099968094723586
 GameObject:
   m_ObjectHideFlags: 0

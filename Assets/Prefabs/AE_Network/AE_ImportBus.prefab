@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 8036418974309616618}
   - component: {fileID: 5445737885275616941}
   - component: {fileID: 2931533194829437772}
+  - component: {fileID: 6340731476185675013}
   m_Layer: 0
   m_Name: AE_ImportBus
   m_TagString: Untagged
@@ -148,3 +149,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4480fb45e812c0047b584a6cdc25396b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.AEImportBus
+--- !u!114 &6340731476185675013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7498003485803039812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08

@@ -83,7 +83,9 @@ namespace CubicTycoon
         public Text placementHintText;
 
         public bool IsPlacing { get; private set; }
+        public bool IsPlacingFromInventory { get; private set; }
         public BuildableKind CurrentKind { get; private set; }
+        public ChestTier PendingChestTier { get; private set; } = ChestTier.Basic;
         public StorageChest LastPlacedChest { get; private set; }
         public UpgradeStation LastPlacedStation { get; private set; }
         public ElectricFurnace LastPlacedFurnace { get; private set; }
@@ -102,6 +104,7 @@ namespace CubicTycoon
         private Material _invalidMat;
         private float _yawAngle;
         private bool _canPlaceHere;
+        private bool _isConfirmingPlacement;
         private Vector3 _currentPlacementPos;
         private AudioSource _audioSource;
         private AudioClip _placeClip;
@@ -128,6 +131,54 @@ namespace CubicTycoon
             if (confirmButton != null) confirmButton.onClick.AddListener(() => TryConfirmPlacement());
             if (cancelButton != null) cancelButton.onClick.AddListener(CancelPlacement);
             if (placementHudBar != null) placementHudBar.SetActive(false);
+
+            if (inventory != null)
+            {
+                inventory.OnSelectedSlotChanged += HandleInventorySlotChanged;
+                inventory.OnInventoryChanged += HandleInventoryChanged;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (inventory != null)
+            {
+                inventory.OnSelectedSlotChanged -= HandleInventorySlotChanged;
+                inventory.OnInventoryChanged -= HandleInventoryChanged;
+            }
+        }
+
+        private void HandleInventorySlotChanged(int slotIdx)
+        {
+            SyncInventoryBuildingGhost();
+        }
+
+        private void HandleInventoryChanged()
+        {
+            if (IsPlacingFromInventory)
+                SyncInventoryBuildingGhost();
+        }
+
+        public void SyncInventoryBuildingGhost()
+        {
+            if (_isConfirmingPlacement || inventory == null) return;
+            if (SkillTreeManager.IsAnyMenuOpen)
+            {
+                if (IsPlacingFromInventory) CancelPlacement();
+                return;
+            }
+
+            if (inventory.IsHoldingBuildingItem(out BuildableKind kind, out ChestTier chestTier))
+            {
+                if (!IsPlacing || !IsPlacingFromInventory || CurrentKind != kind || PendingChestTier != chestTier)
+                {
+                    BeginPlacementFromInventory(kind, chestTier);
+                }
+            }
+            else if (IsPlacingFromInventory)
+            {
+                CancelPlacement();
+            }
         }
 
         private void Update()
@@ -174,6 +225,24 @@ namespace CubicTycoon
             if (inventory == null || !inventory.HasResourcesIncludingAE(costs))
                 return false;
 
+            IsPlacingFromInventory = false;
+            PendingChestTier = ChestTier.Basic;
+            return ActivateGhostInternal(kind, ChestTier.Basic);
+        }
+
+        /// <summary>
+        /// Enters Ghost Preview mode to re-place a dismantled building directly from the selected
+        /// hotbar slot WITHOUT re-consuming crafting resources (and preserving upgraded Chest tiers!).
+        /// </summary>
+        public bool BeginPlacementFromInventory(BuildableKind kind, ChestTier chestTier = ChestTier.Basic)
+        {
+            IsPlacingFromInventory = true;
+            PendingChestTier = chestTier;
+            return ActivateGhostInternal(kind, chestTier);
+        }
+
+        private bool ActivateGhostInternal(BuildableKind kind, ChestTier chestTier)
+        {
             SkillTreeManager.CloseAllMenusExcept(null);
             CurrentKind = kind;
             IsPlacing = true;
@@ -197,6 +266,14 @@ namespace CubicTycoon
             {
                 _activeGhost.SetActive(true);
                 _activeGhostRenderers = _activeGhost.GetComponentsInChildren<Renderer>(true);
+            }
+
+            if (placementHintText != null)
+            {
+                string label = ResourceNode.GetMaterialDisplayName(ResourceNode.GetBuildingItemType(kind, chestTier));
+                placementHintText.text = IsPlacingFromInventory
+                    ? $"REPOSER {label.ToUpperInvariant()} : [F / Clic]  •  PIVOTER : [R]  •  ANNULER : [Échap]"
+                    : $"POSER {label.ToUpperInvariant()} : [F / Clic]  •  PIVOTER : [R]  •  ANNULER : [Échap]";
             }
 
             if (placementHudBar != null) placementHudBar.SetActive(true);
@@ -285,11 +362,20 @@ namespace CubicTycoon
 
         public void CancelPlacement()
         {
+            bool wasFromInv = IsPlacingFromInventory;
             IsPlacing = false;
+            IsPlacingFromInventory = false;
+            PendingChestTier = ChestTier.Basic;
             foreach (var kv in _ghostCache)
                 if (kv.Value != null) kv.Value.SetActive(false);
             _activeGhost = null;
             if (placementHudBar != null) placementHudBar.SetActive(false);
+
+            // If player explicitly pressed Cancel / Escape while holding a building item, switch back to Pickaxe slot
+            if (wasFromInv && inventory != null && inventory.IsHoldingBuildingItem(out _, out _))
+            {
+                inventory.SelectSlot(0);
+            }
         }
 
         public bool TryConfirmPlacement()
@@ -302,12 +388,35 @@ namespace CubicTycoon
                 return false;
             }
 
-            List<ResourceCost> costs = BuildMenuManager.GetCostsForBuildable(CurrentKind);
-            if (inventory == null || !inventory.ConsumeResourcesIncludingAE(costs))
+            bool fromInv = IsPlacingFromInventory;
+            ChestTier chestTierToApply = PendingChestTier;
+
+            if (fromInv)
             {
-                if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
-                CancelPlacement();
-                return false;
+                if (inventory == null || !inventory.IsHoldingBuildingItem(out BuildableKind heldKind, out ChestTier heldTier) || heldKind != CurrentKind)
+                {
+                    CancelPlacement();
+                    return false;
+                }
+                chestTierToApply = heldTier;
+                _isConfirmingPlacement = true;
+                bool consumed = inventory.ConsumeOneFromSelectedSlot();
+                _isConfirmingPlacement = false;
+                if (!consumed)
+                {
+                    CancelPlacement();
+                    return false;
+                }
+            }
+            else
+            {
+                List<ResourceCost> costs = BuildMenuManager.GetCostsForBuildable(CurrentKind);
+                if (inventory == null || !inventory.ConsumeResourcesIncludingAE(costs))
+                {
+                    if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
+                    CancelPlacement();
+                    return false;
+                }
             }
 
             GameObject prefab = GetRuntimePrefab(CurrentKind);
@@ -325,7 +434,13 @@ namespace CubicTycoon
             {
                 case BuildableKind.SmallChest:
                     LastPlacedChest = placed.GetComponent<StorageChest>();
-                    toast = "Petit Coffre posé ! (6 slots)";
+                    if (LastPlacedChest != null && chestTierToApply > ChestTier.Basic)
+                    {
+                        LastPlacedChest.RestoreFromSave(chestTierToApply, null);
+                    }
+                    toast = LastPlacedChest != null
+                        ? $"{StorageChest.GetTierDisplayName(LastPlacedChest.CurrentTier)} posé ! ({LastPlacedChest.SlotCapacity} slots)"
+                        : "Petit Coffre posé ! (6 slots)";
                     break;
                 case BuildableKind.UpgradeStation:
                     LastPlacedStation = placed.GetComponent<UpgradeStation>();
@@ -393,7 +508,15 @@ namespace CubicTycoon
             if (playerMining != null)
                 playerMining.ShowExternalToast(toast, new Color(0.42f, 1.0f, 0.62f));
 
-            CancelPlacement();
+            if (fromInv && inventory != null && inventory.IsHoldingBuildingItem(out BuildableKind nextKind, out ChestTier nextTier))
+            {
+                BeginPlacementFromInventory(nextKind, nextTier);
+            }
+            else
+            {
+                IsPlacingFromInventory = false;
+                CancelPlacement();
+            }
             return true;
         }
 
@@ -468,6 +591,7 @@ namespace CubicTycoon
                     var c = overlaps[i];
                     if (c == null || c is TerrainCollider) continue;
                     if (c.GetComponentInParent<PlayerFPSController>() != null ||
+                        c.GetComponentInParent<DismantleableBuilding>() != null ||
                         c.GetComponentInParent<StorageChest>() != null ||
                         c.GetComponentInParent<UpgradeStation>() != null ||
                         c.GetComponentInParent<ElectricFurnace>() != null ||
@@ -486,7 +610,10 @@ namespace CubicTycoon
                 }
             }
 
-            _canPlaceHere = validElevation && clear && inventory != null && inventory.HasResources(BuildMenuManager.GetCostsForBuildable(CurrentKind));
+            bool canAfford = IsPlacingFromInventory
+                ? (inventory != null && inventory.IsHoldingBuildingItem(out BuildableKind hk, out _) && hk == CurrentKind)
+                : (inventory != null && inventory.HasResourcesIncludingAE(BuildMenuManager.GetCostsForBuildable(CurrentKind)));
+            _canPlaceHere = validElevation && clear && canAfford;
 
             if (_activeGhost != null)
             {

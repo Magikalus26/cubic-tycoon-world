@@ -65,6 +65,7 @@ namespace CubicTycoon
         private void Awake()
         {
             _fluxVisual = GetComponent<FluxNode>();
+            DismantleableBuilding.EnsureOn(gameObject);
             EnsureValidDefaultBindings();
             RefreshContainerLinks();
         }

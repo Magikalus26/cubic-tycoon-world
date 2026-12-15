@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4109285352380423206}
   - component: {fileID: 2605503704831580103}
   - component: {fileID: 2447227315982426948}
+  - component: {fileID: 8066443361978369653}
   m_Layer: 0
   m_Name: Roost_Collector
   m_TagString: Untagged
@@ -151,3 +152,20 @@ MonoBehaviour:
     filterResource: 3
     fluidFilter: Eau
     priority: 5
+--- !u!114 &8066443361978369653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3388171597046866008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639594b54014d71479f03a3cc779f896, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.DismantleableBuilding
+  maxHealth: 3
+  currentHealth: 3
+  regenDelay: 3
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08
