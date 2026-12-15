@@ -50,6 +50,7 @@ namespace CubicTycoon
             col.size = new Vector3(1.32f, 1.50f, 1.32f);
             gameObject.layer = 0;
             DismantleableBuilding.EnsureOn(gameObject);
+            FurnaceVisualIndicator.EnsureOn(gameObject);
         }
 
         public override string GetMachineDisplayName() => "Four à Charbon";

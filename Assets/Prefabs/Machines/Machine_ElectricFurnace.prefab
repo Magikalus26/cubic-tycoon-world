@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 6354075704530316643}
   - component: {fileID: 4257157501258928647}
   - component: {fileID: 8970867989957286356}
+  - component: {fileID: 6579524499065345500}
   m_Layer: 0
   m_Name: Machine_ElectricFurnace
   m_TagString: Untagged
@@ -195,6 +196,18 @@ MonoBehaviour:
   particleStyle: 0
   particleLocalOrigin: {x: 0, y: 1.45, z: 0}
   particleInterval: 0.28
+--- !u!114 &6579524499065345500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2169374346791369066}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8ff28de7862d2f4582b0b14263c7b61, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.FurnaceVisualIndicator
 --- !u!1 &5396363180963669430
 GameObject:
   m_ObjectHideFlags: 0

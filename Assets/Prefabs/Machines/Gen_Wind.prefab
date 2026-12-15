@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 2842486795202917403}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 4.02, z: -0.48}
+  m_LocalPosition: {x: 0, y: 4.18, z: -0.56}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -66,9 +66,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 4bcc88940049d1d4aa58a6b2f6fb8d69, type: 2}
-  - {fileID: 2100000, guid: ff9d331f22986fd4ca660d00349c8823, type: 2}
-  - {fileID: 2100000, guid: f9a8f19fbb45f81439beb75d4d08a5f8, type: 2}
+  - {fileID: 2100000, guid: 8792dba7e3d1d6f498b7b9a4eeff9885, type: 2}
+  - {fileID: 2100000, guid: c9d753a54b44bc54dafca1a11c9dc20d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -163,10 +162,10 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 4bcc88940049d1d4aa58a6b2f6fb8d69, type: 2}
-  - {fileID: 2100000, guid: f9a8f19fbb45f81439beb75d4d08a5f8, type: 2}
-  - {fileID: 2100000, guid: a298e57514bcac24cb1bbc6d004e2a9f, type: 2}
-  - {fileID: 2100000, guid: 3d555552d0be2df40ba48b5736128d3e, type: 2}
+  - {fileID: 2100000, guid: b701fb65c50be5b42a83c3bca71214a1, type: 2}
+  - {fileID: 2100000, guid: df9b6da6d66d0b84abe91105adb036d3, type: 2}
+  - {fileID: 2100000, guid: c9d753a54b44bc54dafca1a11c9dc20d, type: 2}
+  - {fileID: 2100000, guid: 8792dba7e3d1d6f498b7b9a4eeff9885, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -279,8 +278,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 94989763397576d4383eeeacd978f24c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MachineWorkingAnimator
-  preset: 0
-  rotatingParts: []
+  preset: 9
+  rotatingParts:
+  - target: {fileID: 2490548257393016390}
+    localAxis: {x: 0, y: 0, z: 1}
+    degreesPerSecond: 210
+    oscillateOnRail: 0
+    railAxis: {x: 0, y: 0, z: 0}
+    railAmplitude: 0
+    railFrequency: 0
   bobbingParts: []
   pulsingEmissionRenderers: []
   activeEmissionColor: {r: 1, g: 0.48, b: 0.1, a: 1}

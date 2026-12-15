@@ -48,6 +48,7 @@ namespace CubicTycoon
             col.size = new Vector3(1.42f, 1.60f, 1.42f);
             gameObject.layer = 0;
             NetworkNodeComponent.EnsureOn(gameObject);
+            FurnaceVisualIndicator.EnsureOn(gameObject);
         }
 
         private void OnEnable()

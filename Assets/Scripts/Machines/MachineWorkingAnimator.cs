@@ -165,25 +165,25 @@ namespace CubicTycoon
             if (_coalFurnace != null)
             {
                 preset = MachineAnimPreset.CoalFurnace;
-                activeEmissionColor = new Color(1.0f, 0.36f, 0.06f);
-                emissionPulseSpeed = 6.5f;
-                emissionMaxIntensity = 1.25f;
+                activeEmissionColor = new Color(1.0f, 0.44f, 0.08f);
+                emissionPulseSpeed = 7.0f;
+                emissionMaxIntensity = 1.45f;
                 rumbleTarget = transform.Find("Visual") ?? transform;
-                rumbleAmplitude = 0.006f;
+                rumbleAmplitude = 0.005f;
                 particleStyle = CubicParticleStyle.SmokeGrey;
-                particleLocalOrigin = new Vector3(0f, 1.58f, -0.10f);
-                particleInterval = 0.24f;
+                particleLocalOrigin = new Vector3(0f, 1.56f, 0f);
+                particleInterval = 0.16f;
                 BindRootRenderersIfEmpty();
             }
             else if (_electricFurnace != null)
             {
                 preset = MachineAnimPreset.ElectricFurnace;
-                activeEmissionColor = new Color(0.22f, 0.78f, 1.0f);
+                activeEmissionColor = new Color(0.24f, 0.82f, 1.0f);
                 emissionPulseSpeed = 9.0f;
-                emissionMaxIntensity = 1.65f;
+                emissionMaxIntensity = 1.75f;
                 particleStyle = CubicParticleStyle.WarmEmbers;
-                particleLocalOrigin = new Vector3(0f, 0.95f, 0.55f);
-                particleInterval = 0.26f;
+                particleLocalOrigin = new Vector3(0f, 0.96f, 0.68f);
+                particleInterval = 0.16f;
                 var core = FindChildDeep(transform, "ThermalCoreGlow");
                 if (core != null && core.GetComponent<Renderer>() != null)
                     pulsingEmissionRenderers = new[] { core.GetComponent<Renderer>() };
@@ -712,11 +712,11 @@ namespace CubicTycoon
             switch (style)
             {
                 case CubicParticleStyle.SmokeGrey:
-                    col = new Color(0.76f, 0.78f, 0.82f);
-                    p.vel = new Vector3(UnityEngine.Random.Range(-0.25f, 0.25f), UnityEngine.Random.Range(1.1f, 1.8f), UnityEngine.Random.Range(-0.25f, 0.25f));
+                    col = UnityEngine.Random.value > 0.35f ? new Color(0.92f, 0.94f, 0.97f) : new Color(0.80f, 0.83f, 0.88f);
+                    p.vel = new Vector3(UnityEngine.Random.Range(-0.22f, 0.22f), UnityEngine.Random.Range(1.2f, 2.0f), UnityEngine.Random.Range(-0.22f, 0.22f));
                     p.gravity = -0.35f;
-                    p.maxLife = 1.15f;
-                    p.baseScale = 0.16f;
+                    p.maxLife = 1.35f;
+                    p.baseScale = 0.21f;
                     break;
                 case CubicParticleStyle.SmokeDark:
                     col = new Color(0.24f, 0.25f, 0.28f);
