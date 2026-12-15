@@ -1,5 +1,67 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &465710998265510329
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2990064490225305869}
+  m_Layer: 0
+  m_Name: ChickenAnchor_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2990064490225305869
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465710998265510329}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.45, y: 0.15, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3756933014840428543}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1308570397432832120
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6395479617532408913}
+  m_Layer: 0
+  m_Name: ChickenAnchor_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6395479617532408913
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1308570397432832120}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.45, y: 0.15, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3756933014840428543}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8694105693375088659
 GameObject:
   m_ObjectHideFlags: 0
@@ -34,7 +96,9 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 6395479617532408913}
+  - {fileID: 2990064490225305869}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5168605789525100832
@@ -71,8 +135,9 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 76ffc3c08d625ef4b818c32063956563, type: 2}
+  - {fileID: 2100000, guid: 4bcc88940049d1d4aa58a6b2f6fb8d69, type: 2}
+  - {fileID: 2100000, guid: 74ad61e7a83011a489a301327aede13f, type: 2}
   - {fileID: 2100000, guid: f32b7ff82cf8f5944a3617453449bfcf, type: 2}
-  - {fileID: 2100000, guid: f9a8f19fbb45f81439beb75d4d08a5f8, type: 2}
   - {fileID: 2100000, guid: 96ba8a492e87df444aa23828fa3f5948, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -117,9 +182,11 @@ MonoBehaviour:
   - {fileID: 8013777102224165283, guid: 5fbba82d04678d34d8d6d3d3efa33649, type: 3}
   - {fileID: 1350909223177806255, guid: 038f662ed1acc954ca9e79289cbc92a4, type: 3}
   - {fileID: 5105382135483502229, guid: 9e0b4bb0a300aa74e94fe00aea433e4a, type: 3}
-  parentAOffset: {x: -0.36, y: 0.24, z: 0}
-  parentBOffset: {x: 0.36, y: 0.24, z: 0}
-  chickenVisualScale: 0.72
+  chickenAnchor1: {fileID: 6395479617532408913}
+  chickenAnchor2: {fileID: 2990064490225305869}
+  parentAOffset: {x: -0.45, y: 0.15, z: 0}
+  parentBOffset: {x: 0.45, y: 0.15, z: 0}
+  chickenVisualScale: 0.78
 --- !u!114 &229467208476146168
 MonoBehaviour:
   m_ObjectHideFlags: 0

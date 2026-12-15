@@ -124,9 +124,8 @@ namespace CubicTycoon
         private UpgradeStation _upgradeStation;
         private FluxNode _fluxNode;
 
-        // Dynamic chicken hop tracking for RoostSingle / RoostBreeder
+        // Dynamic chicken hop tracking for RoostSingle / RoostBreeder (direct anchor child refs, zero GC!)
         private readonly List<Transform> _cachedChickenVisuals = new List<Transform>(2);
-        private float _chickenScanTimer;
 
         private void Awake()
         {
@@ -464,9 +463,11 @@ namespace CubicTycoon
 
             if (_workBlend <= 0.001f && !IsCurrentlyWorking)
             {
-                // Restore neutral rumble & standby emission once cleanly stopped
+                // Restore neutral rumble, resting chicken pose & standby emission once cleanly stopped
                 if (rumbleTarget != null && rumbleAmplitude > 0f)
                     rumbleTarget.localPosition = _rumbleBasePos;
+                if (preset == MachineAnimPreset.RoostSingle || preset == MachineAnimPreset.RoostBreeder)
+                    ResetRoostChickensIdle();
                 ApplyEmission(0f);
                 return;
             }
@@ -561,33 +562,50 @@ namespace CubicTycoon
             }
         }
 
+        private void CollectActiveRoostChickens()
+        {
+            _cachedChickenVisuals.Clear();
+            if (_roostSingle != null && _roostSingle.ActiveChickenVisual != null)
+            {
+                _cachedChickenVisuals.Add(_roostSingle.ActiveChickenVisual);
+            }
+            else if (_roostBreeder != null)
+            {
+                if (_roostBreeder.ActiveVisualA != null) _cachedChickenVisuals.Add(_roostBreeder.ActiveVisualA);
+                if (_roostBreeder.ActiveVisualB != null) _cachedChickenVisuals.Add(_roostBreeder.ActiveVisualB);
+            }
+        }
+
+        private void ResetRoostChickensIdle()
+        {
+            CollectActiveRoostChickens();
+            for (int i = 0; i < _cachedChickenVisuals.Count; i++)
+            {
+                var ch = _cachedChickenVisuals[i];
+                if (ch == null) continue;
+                ch.localPosition = Vector3.zero;
+                Transform wl = ch.Find("Wing_L");
+                Transform wr = ch.Find("Wing_R");
+                if (wl != null) wl.localRotation = Quaternion.identity;
+                if (wr != null) wr.localRotation = Quaternion.identity;
+            }
+        }
+
         private void UpdateRoostChickenHop(float dt)
         {
-            _chickenScanTimer -= dt;
-            if (_chickenScanTimer <= 0f)
-            {
-                _chickenScanTimer = 1.0f;
-                _cachedChickenVisuals.Clear();
-                for (int i = 0; i < transform.childCount; i++)
-                {
-                    var c = transform.GetChild(i);
-                    if (c.name.IndexOf("Chicken", StringComparison.OrdinalIgnoreCase) >= 0)
-                        _cachedChickenVisuals.Add(c);
-                }
-            }
+            CollectActiveRoostChickens();
 
             for (int i = 0; i < _cachedChickenVisuals.Count; i++)
             {
                 var ch = _cachedChickenVisuals[i];
                 if (ch == null) continue;
                 float phase = _animTime * 6.5f + i * 1.4f;
-                float hop = Mathf.Abs(Mathf.Sin(phase)) * 0.14f * _workBlend;
-                Vector3 lp = ch.localPosition;
-                lp.y = 0.24f + hop;
-                ch.localPosition = lp;
+                // Gentle vertical hop strictly between Y=0.00m and Y=0.08m relative to ChickenAnchor_1/2
+                float hop = Mathf.Abs(Mathf.Sin(phase)) * 0.08f * _workBlend;
+                ch.localPosition = new Vector3(0f, hop, 0f);
 
                 // Flap articulated Wing_L & Wing_R smoothly in rhythm with the hop!
-                float flapDeg = (12f + Mathf.Abs(Mathf.Sin(phase * 1.8f)) * 34f) * _workBlend;
+                float flapDeg = (10f + Mathf.Abs(Mathf.Sin(phase * 1.8f)) * 32f) * _workBlend;
                 Transform wl = ch.Find("Wing_L");
                 Transform wr = ch.Find("Wing_R");
                 if (wl != null) wl.localRotation = Quaternion.Euler(0f, 0f, -flapDeg);

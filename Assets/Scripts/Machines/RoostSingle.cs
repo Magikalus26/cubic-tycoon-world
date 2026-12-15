@@ -22,9 +22,12 @@ namespace CubicTycoon
 
         [Header("Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond)")]
         public GameObject[] chickenModelPrefabs;
-        public Vector3 chickenLocalOffset = new Vector3(0f, 0.24f, 0f);
-        public float chickenVisualScale = 0.85f;
+        public Transform chickenAnchor1;
+        public Vector3 chickenLocalOffset = new Vector3(0f, 0.15f, 0f);
+        public float chickenVisualScale = 0.82f;
         private GameObject _activeChickenVisual;
+
+        public Transform ActiveChickenVisual => _activeChickenVisual != null ? _activeChickenVisual.transform : null;
 
         public ResourceType OutputResourceType => ResourceNode.GetChickenDropResource(ChickenType);
         public int OutputCount { get; private set; }
@@ -39,9 +42,33 @@ namespace CubicTycoon
             if (col == null) col = gameObject.AddComponent<BoxCollider>();
             col.isTrigger = false;
             col.center = new Vector3(0f, 0.60f, 0f);
-            col.size = new Vector3(1.22f, 1.20f, 1.22f);
+            col.size = new Vector3(1.24f, 1.22f, 1.24f);
             gameObject.layer = 0;
             NetworkNodeComponent.EnsureOn(gameObject);
+            EnsureAnchor();
+            RefreshChickenVisual();
+        }
+
+        private Transform EnsureAnchor()
+        {
+            if (chickenAnchor1 == null)
+            {
+                Transform existing = transform.Find("ChickenAnchor_1");
+                if (existing != null)
+                {
+                    chickenAnchor1 = existing;
+                }
+                else
+                {
+                    var anchorGo = new GameObject("ChickenAnchor_1");
+                    anchorGo.transform.SetParent(transform, false);
+                    chickenAnchor1 = anchorGo.transform;
+                }
+            }
+            chickenAnchor1.localPosition = chickenLocalOffset;
+            chickenAnchor1.localRotation = Quaternion.identity;
+            chickenAnchor1.localScale = Vector3.one;
+            return chickenAnchor1;
         }
 
         private void OnEnable()
@@ -135,21 +162,41 @@ namespace CubicTycoon
 
         public void RefreshChickenVisual()
         {
+            Transform anchor = EnsureAnchor();
+
             if (_activeChickenVisual != null)
             {
+                _activeChickenVisual.SetActive(false);
+                _activeChickenVisual.transform.SetParent(null, false);
                 Destroy(_activeChickenVisual);
                 _activeChickenVisual = null;
             }
+            // Purge any leftover visual inside ChickenAnchor_1 or legacy root visual immediately (zero same-frame overlap!)
+            for (int i = anchor.childCount - 1; i >= 0; i--)
+            {
+                var child = anchor.GetChild(i).gameObject;
+                child.SetActive(false);
+                child.transform.SetParent(null, false);
+                Destroy(child);
+            }
+            Transform legacy = transform.Find("ActiveChicken_3D");
+            if (legacy != null)
+            {
+                legacy.gameObject.SetActive(false);
+                legacy.SetParent(null, false);
+                Destroy(legacy.gameObject);
+            }
+
             if (!HasChicken || chickenModelPrefabs == null || chickenModelPrefabs.Length < 6) return;
 
             int idx = GetChickenModelIndex(ChickenType);
             GameObject prefab = chickenModelPrefabs[idx];
             if (prefab == null) return;
 
-            _activeChickenVisual = Instantiate(prefab, transform);
+            _activeChickenVisual = Instantiate(prefab, anchor);
             _activeChickenVisual.name = "ActiveChicken_3D";
-            _activeChickenVisual.transform.localPosition = chickenLocalOffset;
-            _activeChickenVisual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            _activeChickenVisual.transform.localPosition = Vector3.zero;
+            _activeChickenVisual.transform.localRotation = Quaternion.identity;
             _activeChickenVisual.transform.localScale = Vector3.one * chickenVisualScale;
             foreach (var col in _activeChickenVisual.GetComponentsInChildren<Collider>(true))
                 Destroy(col);
