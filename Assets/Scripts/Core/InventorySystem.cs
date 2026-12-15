@@ -71,6 +71,8 @@ namespace CubicTycoon
         public Sprite chestDiamondIcon;
         public Sprite machineGenericIcon;
         public Sprite aeMachineIcon;
+        [Header("24 Nano Banana Building Icons (indexed by BuildableKind)")]
+        public Sprite[] buildableIcons;
 
         public int MaxSlots { get; private set; } = BASE_SLOTS;
         public int ResourceSlotCapacity => Mathf.Max(0, MaxSlots - 1);
@@ -767,7 +769,7 @@ namespace CubicTycoon
                 case ResourceType.ChickenCopper:  return chickenCopperIcon;
                 case ResourceType.ChickenIron:    return chickenIronIcon;
                 case ResourceType.ChickenDiamond: return chickenDiamondIcon;
-                case ResourceType.Building_Chest_Basic:     return chestBasicIcon != null ? chestBasicIcon : woodIcon;
+                case ResourceType.Building_Chest_Basic:     return chestBasicIcon != null ? chestBasicIcon : (GetBuildableIcon(BuildableKind.SmallChest) ?? woodIcon);
                 case ResourceType.Building_Chest_Copper:    return chestCopperIcon != null ? chestCopperIcon : (cardCopperIcon != null ? cardCopperIcon : chestBasicIcon);
                 case ResourceType.Building_Chest_Iron:      return chestIronIcon != null ? chestIronIcon : (cardIronIcon != null ? cardIronIcon : chestBasicIcon);
                 case ResourceType.Building_Chest_Diamond:   return chestDiamondIcon != null ? chestDiamondIcon : (cardDiamondIcon != null ? cardDiamondIcon : chestBasicIcon);
@@ -777,7 +779,6 @@ namespace CubicTycoon
                 case ResourceType.Building_AEImportBus:
                 case ResourceType.Building_AEExportBus:
                 case ResourceType.Building_AEInterfaceCraft:
-                    return aeMachineIcon != null ? aeMachineIcon : (machineGenericIcon != null ? machineGenericIcon : ironIngotIcon);
                 case ResourceType.Building_UpgradeStation:
                 case ResourceType.Building_ElectricFurnace:
                 case ResourceType.Building_OreCrusher:
@@ -795,6 +796,11 @@ namespace CubicTycoon
                 case ResourceType.Building_CoalFurnace:
                 case ResourceType.Building_WoodCutter:
                 case ResourceType.Building_StoneCutter:
+                    if (ResourceNode.IsBuildingItem(type, out BuildableKind bk, out _))
+                    {
+                        Sprite bi = GetBuildableIcon(bk);
+                        if (bi != null) return bi;
+                    }
                     return machineGenericIcon != null ? machineGenericIcon : ironIngotIcon;
                 case ResourceType.Glass:
                 case ResourceType.Charcoal:
@@ -819,6 +825,14 @@ namespace CubicTycoon
         public Sprite rawIronIcon;
 
         private static readonly Dictionary<ResourceType, Sprite> _procIcons = new Dictionary<ResourceType, Sprite>();
+
+        private Sprite GetBuildableIcon(BuildableKind kind)
+        {
+            int idx = (int)kind;
+            if (buildableIcons != null && idx >= 0 && idx < buildableIcons.Length)
+                return buildableIcons[idx];
+            return null;
+        }
 
         private static Sprite GetOrCreateProceduralMaterialIcon(ResourceType type)
         {

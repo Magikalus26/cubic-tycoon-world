@@ -963,7 +963,25 @@ namespace CubicTycoon
         private void UpdateBuildableTile(List<ResourceCost> costs, Text costText, Button btn, Text btnLabel, string readyText, string suffix = "")
         {
             bool canAfford = HasScannedResources(costs);
-            if (costText != null) costText.text = FormatCostLine(costs) + suffix;
+
+            // Populate visual resource icon + colored counter pills when the card has a CostPills container!
+            Transform pillsRow = null;
+            if (costText != null && costText.transform.parent != null)
+                pillsRow = costText.transform.parent.Find("CostPills");
+            else if (btn != null && btn.transform.parent != null)
+                pillsRow = btn.transform.parent.Find("InfoCol/CostPills") ?? btn.transform.parent.Find("CostPills");
+
+            if (pillsRow != null && inventory != null && costs != null)
+            {
+                if (costText != null) costText.gameObject.SetActive(false);
+                RefreshCostPills(pillsRow, costs);
+            }
+            else if (costText != null)
+            {
+                costText.gameObject.SetActive(true);
+                costText.text = FormatCostLine(costs) + suffix;
+            }
+
             if (btn != null)
             {
                 btn.interactable = canAfford;
@@ -971,7 +989,92 @@ namespace CubicTycoon
                 if (img != null) img.color = canAfford ? BtnReadyColor : BtnLockedColor;
             }
             if (btnLabel != null)
-                btnLabel.text = canAfford ? readyText : "RESSOURCES MANQUANTES";
+                btnLabel.text = canAfford ? readyText : "MANQUANT";
+        }
+
+        private void RefreshCostPills(Transform pillsRow, List<ResourceCost> costs)
+        {
+            int needed = costs.Count;
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            // Reuse existing pill children cleanly (0 GC churn on repeated refreshes!)
+            for (int i = 0; i < needed; i++)
+            {
+                Transform pill = i < pillsRow.childCount ? pillsRow.GetChild(i) : null;
+                if (pill == null)
+                {
+                    var go = new GameObject($"Pill_{i}", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+                    go.transform.SetParent(pillsRow, false);
+                    go.GetComponent<Image>().color = new Color(0.07f, 0.11f, 0.18f, 0.92f);
+                    var hlg = go.GetComponent<HorizontalLayoutGroup>();
+                    hlg.padding = new RectOffset(6, 8, 2, 2);
+                    hlg.spacing = 5f;
+                    hlg.childAlignment = TextAnchor.MiddleLeft;
+                    hlg.childControlWidth = true;
+                    hlg.childControlHeight = true;
+                    hlg.childForceExpandWidth = false;
+                    hlg.childForceExpandHeight = false;
+                    var ple = go.GetComponent<LayoutElement>();
+                    ple.preferredHeight = 24f;
+                    ple.minHeight = 24f;
+                    ple.flexibleWidth = 0f;
+
+                    var icoGo = new GameObject("Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+                    icoGo.transform.SetParent(go.transform, false);
+                    var icoRt = icoGo.GetComponent<RectTransform>();
+                    icoRt.sizeDelta = new Vector2(18f, 18f);
+                    var icoLe = icoGo.GetComponent<LayoutElement>();
+                    icoLe.minWidth = 18f;
+                    icoLe.preferredWidth = 18f;
+                    icoLe.minHeight = 18f;
+                    icoLe.preferredHeight = 18f;
+                    var icoImg = icoGo.GetComponent<Image>();
+                    icoImg.preserveAspect = true;
+                    icoImg.raycastTarget = false;
+
+                    var txtGo = new GameObject("Count", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+                    txtGo.transform.SetParent(go.transform, false);
+                    var t = txtGo.GetComponent<Text>();
+                    t.font = font;
+                    t.fontSize = 12;
+                    t.fontStyle = FontStyle.Bold;
+                    t.alignment = TextAnchor.MiddleLeft;
+                    t.supportRichText = true;
+                    t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    t.verticalOverflow = VerticalWrapMode.Overflow;
+                    t.raycastTarget = false;
+                    var tLe = txtGo.GetComponent<LayoutElement>();
+                    tLe.minHeight = 18f;
+                    tLe.preferredHeight = 18f;
+                    pill = go.transform;
+                }
+
+                pill.gameObject.SetActive(true);
+                var c = costs[i];
+                int owned = GetScannedCount(c.resourceType);
+                bool ok = owned >= c.amount;
+
+                var iconImg = pill.Find("Icon")?.GetComponent<Image>();
+                if (iconImg != null)
+                {
+                    Sprite sp = inventory.GetIcon(c.resourceType);
+                    iconImg.sprite = sp;
+                    iconImg.color = sp != null ? Color.white : new Color(1f, 1f, 1f, 0.25f);
+                }
+
+                var cntText = pill.Find("Count")?.GetComponent<Text>();
+                if (cntText != null)
+                {
+                    cntText.color = ok ? new Color(0.42f, 1.0f, 0.48f) : new Color(1.0f, 0.44f, 0.40f);
+                    cntText.text = $"{owned}/{c.amount}";
+                }
+            }
+
+            for (int i = needed; i < pillsRow.childCount; i++)
+                pillsRow.GetChild(i).gameObject.SetActive(false);
+
+            if (pillsRow is RectTransform prt)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(prt);
         }
 
         private string FormatCostLine(List<ResourceCost> costs)
