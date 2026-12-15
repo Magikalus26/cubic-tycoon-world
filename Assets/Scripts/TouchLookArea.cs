@@ -4,55 +4,80 @@ using UnityEngine.EventSystems;
 namespace CubicTycoon
 {
     /// <summary>
-    /// Invisible Floating Camera Joystick for iPhone 16e (iOS / WebGL):
-    /// - Covers the free background viewport behind all HUD buttons & left joystick.
-    /// - Touch anywhere on the free viewport to spawn an invisible joystick anchor at your thumb:
-    ///   * Small thumb moves -> precise aiming (smooth response curve + deadzone + 1:1 micro-drag assist)
-    ///   * Larger push -> smooth continuous turning (maxYawSpeed / maxPitchSpeed)
-    ///   * Dynamic soft-follow anchor beyond maxRadius -> reversing camera direction is instantaneous!
-    /// - 100% STUCK-PROOF & iOS SAFARI COMPATIBLE via TouchPointerTracker (proper ExtendedPointerEventData.touchId).
+    /// Zero-Inertia 1:1 Direct Touchpad Camera Controller for iPhone 16e (Safari iOS / WebGL):
+    /// - ZERO inertia, ZERO Lerp/SmoothDamp, ZERO continuous velocity drift:
+    ///   camera stops on the exact frame the thumb stops moving or lifts!
+    /// - Resolution-normalized linear sensitivity (NO Time.deltaTime multiplication):
+    ///   swiping across the right half of the screen rotates ~100 deg at default sensitivity (0.20).
+    /// - 1.5px OLED deadzone prevents micro-jitter while holding thumb still.
+    /// - Strict multi-touch fingerId isolation on the right half of the screen (never affected by
+    ///   left VirtualJoystick, MINE, JUMP, or RUN taps).
+    /// - Live adjustable sensitivity (0.05..0.50) persisted in PlayerPrefs.
     /// </summary>
     public class TouchLookArea : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler, IEndDragHandler, ICancelHandler
     {
-        [Header("Invisible Floating Joystick Tuning")]
-        [SerializeField] private float radiusScreenFraction = 0.13f; // ~13% of screen height
-        [SerializeField] private float minRadiusPx = 65f;
-        [SerializeField] private float maxRadiusPx = 155f;
-        [SerializeField] private float deadZone = 0.06f;
-        [SerializeField] private float maxYawSpeed = 165f;           // deg/sec at full horizontal push
-        [SerializeField] private float maxPitchSpeed = 115f;         // deg/sec at full vertical push
-        [SerializeField] private float directDragAssist = 0.12f;     // crisp 1:1 micro-aim responsiveness
-        [SerializeField] private float followRatio = 1.00f;          // invisible center follows smoothly beyond 1.0x radius
+        public const string PREF_TOUCH_SENSITIVITY = "CubicTycoon_TouchLookSensitivity";
+        public const float MIN_SENSITIVITY = 0.05f;
+        public const float MAX_SENSITIVITY = 0.50f;
+        public const float DEFAULT_SENSITIVITY = 0.20f;
+
+        [Header("1:1 Touch Look Calibration (iPhone 16e)")]
+        [SerializeField, Range(MIN_SENSITIVITY, MAX_SENSITIVITY)] private float touchSensitivity = DEFAULT_SENSITIVITY;
+        [SerializeField] private float pitchScale = 0.78f;
+        [SerializeField] private float deadZonePixels = 1.5f;
+        [SerializeField] private float rightZoneMinScreenXFraction = 0.42f;
 
         public bool IsActive => _tracker.IsTracking;
-        public Vector2 CurrentStickInput { get; private set; }
+        public float TouchSensitivity => touchSensitivity;
 
         private TouchPointerTracker _tracker;
-        private Vector2 _originPos;
-        private Vector2 _currentPos;
-        private Vector2 _directDelta;
+        private Vector2 _lastPos;
+        private Vector2 _pendingLookDelta;
 
-        private float EffectiveRadius => Mathf.Clamp(Mathf.Min(Screen.width, Screen.height) * 0.22f, minRadiusPx, maxRadiusPx);
+        private void Awake()
+        {
+            if (PlayerPrefs.HasKey(PREF_TOUCH_SENSITIVITY))
+            {
+                touchSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(PREF_TOUCH_SENSITIVITY, DEFAULT_SENSITIVITY), MIN_SENSITIVITY, MAX_SENSITIVITY);
+            }
+            else
+            {
+                touchSensitivity = Mathf.Clamp(touchSensitivity, MIN_SENSITIVITY, MAX_SENSITIVITY);
+            }
+        }
+
+        public void SetSensitivity(float value, bool savePref = true)
+        {
+            touchSensitivity = Mathf.Clamp(value, MIN_SENSITIVITY, MAX_SENSITIVITY);
+            if (savePref)
+            {
+                PlayerPrefs.SetFloat(PREF_TOUCH_SENSITIVITY, touchSensitivity);
+                PlayerPrefs.Save();
+            }
+        }
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            // Keep PC Left-Mouse completely free for Mining & UI clicks; accept ALL Touch pointers + right-mouse!
+            // Reserve PC Left-Mouse for Mining & UI clicks; accept Touch pointers (and right-mouse if routed)
             if (TouchPointerTracker.IsLeftMouseClick(eventData))
                 return;
 
-            // Always allow a fresh touch if previous pointer is no longer physically down
+            // Strict right-side isolation: never grab touches starting in the left joystick half
+            if (Screen.width > 0 && eventData.position.x < Screen.width * rightZoneMinScreenXFraction)
+                return;
+
+            // If previous finger is no longer physically down, clear cleanly first
             if (_tracker.IsTracking && !_tracker.IsStillPhysicallyDown())
             {
                 ResetState();
             }
 
+            // Strict single-finger isolation: ignore additional fingers (e.g., MINE/JUMP taps) while already tracking!
             if (!_tracker.IsTracking)
             {
                 _tracker.Begin(eventData);
-                _originPos = eventData.position;
-                _currentPos = eventData.position;
-                _directDelta = Vector2.zero;
-                CurrentStickInput = Vector2.zero;
+                _lastPos = eventData.position;
+                _pendingLookDelta = Vector2.zero;
             }
         }
 
@@ -61,7 +86,7 @@ namespace CubicTycoon
             if (!_tracker.Matches(eventData))
                 return;
 
-            UpdateFromScreenPosition(eventData.position);
+            AccumulateDirectDelta(eventData.position);
         }
 
         public void OnPointerUp(PointerEventData eventData)
@@ -99,8 +124,7 @@ namespace CubicTycoon
         public void ResetState()
         {
             _tracker.Reset();
-            _directDelta = Vector2.zero;
-            CurrentStickInput = Vector2.zero;
+            _pendingLookDelta = Vector2.zero;
         }
 
         private void Update()
@@ -113,66 +137,47 @@ namespace CubicTycoon
                 return;
             }
 
-            // Live Touchscreen position sync for ultra-smooth 60 FPS aiming on iPhone Safari WebGL
+            // Read exact live Touchscreen finger position directly for crisp 1:1 tracking on Safari iOS
             if (_tracker.TryGetLiveTouchPosition(out Vector2 livePos))
             {
-                UpdateFromScreenPosition(livePos);
+                AccumulateDirectDelta(livePos);
             }
         }
 
-        private void UpdateFromScreenPosition(Vector2 newPos)
+        private void AccumulateDirectDelta(Vector2 newPos)
         {
-            Vector2 rawDelta = newPos - _currentPos;
-            _currentPos = newPos;
+            Vector2 rawDelta = newPos - _lastPos;
+            _lastPos = newPos;
 
-            if (rawDelta.sqrMagnitude > 0.0001f)
-            {
-                Vector2 clampedDelta = Vector2.ClampMagnitude(rawDelta, 60f);
-                _directDelta += clampedDelta * directDragAssist;
-            }
-
-            // Soft-follow invisible anchor if finger drags past followRatio * radius:
-            // makes reversing camera direction instantaneous with zero dead travel!
-            float radius = EffectiveRadius;
-            Vector2 offset = _currentPos - _originPos;
-            float dist = offset.magnitude;
-            float maxAnchorDist = radius * followRatio;
-            if (dist > maxAnchorDist && dist > 0.001f)
-            {
-                _originPos = _currentPos - (offset / dist) * maxAnchorDist;
-                offset = _currentPos - _originPos;
-            }
-
-            UpdateStickVector(offset, radius);
-        }
-
-        private void UpdateStickVector(Vector2 offset, float radius)
-        {
-            Vector2 norm = offset / Mathf.Max(1f, radius);
-            float mag = norm.magnitude;
-            if (mag < deadZone)
-            {
-                CurrentStickInput = Vector2.zero;
+            float mag = rawDelta.magnitude;
+            // OLED micro-tremor deadzone: stationary thumb produces exact 0 rotation!
+            if (mag < deadZonePixels)
                 return;
-            }
 
-            Vector2 dir = norm / mag;
-            float remapped = Mathf.Clamp01((mag - deadZone) / (1f - deadZone));
-            // Smooth precision curve: gentle near center, crisp turning near edge
-            float curved = remapped * (0.45f + 0.55f * remapped);
-            CurrentStickInput = dir * curved;
+            // Subtract deadzone smoothly so onset has zero jump, and clamp single-frame focus spikes
+            float maxFramePx = Mathf.Max(120f, Screen.width * 0.25f);
+            float effectiveMag = Mathf.Min(mag - deadZonePixels, maxFramePx);
+            Vector2 effectivePx = (rawDelta / mag) * effectiveMag;
+
+            // Resolution-normalized 1:1 degrees (NO Time.deltaTime!):
+            // At default touchSensitivity = 0.20, swiping across half Screen.width turns ~100 degrees linearly.
+            float screenW = Mathf.Max(320f, Screen.width);
+            float degPerPxYaw = (1000f / screenW) * touchSensitivity;
+            float degPerPxPitch = degPerPxYaw * pitchScale;
+
+            _pendingLookDelta.x += effectivePx.x * degPerPxYaw;
+            _pendingLookDelta.y += effectivePx.y * degPerPxPitch;
         }
 
         /// <summary>
-        /// Computes this frame's look delta (in degrees) from the invisible floating joystick + micro-drag assist,
-        /// and clears the accumulated micro-delta cleanly.
+        /// Returns exact 1:1 look delta (in degrees) from this frame's finger displacement and
+        /// clears the buffer immediately -> ZERO inertia when thumb stops or lifts!
         /// </summary>
         public Vector2 ConsumeLookDelta()
         {
             if (!_tracker.IsTracking)
             {
-                _directDelta = Vector2.zero;
-                CurrentStickInput = Vector2.zero;
+                _pendingLookDelta = Vector2.zero;
                 return Vector2.zero;
             }
 
@@ -182,15 +187,9 @@ namespace CubicTycoon
                 return Vector2.zero;
             }
 
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            Vector2 stickDelta = new Vector2(
-                CurrentStickInput.x * maxYawSpeed * dt,
-                CurrentStickInput.y * maxPitchSpeed * dt
-            );
-
-            Vector2 total = stickDelta + _directDelta;
-            _directDelta = Vector2.zero;
-            return total;
+            Vector2 result = _pendingLookDelta;
+            _pendingLookDelta = Vector2.zero;
+            return result;
         }
     }
 }

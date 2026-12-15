@@ -36,6 +36,11 @@ namespace CubicTycoon
         public Text capacitySummaryText;
         public SkillCardUI[] skillCards; // Length = 6
 
+        [Header("Camera Sensitivity Setting (0.05..0.50, PlayerPrefs)")]
+        public Slider cameraSensitivitySlider;
+        public Text cameraSensitivityValueText;
+        public TouchLookArea touchLookArea;
+
         public static bool IsAnyMenuOpen { get; private set; }
         public bool IsSkillTreeOpen => skillTreePanel != null && skillTreePanel.activeSelf;
         public int UnlockedTierCount { get; private set; } = 0;
@@ -54,6 +59,28 @@ namespace CubicTycoon
             _audioSource.spatialBlend = 0f;
             _audioSource.volume = 0.65f;
             _unlockFanfareClip = GenerateUnlockFanfare();
+        }
+
+        private void OnCameraSensitivityChanged(float value)
+        {
+            float clamped = Mathf.Clamp(value, TouchLookArea.MIN_SENSITIVITY, TouchLookArea.MAX_SENSITIVITY);
+            if (touchLookArea == null) touchLookArea = FindAnyObjectByType<TouchLookArea>(FindObjectsInactive.Include);
+            if (touchLookArea != null)
+            {
+                touchLookArea.SetSensitivity(clamped, savePref: true);
+            }
+            else
+            {
+                PlayerPrefs.SetFloat(TouchLookArea.PREF_TOUCH_SENSITIVITY, clamped);
+                PlayerPrefs.Save();
+            }
+            UpdateSensitivityLabel(clamped);
+        }
+
+        private void UpdateSensitivityLabel(float value)
+        {
+            if (cameraSensitivityValueText != null)
+                cameraSensitivityValueText.text = $"{value:0.00}";
         }
 
         private void BuildTierDefinitions()
@@ -108,9 +135,22 @@ namespace CubicTycoon
         private void Start()
         {
             if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
+            if (touchLookArea == null) touchLookArea = FindAnyObjectByType<TouchLookArea>(FindObjectsInactive.Include);
 
             if (openSkillsButton != null) openSkillsButton.onClick.AddListener(ToggleSkillTree);
             if (closeSkillsButton != null) closeSkillsButton.onClick.AddListener(CloseSkillTree);
+
+            if (cameraSensitivitySlider != null)
+            {
+                cameraSensitivitySlider.minValue = TouchLookArea.MIN_SENSITIVITY;
+                cameraSensitivitySlider.maxValue = TouchLookArea.MAX_SENSITIVITY;
+                float savedSens = touchLookArea != null
+                    ? touchLookArea.TouchSensitivity
+                    : Mathf.Clamp(PlayerPrefs.GetFloat(TouchLookArea.PREF_TOUCH_SENSITIVITY, TouchLookArea.DEFAULT_SENSITIVITY), TouchLookArea.MIN_SENSITIVITY, TouchLookArea.MAX_SENSITIVITY);
+                cameraSensitivitySlider.SetValueWithoutNotify(savedSens);
+                UpdateSensitivityLabel(savedSens);
+                cameraSensitivitySlider.onValueChanged.AddListener(OnCameraSensitivityChanged);
+            }
 
             if (skillCards != null)
             {
