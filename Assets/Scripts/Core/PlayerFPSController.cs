@@ -207,7 +207,7 @@ namespace CubicTycoon
             if (touchLookArea != null) touchLookArea.ResetState();
             if (virtualJoystick != null) virtualJoystick.ResetJoystick();
             if (jumpButton != null) jumpButton.Release();
-            if (sprintButton != null) sprintButton.Release();
+            if (sprintButton != null) sprintButton.ResetToggle();
         }
 
         private void Update()
@@ -299,7 +299,7 @@ namespace CubicTycoon
             {
                 jumpPressed = true;
             }
-            if (sprintButton != null && sprintButton.IsHeld)
+            if (sprintButton != null && sprintButton.IsActive)
             {
                 sprintPressed = true;
             }

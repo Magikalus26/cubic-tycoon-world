@@ -12,8 +12,12 @@ namespace CubicTycoon
     public class TouchButtonHold : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, ICancelHandler
     {
         [SerializeField] private float pressedScale = 0.90f;
+        [Tooltip("When enabled (e.g. RUN / SPRINT button), tapping toggles locked sprint ON/OFF instead of requiring hold.")]
+        public bool toggleMode = false;
 
         public bool IsHeld { get; private set; }
+        public bool IsToggledOn { get; private set; }
+        public bool IsActive => toggleMode ? (IsToggledOn || IsHeld) : IsHeld;
         public event Action Pressed;
 
         private Vector3 _initialScale = Vector3.one;
@@ -29,6 +33,7 @@ namespace CubicTycoon
         {
             IsHeld = true;
             _justPressed = true;
+            if (toggleMode) IsToggledOn = !IsToggledOn;
             _tracker.Begin(eventData);
             transform.localScale = _initialScale * pressedScale;
             Pressed?.Invoke();
@@ -72,6 +77,17 @@ namespace CubicTycoon
             IsHeld = false;
             _tracker.Reset();
             transform.localScale = _initialScale;
+        }
+
+        public void ResetToggle()
+        {
+            IsToggledOn = false;
+            Release();
+        }
+
+        public void SetToggled(bool state)
+        {
+            IsToggledOn = state;
         }
 
         public bool ConsumePressed()

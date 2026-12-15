@@ -51,6 +51,7 @@ namespace CubicTycoon
         public Image targetHealthFill;
         public Image crosshairImage;
         public Button interactOpenButton;
+        public MobileTouchHUD mobileTouchHUD;
 
         [Header("Floating Notification")]
         public Text floatingToastText;
@@ -164,10 +165,14 @@ namespace CubicTycoon
                 inventory.OnInventoryChanged += RefreshHeldItemVisual;
                 HandleSlotChanged(inventory.SelectedSlotIndex);
             }
+            if (mobileTouchHUD == null) mobileTouchHUD = FindAnyObjectByType<MobileTouchHUD>();
+            if (interactOpenButton == null && mobileTouchHUD != null)
+                interactOpenButton = mobileTouchHUD.interactButton;
+
             if (interactOpenButton != null)
             {
+                interactOpenButton.onClick.RemoveAllListeners();
                 interactOpenButton.onClick.AddListener(() => OpenCurrentInteractiveTarget());
-                interactOpenButton.gameObject.SetActive(false);
             }
 
             if (pickaxeRoot != null)
@@ -241,7 +246,8 @@ namespace CubicTycoon
             if (SkillTreeManager.IsAnyMenuOpen || placing)
             {
                 if (targetHudRoot != null && targetHudRoot.activeSelf) targetHudRoot.SetActive(false);
-                if (interactOpenButton != null && interactOpenButton.gameObject.activeSelf) interactOpenButton.gameObject.SetActive(false);
+                if (mobileTouchHUD != null)
+                    mobileTouchHUD.SetInteractTargetState(false, "INTERAGIR", new Color(0.22f, 0.92f, 1f, 1f));
                 UpdateToastAnimation();
                 return;
             }
@@ -483,9 +489,19 @@ namespace CubicTycoon
             }
 
             bool holdingDismantleTool = inventory == null || inventory.CanDismantleWithCurrentTool();
-            bool showOpenBtn = HasAnyInteractiveTarget && _currentDismantle != null && !_currentDismantle.IsDismantled;
-            if (interactOpenButton != null && interactOpenButton.gameObject.activeSelf != showOpenBtn)
-                interactOpenButton.gameObject.SetActive(showOpenBtn);
+            if (mobileTouchHUD != null)
+            {
+                if (TryGetInteractiveTargetInfo(out string actionLabel, out Color accentColor))
+                    mobileTouchHUD.SetInteractTargetState(true, actionLabel, accentColor);
+                else
+                    mobileTouchHUD.SetInteractTargetState(false, "INTERAGIR", new Color(0.22f, 0.92f, 1f, 1f));
+            }
+            else if (interactOpenButton != null)
+            {
+                bool showOpenBtn = HasAnyInteractiveTarget;
+                if (interactOpenButton.gameObject.activeSelf != showOpenBtn)
+                    interactOpenButton.gameObject.SetActive(showOpenBtn);
+            }
 
             if (targetHudRoot != null)
             {
@@ -617,6 +633,45 @@ namespace CubicTycoon
             }
         }
 
+        public bool TryGetInteractiveTargetInfo(out string shortLabel, out Color accentColor)
+        {
+            Color cyan = new Color(0.22f, 0.94f, 1.00f, 1f);
+            Color gold = new Color(1.00f, 0.84f, 0.24f, 1f);
+            Color warm = new Color(1.00f, 0.58f, 0.20f, 1f);
+            Color emerald = new Color(0.26f, 0.96f, 0.62f, 1f);
+            Color pink = new Color(1.00f, 0.48f, 0.78f, 1f);
+
+            if (_currentChest != null)
+            {
+                bool holdingCard = inventory != null && inventory.IsHoldingUpgradeCard(out _);
+                shortLabel = holdingCard ? "AMÉLIORER\nCOFFRE" : "OUVRIR\nCOFFRE";
+                accentColor = holdingCard ? gold : cyan;
+                return true;
+            }
+            if (_currentCoalFurnace != null)    { shortLabel = "OUVRIR\nFOUR"; accentColor = warm; return true; }
+            if (_currentFurnace != null)        { shortLabel = "FOUR\nÉNERGIE"; accentColor = cyan; return true; }
+            if (_currentCrusher != null)        { shortLabel = "OUVRIR\nBROYEUR"; accentColor = cyan; return true; }
+            if (_currentWoodCutter != null)     { shortLabel = "TAILLEUSE\nBOIS"; accentColor = gold; return true; }
+            if (_currentStoneCutter != null)    { shortLabel = "TAILLEUSE\nPIERRE"; accentColor = cyan; return true; }
+            if (_currentStation != null)        { shortLabel = "STATION\nAMÉLIO."; accentColor = cyan; return true; }
+            if (_currentSawmill != null)        { shortLabel = "SCIE\nAUTO"; accentColor = gold; return true; }
+            if (_currentRoostSingle != null)    { shortLabel = "OUVRIR\nPOULAILLER"; accentColor = gold; return true; }
+            if (_currentRoostBreeder != null)   { shortLabel = "OUVRIR\nÉLEVEUR"; accentColor = pink; return true; }
+            if (_currentRoostCollector != null) { shortLabel = "COLLECTEUR"; accentColor = gold; return true; }
+            if (_currentGenerator != null)      { shortLabel = "GÉNÉRATEUR"; accentColor = gold; return true; }
+            if (_currentFlux != null)           { shortLabel = "RÉSEAU\nFLUX"; accentColor = cyan; return true; }
+            if (_currentAEController != null)   { shortLabel = "RÉSEAU\nAE2"; accentColor = cyan; return true; }
+            if (_currentAEDriveBay != null)     { shortLabel = "BAIE\nDISQUES"; accentColor = cyan; return true; }
+            if (_currentAETerminal != null)     { shortLabel = "TERMINAL\nAE2"; accentColor = cyan; return true; }
+            if (_currentAEImportBus != null)    { shortLabel = "BUS\nIMPORT"; accentColor = warm; return true; }
+            if (_currentAEExportBus != null)    { shortLabel = "BUS\nEXPORT"; accentColor = cyan; return true; }
+            if (_currentAEInterface != null)    { shortLabel = "INTERFACE\nAE2"; accentColor = emerald; return true; }
+
+            shortLabel = "INTERAGIR";
+            accentColor = cyan;
+            return false;
+        }
+
         private bool HasAnyInteractiveTarget =>
             _currentFlux != null || _currentChest != null || _currentStation != null || _currentFurnace != null ||
             _currentGenerator != null || _currentCrusher != null || _currentSawmill != null ||
@@ -710,14 +765,16 @@ namespace CubicTycoon
         private void HandleMineInput()
         {
             bool wantMine = false;
+            bool fromDedicatedMineBtn = false;
 
-            // 1. Mobile MINE button (tap or hold -> auto-chains every 0.45s)
+            // 1. Mobile MINE button (100% dedicated to mining resources & intentional pickaxe dismantling — NEVER opens machines!)
             if (mineButton != null && (mineButton.ConsumePressed() || mineButton.IsHeld))
             {
                 wantMine = true;
+                fromDedicatedMineBtn = true;
             }
 
-            // 0. Dedicated Interact / Open Machine key (E on PC; mobile taps OUVRIR button on TargetHud)
+            // 0. Dedicated Interact / Open Machine key (E on PC; mobile taps dedicated Touch_Btn_Interact button)
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.eKey.wasPressedThisFrame && HasAnyInteractiveTarget && _cooldownTimer <= 0f)
             {
@@ -745,7 +802,24 @@ namespace CubicTycoon
 
             if (wantMine && _cooldownTimer <= 0f)
             {
-                // Holding an Upgrade Card on a Chest applies the physical upgrade!
+                // Dedicated mobile MINE button: strictly mine resources or dismantle buildings with pickaxe
+                if (fromDedicatedMineBtn)
+                {
+                    if (inventory != null && !inventory.IsPickaxeEquipped)
+                        inventory.SelectSlot(0);
+
+                    if (_currentDismantle != null && !_currentDismantle.IsDismantled &&
+                        (inventory == null || inventory.CanDismantleWithCurrentTool()))
+                    {
+                        TriggerDismantleSwing();
+                        return;
+                    }
+
+                    TriggerSwing();
+                    return;
+                }
+
+                // Desktop F / Left-Click: Holding an Upgrade Card on a Chest applies the physical upgrade!
                 if (_currentChest != null && inventory != null && inventory.IsHoldingUpgradeCard(out _))
                 {
                     _cooldownTimer = 0.35f;
