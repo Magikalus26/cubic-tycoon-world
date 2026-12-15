@@ -46,7 +46,6 @@ namespace CubicTycoon
         public bool ShouldSuppressClick => Time.frameCount <= _suppressClickUntilFrame;
 
         private ScrollRect _parentScrollRect;
-        private bool _pointerDown;
         private float _pointerDownTime;
         private Vector2 _pointerDownPos;
         private bool _isDraggingItem;
@@ -83,24 +82,19 @@ namespace CubicTycoon
                 _isDraggingItem = false;
                 InventoryDragDropManager.Instance?.CancelActiveDrag(this);
             }
-            _pointerDown = false;
             _forwardingToScroll = false;
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
             if (_parentScrollRect == null) _parentScrollRect = GetComponentInParent<ScrollRect>();
-            _pointerDown = true;
             _pointerDownTime = Time.unscaledTime;
             _pointerDownPos = eventData.position;
             _isDraggingItem = false;
             _forwardingToScroll = false;
         }
 
-        public void OnPointerUp(PointerEventData eventData)
-        {
-            _pointerDown = false;
-        }
+        public void OnPointerUp(PointerEventData eventData) { }
 
         public void OnBeginDrag(PointerEventData eventData)
         {

@@ -39,7 +39,6 @@ namespace CubicTycoon
         private RectTransform _ghostRoot;
         private Image _ghostIcon;
         private Text _ghostCountText;
-        private bool _dropHandledThisDrag;
 
         // Compact bottom Player Inventory Dock shown automatically over modal backdrop for Machine & DriveBay panels
         private GameObject _machineDockRoot;
@@ -240,7 +239,6 @@ namespace CubicTycoon
                 return false;
 
             ActiveSource = source;
-            _dropHandledThisDrag = false;
 
             if (_ghostRoot == null) BuildGhostOverlay();
             if (_ghostRoot != null)
@@ -284,7 +282,6 @@ namespace CubicTycoon
         public void HandleDropOn(DraggableSlotUI target, PointerEventData eventData)
         {
             if (ActiveSource == null || target == null) return;
-            _dropHandledThisDrag = true;
             TryPerformDrop(ActiveSource, target);
             FinishGhost();
         }
@@ -305,7 +302,6 @@ namespace CubicTycoon
         private void FinishGhost()
         {
             ActiveSource = null;
-            _dropHandledThisDrag = false;
             if (_ghostRoot != null) _ghostRoot.gameObject.SetActive(false);
         }
 
