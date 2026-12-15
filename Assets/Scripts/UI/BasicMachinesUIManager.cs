@@ -30,6 +30,10 @@ namespace CubicTycoon
         public bool IsOpen => _overlayRoot != null && _overlayRoot.activeSelf;
 
         private GameObject _overlayRoot;
+        private Image _cardFrameImg;
+        private Image _machineIconImg;
+        private Image _statusLedImg;
+        private Text _statusText;
         private Text _titleText;
         private Text _subtitleText;
         private Button _networkBtn;
@@ -180,53 +184,92 @@ namespace CubicTycoon
             var cardRt = card.GetComponent<RectTransform>();
             cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRt.sizeDelta = new Vector2(640f, 430f);
-            var cardImg = card.GetComponent<Image>();
+            cardRt.sizeDelta = new Vector2(720f, 452f);
+            _cardFrameImg = card.GetComponent<Image>();
             if (windowFrameSprite != null)
             {
-                cardImg.sprite = windowFrameSprite;
-                cardImg.type = Image.Type.Sliced;
-                cardImg.pixelsPerUnitMultiplier = 1.6f;
-                cardImg.color = Color.white;
+                _cardFrameImg.sprite = windowFrameSprite;
+                _cardFrameImg.type = Image.Type.Sliced;
+                _cardFrameImg.pixelsPerUnitMultiplier = 1.55f;
+                _cardFrameImg.color = Color.white;
             }
             else
             {
-                cardImg.color = new Color(0.11f, 0.16f, 0.24f, 0.98f);
+                _cardFrameImg.color = new Color(0.11f, 0.16f, 0.24f, 0.98f);
             }
             var vlg = card.GetComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(18, 18, 14, 16);
+            vlg.padding = new RectOffset(28, 28, 24, 24);
             vlg.spacing = 10f;
             vlg.childControlWidth = true;
-            vlg.childControlHeight = false;
+            vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
 
-            // Header Row: Title + RÉSEAU + Close X
-            var header = CreateRow(card.transform, "Header", 50f, 10f);
+            // Header Row: Machine Icon + Title/Status LED + RÉSEAU + Close X
+            var header = CreateRow(card.transform, "Header", 58f, 10f);
+
+            var icoBox = new GameObject("MachineIconBadge", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            icoBox.transform.SetParent(header, false);
+            icoBox.GetComponent<Image>().color = new Color(0.06f, 0.09f, 0.15f, 0.92f);
+            var ibLe = icoBox.GetComponent<LayoutElement>();
+            ibLe.minWidth = 54f; ibLe.preferredWidth = 54f; ibLe.minHeight = 54f; ibLe.preferredHeight = 54f;
+            var icoGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            icoGo.transform.SetParent(icoBox.transform, false);
+            var irt = icoGo.GetComponent<RectTransform>();
+            irt.anchorMin = new Vector2(0.08f, 0.08f); irt.anchorMax = new Vector2(0.92f, 0.92f);
+            irt.offsetMin = Vector2.zero; irt.offsetMax = Vector2.zero;
+            _machineIconImg = icoGo.GetComponent<Image>();
+            _machineIconImg.preserveAspect = true;
+
             var titleBox = new GameObject("TitleBox", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
             titleBox.transform.SetParent(header, false);
             titleBox.GetComponent<LayoutElement>().flexibleWidth = 1f;
             var tvlg = titleBox.GetComponent<VerticalLayoutGroup>();
+            tvlg.spacing = 2f;
             tvlg.childControlWidth = true; tvlg.childControlHeight = true;
 
-            _titleText = CreateText(titleBox.transform, "MACHINE", 21, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
-            _subtitleText = CreateText(titleBox.transform, "", 13, FontStyle.Normal, new Color(0.75f, 0.86f, 0.96f), TextAnchor.MiddleLeft);
+            _titleText = CreateText(titleBox.transform, "MACHINE", 20, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
 
-            _networkBtn = CreateButton(header, "RÉSEAU", new Color(0.10f, 0.62f, 0.88f), 108f, 48f, OpenNetworkForCurrent);
-            CreateButton(header, "✕", new Color(0.82f, 0.24f, 0.24f), 50f, 48f, CloseAll);
+            // Live Status LED + Status text row
+            var statusRow = new GameObject("StatusRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            statusRow.transform.SetParent(titleBox.transform, false);
+            var shlg = statusRow.GetComponent<HorizontalLayoutGroup>();
+            shlg.spacing = 6f; shlg.childAlignment = TextAnchor.MiddleLeft;
+            shlg.childControlWidth = false; shlg.childControlHeight = false;
+
+            var ledGo = new GameObject("StatusLED", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            ledGo.transform.SetParent(statusRow.transform, false);
+            ledGo.GetComponent<RectTransform>().sizeDelta = new Vector2(18f, 18f);
+            var ledLe = ledGo.GetComponent<LayoutElement>();
+            ledLe.minWidth = 18f; ledLe.preferredWidth = 18f; ledLe.minHeight = 18f; ledLe.preferredHeight = 18f;
+            _statusLedImg = ledGo.GetComponent<Image>();
+            _statusLedImg.preserveAspect = true;
+
+            var stGo = new GameObject("StatusTxt", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
+            stGo.transform.SetParent(statusRow.transform, false);
+            stGo.GetComponent<RectTransform>().sizeDelta = new Vector2(180f, 18f);
+            _statusText = stGo.GetComponent<Text>();
+            _statusText.font = _font; _statusText.fontSize = 12; _statusText.fontStyle = FontStyle.Bold;
+            _statusText.alignment = TextAnchor.MiddleLeft;
+
+            _subtitleText = CreateText(card.transform, "", 12, FontStyle.Normal, new Color(0.76f, 0.88f, 0.98f), TextAnchor.MiddleLeft, 18f);
+
+            _networkBtn = CreateButton(header, "RÉSEAU", new Color(0.10f, 0.62f, 0.88f), 104f, 48f, OpenNetworkForCurrent);
+            CreateButton(header, "✕", new Color(0.82f, 0.24f, 0.24f), 48f, 48f, CloseAll);
 
             // Bars Row (Flame/Energy + Progress)
-            var barsRow = CreateRow(card.transform, "Bars", 36f, 12f);
+            var barsRow = CreateRow(card.transform, "Bars", 30f, 12f);
             (_bar1Fill, _bar1Label) = CreateBar(barsRow, new Color(0.96f, 0.48f, 0.12f));
             (_bar2Fill, _bar2Label) = CreateBar(barsRow, new Color(0.24f, 0.84f, 0.42f));
 
             // Modes Row (for WoodCutter / StoneCutter)
-            _modesRow = CreateRow(card.transform, "Modes", 42f, 8f);
+            _modesRow = CreateRow(card.transform, "Modes", 40f, 8f);
 
-            // Slots Row (Fuel / Input / Output)
-            _slotsRow = CreateRow(card.transform, "Slots", 104f, 14f);
+            // Slots + Animated Nano Banana 3 Gauges Row
+            _slotsRow = CreateRow(card.transform, "Slots", 112f, 12f);
 
             // Quick Deposit Actions Row
-            _actionsRow = CreateRow(card.transform, "Actions", 48f, 8f);
+            _actionsRow = CreateRow(card.transform, "Actions", 46f, 8f);
 
             _overlayRoot.SetActive(false);
         }
@@ -238,9 +281,19 @@ namespace CubicTycoon
             ClearChildren(_slotsRow);
             ClearChildren(_actionsRow);
 
+            var hud = MachineHUDController.FindOrGet();
+
             if (ActiveCoalFurnace != null)
             {
                 var f = ActiveCoalFurnace;
+                if (hud != null) hud.ApplyFrameToImage(_cardFrameImg, MachineHUDCategory.Thermal);
+                if (_machineIconImg != null && inventory != null) _machineIconImg.sprite = inventory.GetIcon(ResourceType.Building_CoalFurnace);
+
+                string status = f.IsBurning
+                    ? (f.HasInput ? "En cours (Cuisson)" : "Feu allumé • Entrée vide")
+                    : (!f.HasFuel ? "Sans carburant" : (!f.HasInput ? "Entrée vide" : (f.OutputCount >= CoalFurnace.MAX_SLOT_STACK ? "Sortie pleine" : "En veille")));
+                if (hud != null) hud.UpdateStatusBadge(_statusLedImg, _statusText, f.IsBurning && f.HasInput, status);
+
                 _titleText.text = "FOUR À CHARBON (0 FE)";
                 _subtitleText.text = "Cuisson 4s : Cuivre/Fer → Lingots • Sable → Verre • Bois → Charbon de Bois";
                 _bar1Fill.color = new Color(0.98f, 0.45f, 0.12f);
@@ -256,12 +309,22 @@ namespace CubicTycoon
                     int taken = f.RemoveFuel(10, out ResourceType t);
                     if (taken > 0) inventory.TryAddResource(t, taken);
                 });
+                if (hud != null && hud.flameEmpty != null)
+                {
+                    hud.CreateFlameGauge(_slotsRow, new Vector2(56f, 64f), out Image flameFill);
+                    flameFill.fillAmount = f.BurnNormalized;
+                }
                 CreateSlotCard(_slotsRow, "ENTRÉE", f.HasInput, f.InputType, f.InputCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = f.RemoveInput(10, out ResourceType t);
                     if (taken > 0) inventory.TryAddResource(t, taken);
                 });
+                if (hud != null && hud.arrowEmpty != null)
+                {
+                    hud.CreateArrowGauge(_slotsRow, new Vector2(74f, 54f), out Image arrowFill);
+                    arrowFill.fillAmount = f.SmeltProgressNormalized;
+                }
                 CreateSlotCard(_slotsRow, "SORTIE", f.HasOutput, f.OutputType, f.OutputCount, () =>
                 {
                     if (inventory == null) return;
@@ -280,10 +343,19 @@ namespace CubicTycoon
             else if (ActiveWoodCutter != null)
             {
                 var wc = ActiveWoodCutter;
+                if (hud != null) hud.ApplyFrameToImage(_cardFrameImg, MachineHUDCategory.Mechanical);
+                if (_machineIconImg != null && inventory != null) _machineIconImg.sprite = inventory.GetIcon(ResourceType.Building_WoodCutter);
+
+                string status = wc.IsWorking
+                    ? (wc.IsPoweredActive ? "En cours (Électrique)" : "En cours (Manuel)")
+                    : (wc.InputWoodCount == 0 ? "Entrée vide" : "Sortie pleine");
+                if (hud != null) hud.UpdateStatusBadge(_statusLedImg, _statusText, wc.IsWorking, status);
+
                 _titleText.text = "TAILLEUSE DE BOIS";
                 _subtitleText.text = "10 FE/t (2s) ou Mode Manuel sans électricité (5s)";
+                float feNorm = wc.EnergyCapacity > 0f ? wc.EnergyStored / wc.EnergyCapacity : 0f;
                 _bar1Fill.color = new Color(0.96f, 0.78f, 0.16f);
-                _bar1Fill.fillAmount = wc.EnergyCapacity > 0f ? wc.EnergyStored / wc.EnergyCapacity : 0f;
+                _bar1Fill.fillAmount = feNorm;
                 _bar1Label.text = wc.EnergyStored >= WoodCutter.FE_PER_TICK
                     ? $"ÉNERGIE : {Mathf.RoundToInt(wc.EnergyStored)}/{wc.EnergyCapacity:0} FE"
                     : "MODE MANUEL (0 FE)";
@@ -294,12 +366,22 @@ namespace CubicTycoon
                 CreateModeBtn(_modesRow, "1 Bois → 4 Planches + 1 Sciure", wc.Mode == WoodCutterMode.Planks, () => wc.SetMode(WoodCutterMode.Planks));
                 CreateModeBtn(_modesRow, "2 Bois → 1 Poutre Renforcée", wc.Mode == WoodCutterMode.Beams, () => wc.SetMode(WoodCutterMode.Beams));
 
+                if (hud != null && hud.energyBarEmpty != null)
+                {
+                    hud.CreateEnergyGauge(_slotsRow, new Vector2(44f, 102f), out Image enFill);
+                    enFill.fillAmount = feNorm;
+                }
                 CreateSlotCard(_slotsRow, "BOIS BRUT", wc.InputWoodCount > 0, ResourceType.Wood, wc.InputWoodCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = wc.RemoveWood(10);
                     if (taken > 0) inventory.TryAddResource(ResourceType.Wood, taken);
                 });
+                if (hud != null && hud.arrowEmpty != null)
+                {
+                    hud.CreateArrowGauge(_slotsRow, new Vector2(74f, 54f), out Image arrowFill);
+                    arrowFill.fillAmount = wc.CraftProgressNormalized;
+                }
                 CreateSlotCard(_slotsRow, "SORTIE", wc.PrimaryOutputCount > 0, wc.StoredPrimaryType, wc.PrimaryOutputCount, () =>
                 {
                     if (inventory == null) return;
@@ -319,10 +401,19 @@ namespace CubicTycoon
             else if (ActiveStoneCutter != null)
             {
                 var sc = ActiveStoneCutter;
+                if (hud != null) hud.ApplyFrameToImage(_cardFrameImg, MachineHUDCategory.Mechanical);
+                if (_machineIconImg != null && inventory != null) _machineIconImg.sprite = inventory.GetIcon(ResourceType.Building_StoneCutter);
+
+                string status = sc.IsWorking
+                    ? "En cours (Taille)"
+                    : (sc.EnergyStored < StoneCutter.FE_PER_TICK ? "Manque d'énergie" : (sc.InputCount == 0 ? "Entrée vide" : "Sortie pleine"));
+                if (hud != null) hud.UpdateStatusBadge(_statusLedImg, _statusText, sc.IsWorking, status);
+
                 _titleText.text = "TAILLEUSE DE PIERRE";
                 _subtitleText.text = "12 FE/t (2s) • Briques, Gravier, Sable ou Plaques d'Acier";
+                float feNorm = sc.EnergyCapacity > 0f ? sc.EnergyStored / sc.EnergyCapacity : 0f;
                 _bar1Fill.color = new Color(0.96f, 0.78f, 0.16f);
-                _bar1Fill.fillAmount = sc.EnergyCapacity > 0f ? sc.EnergyStored / sc.EnergyCapacity : 0f;
+                _bar1Fill.fillAmount = feNorm;
                 _bar1Label.text = $"ÉNERGIE : {Mathf.RoundToInt(sc.EnergyStored)}/{sc.EnergyCapacity:0} FE";
                 _bar2Fill.fillAmount = sc.CutProgressNormalized;
                 _bar2Label.text = $"TAILLE : {Mathf.RoundToInt(sc.CutProgressNormalized * 100f)}%";
@@ -333,12 +424,22 @@ namespace CubicTycoon
                 CreateModeBtn(_modesRow, "Sable (x2)", sc.Mode == StoneCutterMode.Sand, () => sc.SetMode(StoneCutterMode.Sand));
                 CreateModeBtn(_modesRow, "2 Acier→4 Plq", sc.Mode == StoneCutterMode.SteelPlates, () => sc.SetMode(StoneCutterMode.SteelPlates));
 
+                if (hud != null && hud.energyBarEmpty != null)
+                {
+                    hud.CreateEnergyGauge(_slotsRow, new Vector2(44f, 102f), out Image enFill);
+                    enFill.fillAmount = feNorm;
+                }
                 CreateSlotCard(_slotsRow, "ENTRÉE", sc.InputCount > 0, sc.InputType, sc.InputCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = sc.RemoveInput(10, out ResourceType t);
                     if (taken > 0) inventory.TryAddResource(t, taken);
                 });
+                if (hud != null && hud.arrowEmpty != null)
+                {
+                    hud.CreateArrowGauge(_slotsRow, new Vector2(74f, 54f), out Image arrowFill);
+                    arrowFill.fillAmount = sc.CutProgressNormalized;
+                }
                 CreateSlotCard(_slotsRow, "SORTIE", sc.OutputCount > 0, sc.OutputType, sc.OutputCount, () =>
                 {
                     if (inventory == null) return;
@@ -396,13 +497,16 @@ namespace CubicTycoon
             go.transform.SetParent(parent, false);
             var hlg = go.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = spacing;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
-            hlg.childForceExpandHeight = true;
+            hlg.childForceExpandHeight = false;
             var le = go.GetComponent<LayoutElement>();
             le.preferredHeight = height;
             le.minHeight = height;
+            le.flexibleHeight = 0f;
+            go.GetComponent<RectTransform>().sizeDelta = new Vector2(640f, height);
             return go.transform;
         }
 
@@ -410,7 +514,10 @@ namespace CubicTycoon
         {
             var bg = new GameObject("BarBg", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             bg.transform.SetParent(parent, false);
-            bg.GetComponent<LayoutElement>().flexibleWidth = 1f;
+            var ble = bg.GetComponent<LayoutElement>();
+            ble.flexibleWidth = 1f;
+            ble.minHeight = 28f;
+            ble.preferredHeight = 28f;
             bg.GetComponent<Image>().color = new Color(0.06f, 0.09f, 0.14f, 1f);
 
             var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
@@ -434,7 +541,10 @@ namespace CubicTycoon
         {
             var go = new GameObject("Slot_" + header, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             go.transform.SetParent(parent, false);
-            go.GetComponent<LayoutElement>().flexibleWidth = 1f;
+            var sle = go.GetComponent<LayoutElement>();
+            sle.flexibleWidth = 1f;
+            sle.minHeight = 106f;
+            sle.preferredHeight = 106f;
             go.GetComponent<Image>().color = hasItem ? new Color(0.18f, 0.27f, 0.38f) : new Color(0.14f, 0.19f, 0.27f);
             go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
 
@@ -447,11 +557,12 @@ namespace CubicTycoon
                 slotBg.color = Color.white;
             }
             var vlg = go.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(6, 6, 6, 6);
+            vlg.padding = new RectOffset(8, 8, 8, 8);
             vlg.spacing = 4f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true;
-            vlg.childControlHeight = false;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandHeight = false;
 
             CreateText(go.transform, header, 11, FontStyle.Bold, new Color(0.75f, 0.85f, 0.96f), TextAnchor.MiddleCenter, 16f);
 

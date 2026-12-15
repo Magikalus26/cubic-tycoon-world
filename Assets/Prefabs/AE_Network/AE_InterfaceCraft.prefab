@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 4747045558986591292}
   - component: {fileID: 3798632950424324962}
   - component: {fileID: 368787400558175703}
+  - component: {fileID: 1051430575357082824}
   m_Layer: 0
   m_Name: AE_InterfaceCraft
   m_TagString: Untagged
@@ -169,3 +170,27 @@ MonoBehaviour:
   regenDelay: 3
   hitBounceDuration: 0.22
   hitFlashDuration: 0.08
+--- !u!114 &1051430575357082824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6176209649035767370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94989763397576d4383eeeacd978f24c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MachineWorkingAnimator
+  preset: 0
+  rotatingParts: []
+  bobbingParts: []
+  pulsingEmissionRenderers: []
+  activeEmissionColor: {r: 1, g: 0.48, b: 0.1, a: 1}
+  emissionPulseSpeed: 5
+  emissionMaxIntensity: 1.35
+  rumbleTarget: {fileID: 0}
+  rumbleAmplitude: 0
+  particleStyle: 0
+  particleLocalOrigin: {x: 0, y: 1.45, z: 0}
+  particleInterval: 0.28

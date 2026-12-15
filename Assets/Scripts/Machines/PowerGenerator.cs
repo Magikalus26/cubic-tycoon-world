@@ -69,6 +69,7 @@ namespace CubicTycoon
 
         private void Update()
         {
+            if (GetComponent<MachineWorkingAnimator>() != null) return;
             // Lightweight visual spin for Wind Turbine & WaterWheel rotors
             if (rotorBlades != null)
             {

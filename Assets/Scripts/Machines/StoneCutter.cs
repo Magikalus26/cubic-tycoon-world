@@ -43,7 +43,8 @@ namespace CubicTycoon
         public int OutputCount { get; private set; }
 
         public float CutProgress { get; private set; }
-        public bool IsWorking { get; private set; }
+        private bool _isWorking;
+        public override bool IsWorking => _isWorking;
         public float CutProgressNormalized => Mathf.Clamp01(CutProgress / CUT_DURATION);
 
         public event Action OnCutterChanged;
@@ -66,7 +67,8 @@ namespace CubicTycoon
 
         private void Update()
         {
-            if (diamondBladeTransform != null && IsWorking)
+            if (WorkingAnimator != null) return;
+            if (diamondBladeTransform != null && _isWorking)
             {
                 diamondBladeTransform.Rotate(Vector3.right, 760f * Time.deltaTime, Space.Self);
             }
@@ -123,7 +125,7 @@ namespace CubicTycoon
 
             if (!validIn || !hasRoom || EnergyStored < FE_PER_TICK)
             {
-                IsWorking = false;
+                _isWorking = false;
                 if (!validIn && CutProgress > 0f)
                 {
                     CutProgress = 0f;
@@ -132,7 +134,7 @@ namespace CubicTycoon
                 return;
             }
 
-            IsWorking = true;
+            _isWorking = true;
             EnergyStored -= FE_PER_TICK;
             CutProgress += tickDelta;
 

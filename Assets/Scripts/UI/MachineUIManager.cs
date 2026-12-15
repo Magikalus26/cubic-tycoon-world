@@ -150,6 +150,40 @@ namespace CubicTycoon
         public Text[] roostCollectorSlotCounts;
         public Button roostCollectorCollectAllBtn;
 
+        [Header("Unified Thematic HUD Status LEDs & Nano Banana 3 Gauges")]
+        public Image furnaceStatusLed;
+        public Text furnaceStatusText;
+        public Image furnaceArrowGaugeFill;
+        public Image furnaceEnergyGaugeFill;
+
+        public Image coalGenStatusLed;
+        public Text coalGenStatusText;
+        public Image coalGenFlameGaugeFill;
+        public Image coalGenEnergyGaugeFill;
+
+        public Image crusherStatusLed;
+        public Text crusherStatusText;
+        public Image crusherArrowGaugeFill;
+        public Image crusherEnergyGaugeFill;
+
+        public Image sawmillStatusLed;
+        public Text sawmillStatusText;
+        public Image sawmillArrowGaugeFill;
+        public Image sawmillEnergyGaugeFill;
+
+        public Image roostSingleStatusLed;
+        public Text roostSingleStatusText;
+        public Image roostSingleArrowGaugeFill;
+
+        public Image roostBreederStatusLed;
+        public Text roostBreederStatusText;
+        public Image roostBreederHeartGaugeFill;
+        public Image roostBreederEnergyGaugeFill;
+
+        public Image roostCollectorStatusLed;
+        public Text roostCollectorStatusText;
+        public Image roostCollectorEnergyGaugeFill;
+
         public bool IsMachineUIOpen =>
             (furnacePanelRoot != null && furnacePanelRoot.activeSelf) ||
             (coalGenPanelRoot != null && coalGenPanelRoot.activeSelf) ||
@@ -593,10 +627,17 @@ namespace CubicTycoon
         private void RefreshFurnaceUI()
         {
             if (ActiveFurnace == null || inventory == null) return;
-            if (furnaceEnergyFill != null) furnaceEnergyFill.fillAmount = ActiveFurnace.EnergyStored / Mathf.Max(1f, ActiveFurnace.EnergyCapacity);
+            float feNorm = ActiveFurnace.EnergyStored / Mathf.Max(1f, ActiveFurnace.EnergyCapacity);
+            if (furnaceEnergyFill != null) furnaceEnergyFill.fillAmount = feNorm;
+            if (furnaceEnergyGaugeFill != null) furnaceEnergyGaugeFill.fillAmount = feNorm;
             if (furnaceEnergyText != null) furnaceEnergyText.text = $"ÉNERGIE : {Mathf.RoundToInt(ActiveFurnace.EnergyStored)} / {Mathf.RoundToInt(ActiveFurnace.EnergyCapacity)} FE (20 FE/t)";
             if (furnaceProgressFill != null) furnaceProgressFill.fillAmount = ActiveFurnace.SmeltProgressNormalized;
+            if (furnaceArrowGaugeFill != null) furnaceArrowGaugeFill.fillAmount = ActiveFurnace.SmeltProgressNormalized;
             if (furnaceProgressText != null) furnaceProgressText.text = $"FONTE : {Mathf.RoundToInt(ActiveFurnace.SmeltProgressNormalized * 100f)}%";
+
+            bool working = ActiveFurnace.SmeltProgress > 0.001f || (ActiveFurnace.HasInput && ActiveFurnace.EnergyStored >= ElectricFurnace.FE_PER_TICK);
+            string st = working ? "En cours (Fonte)" : (ActiveFurnace.EnergyStored < ElectricFurnace.FE_PER_TICK ? "Manque d'énergie" : (!ActiveFurnace.HasInput ? "Entrée vide" : "Sortie pleine"));
+            MachineHUDController.FindOrGet()?.UpdateStatusBadge(furnaceStatusLed, furnaceStatusText, working, st);
 
             SetSlot(furnaceInputIcon, furnaceInputCount, ActiveFurnace.HasInput, ActiveFurnace.InputType, ActiveFurnace.InputCount);
             SetSlot(furnaceCoalIcon, furnaceCoalCount, ActiveFurnace.SecondaryCoalCount > 0, ResourceType.Coal, ActiveFurnace.SecondaryCoalCount);
@@ -613,23 +654,35 @@ namespace CubicTycoon
         private void RefreshCoalGenUI()
         {
             if (ActiveCoalGen == null || inventory == null) return;
-            if (coalGenEnergyFill != null) coalGenEnergyFill.fillAmount = ActiveCoalGen.EnergyStored / Mathf.Max(1f, ActiveCoalGen.EnergyCapacity);
+            float feNorm = ActiveCoalGen.EnergyStored / Mathf.Max(1f, ActiveCoalGen.EnergyCapacity);
+            if (coalGenEnergyFill != null) coalGenEnergyFill.fillAmount = feNorm;
+            if (coalGenEnergyGaugeFill != null) coalGenEnergyGaugeFill.fillAmount = feNorm;
             if (coalGenEnergyText != null) coalGenEnergyText.text = $"ÉNERGIE : {Mathf.RoundToInt(ActiveCoalGen.EnergyStored)} / {Mathf.RoundToInt(ActiveCoalGen.EnergyCapacity)} FE (+40 FE/t)";
-            float burnPct = ActiveCoalGen.BurnTimeRemaining / Mathf.Max(0.1f, ActiveCoalGen.coalBurnDurationSeconds);
-            if (coalGenBurnFill != null) coalGenBurnFill.fillAmount = Mathf.Clamp01(burnPct);
+            float burnPct = Mathf.Clamp01(ActiveCoalGen.BurnTimeRemaining / Mathf.Max(0.1f, ActiveCoalGen.coalBurnDurationSeconds));
+            if (coalGenBurnFill != null) coalGenBurnFill.fillAmount = burnPct;
+            if (coalGenFlameGaugeFill != null) coalGenFlameGaugeFill.fillAmount = burnPct;
             if (coalGenBurnText != null) coalGenBurnText.text = ActiveCoalGen.BurnTimeRemaining > 0.1f ? $"COMBUSTION : {ActiveCoalGen.BurnTimeRemaining:F1}s restantes" : "EN ATTENTE DE CHARBON";
             if (coalGenStockText != null) coalGenStockText.text = $"CHARBON EN RÉSERVE : {ActiveCoalGen.CoalStored} / {ActiveCoalGen.maxCoalBuffer}";
             if (coalGenDepositBtn != null) coalGenDepositBtn.interactable = inventory.GetResourceCount(ResourceType.Coal) > 0;
             if (coalGenWithdrawBtn != null) coalGenWithdrawBtn.interactable = ActiveCoalGen.CoalStored > 0;
+
+            bool burning = ActiveCoalGen.BurnTimeRemaining > 0.05f;
+            MachineHUDController.FindOrGet()?.UpdateStatusBadge(coalGenStatusLed, coalGenStatusText, burning, burning ? "En cours (+40 FE/t)" : "Sans carburant");
         }
 
         private void RefreshCrusherUI()
         {
             if (ActiveCrusher == null || inventory == null) return;
-            if (crusherEnergyFill != null) crusherEnergyFill.fillAmount = ActiveCrusher.EnergyStored / Mathf.Max(1f, ActiveCrusher.EnergyCapacity);
+            float feNorm = ActiveCrusher.EnergyStored / Mathf.Max(1f, ActiveCrusher.EnergyCapacity);
+            if (crusherEnergyFill != null) crusherEnergyFill.fillAmount = feNorm;
+            if (crusherEnergyGaugeFill != null) crusherEnergyGaugeFill.fillAmount = feNorm;
             if (crusherEnergyText != null) crusherEnergyText.text = $"ÉNERGIE : {Mathf.RoundToInt(ActiveCrusher.EnergyStored)} / {Mathf.RoundToInt(ActiveCrusher.EnergyCapacity)} FE (25 FE/t)";
             if (crusherProgressFill != null) crusherProgressFill.fillAmount = ActiveCrusher.CrushProgressNormalized;
+            if (crusherArrowGaugeFill != null) crusherArrowGaugeFill.fillAmount = ActiveCrusher.CrushProgressNormalized;
             if (crusherProgressText != null) crusherProgressText.text = $"BROYAGE x2 : {Mathf.RoundToInt(ActiveCrusher.CrushProgressNormalized * 100f)}%";
+
+            string st = ActiveCrusher.IsCrushing ? "En cours (Broyage x2)" : (ActiveCrusher.EnergyStored < OreCrusher.FE_PER_TICK ? "Manque d'énergie" : (!ActiveCrusher.HasInput ? "Entrée vide" : "Sortie pleine"));
+            MachineHUDController.FindOrGet()?.UpdateStatusBadge(crusherStatusLed, crusherStatusText, ActiveCrusher.IsCrushing, st);
 
             SetSlot(crusherInputIcon, crusherInputCount, ActiveCrusher.HasInput, ActiveCrusher.InputType, ActiveCrusher.InputCount);
             SetSlot(crusherOutputIcon, crusherOutputCount, ActiveCrusher.HasOutput, ActiveCrusher.OutputType, ActiveCrusher.OutputCount);
@@ -641,21 +694,32 @@ namespace CubicTycoon
         private void RefreshSawmillUI()
         {
             if (ActiveSawmill == null || inventory == null) return;
-            if (sawmillEnergyFill != null) sawmillEnergyFill.fillAmount = ActiveSawmill.EnergyStored / Mathf.Max(1f, ActiveSawmill.EnergyCapacity);
+            float feNorm = ActiveSawmill.EnergyStored / Mathf.Max(1f, ActiveSawmill.EnergyCapacity);
+            if (sawmillEnergyFill != null) sawmillEnergyFill.fillAmount = feNorm;
+            if (sawmillEnergyGaugeFill != null) sawmillEnergyGaugeFill.fillAmount = feNorm;
             if (sawmillEnergyText != null) sawmillEnergyText.text = $"ÉNERGIE : {Mathf.RoundToInt(ActiveSawmill.EnergyStored)} / {Mathf.RoundToInt(ActiveSawmill.EnergyCapacity)} FE (15 FE/t)";
             if (sawmillProgressFill != null) sawmillProgressFill.fillAmount = ActiveSawmill.ProgressNormalized;
+            if (sawmillArrowGaugeFill != null) sawmillArrowGaugeFill.fillAmount = ActiveSawmill.ProgressNormalized;
             if (sawmillProgressText != null) sawmillProgressText.text = $"SCIAGE (+2 Bois / 3s) : {Mathf.RoundToInt(ActiveSawmill.ProgressNormalized * 100f)}%";
             if (sawmillStockText != null) sawmillStockText.text = $"BOIS EN RÉSERVE : {ActiveSawmill.WoodStored} / {AutoSawmill.MAX_WOOD_BUFFER}";
             if (sawmillCollectBtn != null) sawmillCollectBtn.interactable = ActiveSawmill.WoodStored > 0;
+
+            string st = ActiveSawmill.IsRunning ? "En cours (+2 Bois)" : (ActiveSawmill.EnergyStored < AutoSawmill.FE_PER_TICK ? "Manque d'énergie" : "Sortie pleine");
+            MachineHUDController.FindOrGet()?.UpdateStatusBadge(sawmillStatusLed, sawmillStatusText, ActiveSawmill.IsRunning, st);
         }
 
         private void RefreshRoostSingleUI()
         {
             if (ActiveRoostSingle == null || inventory == null) return;
             if (roostSingleProgressFill != null) roostSingleProgressFill.fillAmount = ActiveRoostSingle.LayProgressNormalized;
+            if (roostSingleArrowGaugeFill != null) roostSingleArrowGaugeFill.fillAmount = ActiveRoostSingle.LayProgressNormalized;
             if (roostSingleProgressText != null) roostSingleProgressText.text = ActiveRoostSingle.HasChicken
                 ? $"PONTE ({ResourceNode.GetMaterialDisplayName(ActiveRoostSingle.OutputResourceType)} / 4s) : {Mathf.RoundToInt(ActiveRoostSingle.LayProgressNormalized * 100f)}%"
                 : "INSÉREZ UNE POULE CI-DESSOUS (0 FE)";
+
+            bool working = ActiveRoostSingle.HasChicken && ActiveRoostSingle.OutputCount < RoostSingle.MAX_OUTPUT_BUFFER;
+            string st = working ? "En cours (Ponte)" : (!ActiveRoostSingle.HasChicken ? "Entrée vide (Poule)" : "Sortie pleine");
+            MachineHUDController.FindOrGet()?.UpdateStatusBadge(roostSingleStatusLed, roostSingleStatusText, working, st);
 
             SetSlot(roostSingleChickenIcon, roostSingleChickenLabel, ActiveRoostSingle.HasChicken, ActiveRoostSingle.ChickenType, 1);
             SetSlot(roostSingleOutputIcon, roostSingleOutputCount, ActiveRoostSingle.OutputCount > 0, ActiveRoostSingle.OutputResourceType, ActiveRoostSingle.OutputCount);
@@ -673,10 +737,17 @@ namespace CubicTycoon
         private void RefreshRoostBreederUI()
         {
             if (ActiveRoostBreeder == null || inventory == null) return;
-            if (roostBreederEnergyFill != null) roostBreederEnergyFill.fillAmount = ActiveRoostBreeder.EnergyStored / Mathf.Max(1f, ActiveRoostBreeder.EnergyCapacity);
+            float feNorm = ActiveRoostBreeder.EnergyStored / Mathf.Max(1f, ActiveRoostBreeder.EnergyCapacity);
+            if (roostBreederEnergyFill != null) roostBreederEnergyFill.fillAmount = feNorm;
+            if (roostBreederEnergyGaugeFill != null) roostBreederEnergyGaugeFill.fillAmount = feNorm;
             if (roostBreederEnergyText != null) roostBreederEnergyText.text = $"ÉNERGIE : {Mathf.RoundToInt(ActiveRoostBreeder.EnergyStored)} / {Mathf.RoundToInt(ActiveRoostBreeder.EnergyCapacity)} FE (10 FE/t)";
             if (roostBreederProgressFill != null) roostBreederProgressFill.fillAmount = ActiveRoostBreeder.BreedProgressNormalized;
+            if (roostBreederHeartGaugeFill != null) roostBreederHeartGaugeFill.fillAmount = ActiveRoostBreeder.BreedProgressNormalized;
             if (roostBreederProgressText != null) roostBreederProgressText.text = $"ÉCLOSION (8s) : {Mathf.RoundToInt(ActiveRoostBreeder.BreedProgressNormalized * 100f)}%";
+
+            bool working = ActiveRoostBreeder.HasParentA && ActiveRoostBreeder.HasParentB && ActiveRoostBreeder.EnergyStored >= RoostBreeder.FE_PER_TICK;
+            string st = working ? "En cours (Reproduction)" : (ActiveRoostBreeder.EnergyStored < RoostBreeder.FE_PER_TICK ? "Manque d'énergie" : "Parents manquants");
+            MachineHUDController.FindOrGet()?.UpdateStatusBadge(roostBreederStatusLed, roostBreederStatusText, working, st);
 
             SetSlot(roostBreederParentAIcon, roostBreederParentALabel, ActiveRoostBreeder.HasParentA, ActiveRoostBreeder.ParentA, 1);
             SetSlot(roostBreederParentBIcon, roostBreederParentBLabel, ActiveRoostBreeder.HasParentB, ActiveRoostBreeder.ParentB, 1);
@@ -696,8 +767,13 @@ namespace CubicTycoon
         private void RefreshRoostCollectorUI()
         {
             if (ActiveRoostCollector == null || inventory == null) return;
-            if (roostCollectorEnergyFill != null) roostCollectorEnergyFill.fillAmount = ActiveRoostCollector.EnergyStored / Mathf.Max(1f, ActiveRoostCollector.EnergyCapacity);
+            float feNorm = ActiveRoostCollector.EnergyStored / Mathf.Max(1f, ActiveRoostCollector.EnergyCapacity);
+            if (roostCollectorEnergyFill != null) roostCollectorEnergyFill.fillAmount = feNorm;
+            if (roostCollectorEnergyGaugeFill != null) roostCollectorEnergyGaugeFill.fillAmount = feNorm;
             if (roostCollectorEnergyText != null) roostCollectorEnergyText.text = $"ÉNERGIE : {Mathf.RoundToInt(ActiveRoostCollector.EnergyStored)} / {Mathf.RoundToInt(ActiveRoostCollector.EnergyCapacity)} FE (15 FE/t • Rayon 12m)";
+
+            bool working = ActiveRoostCollector.EnergyStored >= RoostCollector.FE_PER_COLLECT_TICK;
+            MachineHUDController.FindOrGet()?.UpdateStatusBadge(roostCollectorStatusLed, roostCollectorStatusText, working, working ? "En cours (Aspiration 12m)" : "Manque d'énergie");
 
             if (roostCollectorSlotIcons != null && roostCollectorSlotCounts != null)
             {

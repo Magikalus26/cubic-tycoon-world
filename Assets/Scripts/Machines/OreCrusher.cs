@@ -58,7 +58,7 @@ namespace CubicTycoon
 
         private void Update()
         {
-            if (!IsCrushing) return;
+            if (!IsCrushing || GetComponent<MachineWorkingAnimator>() != null) return;
             float delta = 260f * Time.deltaTime;
             if (rollerA != null) rollerA.Rotate(Vector3.forward, delta, Space.Self);
             if (rollerB != null) rollerB.Rotate(Vector3.forward, -delta, Space.Self);

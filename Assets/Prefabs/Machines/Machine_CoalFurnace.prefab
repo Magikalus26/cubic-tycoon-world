@@ -106,6 +106,7 @@ GameObject:
   - component: {fileID: 7558371526759191689}
   - component: {fileID: 4914677715960279859}
   - component: {fileID: 4046621843475200624}
+  - component: {fileID: 6884111505196134879}
   m_Layer: 0
   m_Name: Machine_CoalFurnace
   m_TagString: Untagged
@@ -221,3 +222,27 @@ MonoBehaviour:
   regenDelay: 3
   hitBounceDuration: 0.22
   hitFlashDuration: 0.08
+--- !u!114 &6884111505196134879
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4473132481034959911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94989763397576d4383eeeacd978f24c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MachineWorkingAnimator
+  preset: 0
+  rotatingParts: []
+  bobbingParts: []
+  pulsingEmissionRenderers: []
+  activeEmissionColor: {r: 1, g: 0.48, b: 0.1, a: 1}
+  emissionPulseSpeed: 5
+  emissionMaxIntensity: 1.35
+  rumbleTarget: {fileID: 0}
+  rumbleAmplitude: 0
+  particleStyle: 0
+  particleLocalOrigin: {x: 0, y: 1.45, z: 0}
+  particleInterval: 0.28

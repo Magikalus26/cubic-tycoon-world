@@ -25,6 +25,7 @@ namespace CubicTycoon
         public float CurrentFuelDuration { get; private set; } = 20f;
         public float BurnNormalized => CurrentFuelDuration > 0.01f ? Mathf.Clamp01(BurnTimeRemaining / CurrentFuelDuration) : 0f;
         public bool IsBurning => BurnTimeRemaining > 0.01f;
+        public override bool IsWorking => IsBurning;
 
         public bool HasInput => InputCount > 0;
         public ResourceType InputType { get; private set; } = ResourceType.RawCopper;

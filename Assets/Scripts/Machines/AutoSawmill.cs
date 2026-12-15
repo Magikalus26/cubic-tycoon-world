@@ -49,6 +49,7 @@ namespace CubicTycoon
 
         private void Update()
         {
+            if (GetComponent<MachineWorkingAnimator>() != null) return;
             if (sawBlade != null && IsRunning)
                 sawBlade.Rotate(Vector3.right, 340f * Time.deltaTime, Space.Self);
         }

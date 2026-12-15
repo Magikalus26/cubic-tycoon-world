@@ -42,7 +42,9 @@ namespace CubicTycoon
 
         public float CraftProgress { get; private set; }
         public bool IsPoweredActive { get; private set; }
-        public bool IsWorking { get; private set; }
+        private bool _isWorking;
+        public override bool IsWorking => _isWorking;
+        public override float WorkIntensity => IsPoweredActive ? 1.25f : 0.55f;
         public float CraftProgressNormalized => Mathf.Clamp01(CraftProgress / POWERED_DURATION);
 
         public event Action OnCutterChanged;
@@ -65,7 +67,8 @@ namespace CubicTycoon
 
         private void Update()
         {
-            if (sawBladeTransform != null && IsWorking)
+            if (WorkingAnimator != null) return;
+            if (sawBladeTransform != null && _isWorking)
             {
                 float rpm = IsPoweredActive ? 680f : 240f;
                 sawBladeTransform.Rotate(Vector3.right, rpm * Time.deltaTime, Space.Self);
@@ -102,7 +105,7 @@ namespace CubicTycoon
 
             if (InputWoodCount < requiredWood || !hasRoom)
             {
-                IsWorking = false;
+                _isWorking = false;
                 IsPoweredActive = false;
                 if (CraftProgress > 0f)
                 {
@@ -112,7 +115,7 @@ namespace CubicTycoon
                 return;
             }
 
-            IsWorking = true;
+            _isWorking = true;
             if (EnergyStored >= FE_PER_TICK)
             {
                 EnergyStored -= FE_PER_TICK;
