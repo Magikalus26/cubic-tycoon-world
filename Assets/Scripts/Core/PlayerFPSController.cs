@@ -56,6 +56,9 @@ namespace CubicTycoon
                     _playerCamera.fieldOfView = fieldOfView;
                 }
             }
+
+            // Guarantee TerrainCollider is active, synced, and solid on Layer 0 BEFORE first physics frame!
+            EnsureTerrainColliderReady();
         }
 
         private void Start()
@@ -64,6 +67,128 @@ namespace CubicTycoon
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
+            }
+
+            // Safe initial spawn snap (always above terrain surface; never buried underneath heightfield)
+            SnapAboveGroundIfNeeded(forceLift: true);
+        }
+
+        /// <summary>
+        /// Ensures active Terrain has a valid, enabled TerrainCollider on Default layer synchronized
+        /// with TerrainData before gravity or raycasts run.
+        /// </summary>
+        public static void EnsureTerrainColliderReady()
+        {
+            Terrain t = Terrain.activeTerrain != null ? Terrain.activeTerrain : FindAnyObjectByType<Terrain>();
+            if (t == null || t.terrainData == null) return;
+
+            if (t.gameObject.layer == 2) t.gameObject.layer = 0; // Never IgnoreRaycast
+
+            TerrainCollider tc = t.GetComponent<TerrainCollider>();
+            if (tc == null) tc = t.gameObject.AddComponent<TerrainCollider>();
+            if (tc.terrainData != t.terrainData)
+            {
+                tc.terrainData = null;
+                tc.terrainData = t.terrainData;
+            }
+            tc.enabled = true;
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>
+        /// Samples exact terrain / ground surface height at (x, z) using TerrainCollider Raycast + Terrain.SampleHeight.
+        /// Ignores trees, resources, and player collider so we always land cleanly on solid ground.
+        /// </summary>
+        public static float SampleTerrainSurfaceY(float x, float z, out bool withinTerrain)
+        {
+            Terrain t = Terrain.activeTerrain != null ? Terrain.activeTerrain : FindAnyObjectByType<Terrain>();
+            withinTerrain = false;
+
+            if (t != null && t.terrainData != null)
+            {
+                Vector3 tPos = t.transform.position;
+                Vector3 tSize = t.terrainData.size;
+                if (x >= tPos.x + 1f && x <= tPos.x + tSize.x - 1f &&
+                    z >= tPos.z + 1f && z <= tPos.z + tSize.z - 1f)
+                {
+                    withinTerrain = true;
+                    float sampledY = tPos.y + t.SampleHeight(new Vector3(x, 0f, z));
+
+                    // Also check direct raycast against TerrainCollider / ground MeshColliders
+                    TerrainCollider tc = t.GetComponent<TerrainCollider>();
+                    if (tc != null && tc.enabled &&
+                        tc.Raycast(new Ray(new Vector3(x, tPos.y + tSize.y + 100f, z), Vector3.down), out RaycastHit hit, tSize.y + 250f))
+                    {
+                        return Mathf.Max(sampledY, hit.point.y);
+                    }
+                    return sampledY;
+                }
+            }
+
+            // Fallback Physics.Raycast against any non-player ground MeshCollider
+            if (Physics.Raycast(new Vector3(x, 250f, z), Vector3.down, out RaycastHit genericHit, 450f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (genericHit.collider != null && genericHit.collider.GetComponentInParent<PlayerFPSController>() == null)
+                {
+                    withinTerrain = true;
+                    return genericHit.point.y;
+                }
+            }
+
+            return 13.5f;
+        }
+
+        /// <summary>
+        /// Safely teleports the player by temporarily disabling CharacterController, guaranteeing Y is safely
+        /// above terrain surface, resetting vertical velocity, and syncing Physics transforms.
+        /// </summary>
+        public void TeleportSafely(Vector3 targetPos, float? yaw = null)
+        {
+            if (_controller == null) _controller = GetComponent<CharacterController>();
+
+            float groundY = SampleTerrainSurfaceY(targetPos.x, targetPos.z, out bool validGround);
+            if (!validGround)
+            {
+                // Out of world bounds -> rescue safely to central factory plain
+                targetPos.x = 236f;
+                targetPos.z = 248f;
+                groundY = SampleTerrainSurfaceY(targetPos.x, targetPos.z, out _);
+            }
+
+            float safeY = (float.IsNaN(targetPos.y) || float.IsInfinity(targetPos.y) || targetPos.y < groundY + 0.35f)
+                ? groundY + 1.5f
+                : targetPos.y;
+
+            if (_controller != null) _controller.enabled = false;
+            transform.position = new Vector3(targetPos.x, safeY, targetPos.z);
+            if (yaw.HasValue)
+            {
+                transform.rotation = Quaternion.Euler(0f, yaw.Value, 0f);
+            }
+            _verticalVelocity = 0f;
+            _coyoteTimer = coyoteTime;
+            Physics.SyncTransforms();
+            if (_controller != null) _controller.enabled = true;
+        }
+
+        private void SnapAboveGroundIfNeeded(bool forceLift)
+        {
+            Vector3 p = transform.position;
+            float groundY = SampleTerrainSurfaceY(p.x, p.z, out bool validGround);
+
+            if (!validGround)
+            {
+                if (p.y < -10f || forceLift)
+                {
+                    TeleportSafely(new Vector3(236f, groundY + 1.5f, 248f));
+                }
+                return;
+            }
+
+            // Hard anti-fall & anti-subsurface rescue: NEVER let player fall below ground or into void!
+            if (p.y < -20f || p.y < groundY - 0.55f || (forceLift && p.y < groundY + 0.35f))
+            {
+                TeleportSafely(new Vector3(p.x, groundY + 1.5f, p.z));
             }
         }
 
@@ -209,6 +334,9 @@ namespace CubicTycoon
                 moveInput.Normalize();
             }
 
+            // Clamp deltaTime so WebGL / Safari mobile startup spikes can NEVER tunnel through TerrainCollider!
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+
             // Grounding + Coyote Time
             if (_controller.isGrounded)
             {
@@ -220,7 +348,7 @@ namespace CubicTycoon
             }
             else
             {
-                _coyoteTimer -= Time.deltaTime;
+                _coyoteTimer -= dt;
             }
 
             if (jumpPressed && _coyoteTimer > 0f)
@@ -229,13 +357,16 @@ namespace CubicTycoon
                 _coyoteTimer = 0f;
             }
 
-            _verticalVelocity += gravity * Time.deltaTime;
+            _verticalVelocity = Mathf.Max(_verticalVelocity + gravity * dt, -35f);
 
             float speed = sprintPressed ? sprintSpeed : walkSpeed;
             Vector3 horizontalMove = (transform.right * moveInput.x + transform.forward * moveInput.y) * speed;
             Vector3 velocity = horizontalMove + Vector3.up * _verticalVelocity;
 
-            _controller.Move(velocity * Time.deltaTime);
+            _controller.Move(velocity * dt);
+
+            // Continuous anti-fall & subsurface rescue (guaranteed zero fall-through!)
+            SnapAboveGroundIfNeeded(forceLift: false);
         }
     }
 }

@@ -556,9 +556,13 @@ namespace CubicTycoon
             {
                 float dist = isSmallFlux ? 3.0f : placementDistance;
                 Vector3 targetXZ = camPos + flatFwd * dist;
-                groundY = terrain != null
-                    ? terrain.SampleHeight(targetXZ) + terrain.transform.position.y
-                    : camPos.y - 1.7f;
+                groundY = PlayerFPSController.SampleTerrainSurfaceY(targetXZ.x, targetXZ.z, out bool validSurface);
+                if (!validSurface)
+                {
+                    groundY = terrain != null
+                        ? terrain.SampleHeight(targetXZ) + terrain.transform.position.y
+                        : camPos.y - 1.7f;
+                }
 
                 float placedY = isWaterWheel ? Mathf.Max(groundY, waterElevation - 0.55f) : groundY;
                 _currentPlacementPos = new Vector3(targetXZ.x, placedY, targetXZ.z);

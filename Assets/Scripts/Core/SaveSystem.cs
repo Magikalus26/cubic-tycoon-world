@@ -233,9 +233,11 @@ namespace CubicTycoon
             if (playerController != null)
             {
                 Vector3 p = playerController.transform.position;
-                data.playerX = p.x;
-                data.playerY = p.y;
-                data.playerZ = p.z;
+                float groundY = PlayerFPSController.SampleTerrainSurfaceY(p.x, p.z, out bool validGround);
+                data.playerX = validGround ? p.x : 236f;
+                data.playerZ = validGround ? p.z : 248f;
+                // Never persist a broken/falling underground Y coordinate!
+                data.playerY = validGround ? Mathf.Max(p.y, groundY + 0.25f) : (PlayerFPSController.SampleTerrainSurfaceY(236f, 248f, out _) + 1.5f);
                 data.playerYaw = playerController.transform.eulerAngles.y;
             }
 
@@ -558,14 +560,23 @@ namespace CubicTycoon
             }
             if (data == null) return false;
 
-            // 1. Restore Player position & yaw safely
+            // 1. Restore Player position & yaw safely ABOVE current terrain surface (prevents old saves spawning under terrain!)
             if (playerController != null)
             {
-                var cc = playerController.GetComponent<CharacterController>();
-                if (cc != null) cc.enabled = false;
-                playerController.transform.position = new Vector3(data.playerX, data.playerY, data.playerZ);
-                playerController.transform.rotation = Quaternion.Euler(0f, data.playerYaw, 0f);
-                if (cc != null) cc.enabled = true;
+                PlayerFPSController.EnsureTerrainColliderReady();
+                float px = (float.IsNaN(data.playerX) || float.IsInfinity(data.playerX)) ? _defaultSpawnPos.x : data.playerX;
+                float pz = (float.IsNaN(data.playerZ) || float.IsInfinity(data.playerZ)) ? _defaultSpawnPos.z : data.playerZ;
+                float groundY = PlayerFPSController.SampleTerrainSurfaceY(px, pz, out bool validGround);
+                if (!validGround)
+                {
+                    px = 236f;
+                    pz = 248f;
+                    groundY = PlayerFPSController.SampleTerrainSurfaceY(px, pz, out _);
+                }
+                float safeY = (float.IsNaN(data.playerY) || float.IsInfinity(data.playerY) || data.playerY < groundY + 0.5f)
+                    ? groundY + 1.5f
+                    : data.playerY;
+                playerController.TeleportSafely(new Vector3(px, safeY, pz), data.playerYaw);
             }
 
             // 2. Restore Skill Tree unlocked tiers
@@ -603,7 +614,20 @@ namespace CubicTycoon
                 for (int i = 0; i < data.buildings.Count; i++)
                 {
                     var b = data.buildings[i];
-                    Vector3 pos = new Vector3(b.posX, b.posY, b.posZ);
+                    // Auto-align ground buildings to current terrain surface if buried or floating from an older map height
+                    bool isSmallAttachable = b.buildingType == "FluxPlug" || b.buildingType == "FluxPoint" ||
+                                             b.buildingType == "AEImportBus" || b.buildingType == "AEExportBus" ||
+                                             b.buildingType == "AEInterfaceCraft";
+                    float by = b.posY;
+                    if (!isSmallAttachable)
+                    {
+                        float bGroundY = PlayerFPSController.SampleTerrainSurfaceY(b.posX, b.posZ, out bool bValid);
+                        if (bValid && (by < bGroundY - 0.25f || by > bGroundY + 1.5f))
+                        {
+                            by = b.buildingType == "WaterWheel" ? Mathf.Max(bGroundY, 7.45f) : bGroundY;
+                        }
+                    }
+                    Vector3 pos = new Vector3(b.posX, by, b.posZ);
                     Quaternion rot = Quaternion.Euler(0f, b.rotY, 0f);
                     GameObject spawned = null;
 
@@ -758,11 +782,7 @@ namespace CubicTycoon
 
             if (playerController != null)
             {
-                var cc = playerController.GetComponent<CharacterController>();
-                if (cc != null) cc.enabled = false;
-                playerController.transform.position = _defaultSpawnPos;
-                playerController.transform.rotation = Quaternion.Euler(0f, _defaultSpawnYaw, 0f);
-                if (cc != null) cc.enabled = true;
+                playerController.TeleportSafely(_defaultSpawnPos, _defaultSpawnYaw);
             }
 
             if (playerMining != null)
