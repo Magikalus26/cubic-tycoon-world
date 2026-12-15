@@ -38,7 +38,8 @@ namespace CubicTycoon
         private void Start()
         {
             if (closeButton != null) closeButton.onClick.AddListener(CloseChest);
-            if (networkButton != null) networkButton.onClick.AddListener(OpenActiveChestNetwork);
+            // Direct Wi-Fi item transfer removed from Chests — physical LaserIO LaserNodes handle item transfer!
+            if (networkButton != null) networkButton.gameObject.SetActive(false);
 
             if (playerSlotButtons != null)
             {

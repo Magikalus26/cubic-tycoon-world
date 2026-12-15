@@ -77,6 +77,12 @@ namespace CubicTycoon
             if (Instance == this) Instance = null;
         }
 
+        [Header("LaserIO Logistics & End-Game Wi-Fi Remote")]
+        public Sprite laserNodeIcon;
+        public Sprite laserAdvancedNodeIcon;
+        public Sprite laserWrenchIcon;
+        public Sprite wifiRemoteIcon;
+
         public static ResourceIconDatabase FindOrGet()
         {
             if (Instance != null) return Instance;
@@ -123,6 +129,10 @@ namespace CubicTycoon
             Map(ResourceType.CardCopper,     upgradeCardCopperIcon);
             Map(ResourceType.CardIron,       upgradeCardIronIcon);
             Map(ResourceType.CardDiamond,    upgradeCardDiamondIcon);
+            Map(ResourceType.Building_LaserNode,         laserNodeIcon);
+            Map(ResourceType.Building_LaserAdvancedNode, laserAdvancedNodeIcon);
+            Map(ResourceType.LaserWrench,                laserWrenchIcon);
+            Map(ResourceType.WifiRemote,                 wifiRemoteIcon);
         }
 
         public Sprite GetSprite(ResourceType type)

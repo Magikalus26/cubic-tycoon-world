@@ -70,7 +70,12 @@ namespace CubicTycoon
         Building_StoneCutter,
         // Stage 9 Raw Ores (strictly separated from smelted CopperIngot & IronIngot!)
         RawCopper,
-        RawIron
+        RawIron,
+        // Stage 18 Physical LaserIO Logistics & End-Game Wi-Fi Remote
+        Building_LaserNode,
+        Building_LaserAdvancedNode,
+        LaserWrench,
+        WifiRemote
     }
 
     /// <summary>
@@ -430,6 +435,8 @@ namespace CubicTycoon
                 case ResourceType.Building_CoalFurnace:     kind = BuildableKind.CoalFurnace;      return true;
                 case ResourceType.Building_WoodCutter:      kind = BuildableKind.WoodCutter;       return true;
                 case ResourceType.Building_StoneCutter:     kind = BuildableKind.StoneCutter;      return true;
+                case ResourceType.Building_LaserNode:       kind = BuildableKind.LaserNode;        return true;
+                case ResourceType.Building_LaserAdvancedNode: kind = BuildableKind.LaserAdvancedNode; return true;
                 default:
                     kind = BuildableKind.SmallChest;
                     return false;
@@ -471,6 +478,8 @@ namespace CubicTycoon
                 case BuildableKind.CoalFurnace:      return ResourceType.Building_CoalFurnace;
                 case BuildableKind.WoodCutter:       return ResourceType.Building_WoodCutter;
                 case BuildableKind.StoneCutter:      return ResourceType.Building_StoneCutter;
+                case BuildableKind.LaserNode:        return ResourceType.Building_LaserNode;
+                case BuildableKind.LaserAdvancedNode:return ResourceType.Building_LaserAdvancedNode;
                 default:                             return ResourceType.Building_Chest_Basic;
             }
         }
@@ -541,8 +550,12 @@ namespace CubicTycoon
                 case ResourceType.Building_CoalFurnace:     return "Four à Charbon";
                 case ResourceType.Building_WoodCutter:      return "Tailleuse de Bois";
                 case ResourceType.Building_StoneCutter:     return "Tailleuse de Pierre";
-                case ResourceType.RawCopper:                return "Minerai Cuivre Brut";
-                case ResourceType.RawIron:                  return "Minerai Fer Brut";
+                case ResourceType.RawCopper:                  return "Minerai Cuivre Brut";
+                case ResourceType.RawIron:                    return "Minerai Fer Brut";
+                case ResourceType.Building_LaserNode:         return "Nœud Laser";
+                case ResourceType.Building_LaserAdvancedNode: return "Nœud Laser Avancé";
+                case ResourceType.LaserWrench:                return "Clé Laser";
+                case ResourceType.WifiRemote:                 return "Télécommande Wi-Fi";
                 default:                          return "Ressource";
             }
         }

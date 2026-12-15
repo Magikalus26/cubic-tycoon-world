@@ -109,6 +109,8 @@ namespace CubicTycoon
             if (GetComponent<CoalFurnace>() != null)      return ResourceType.Building_CoalFurnace;
             if (GetComponent<WoodCutter>() != null)       return ResourceType.Building_WoodCutter;
             if (GetComponent<StoneCutter>() != null)      return ResourceType.Building_StoneCutter;
+            if (GetComponent<LaserNode>() is LaserNode ln)
+                return ln.isAdvancedNode ? ResourceType.Building_LaserAdvancedNode : ResourceType.Building_LaserNode;
 
             return ResourceType.Building_Chest_Basic;
         }

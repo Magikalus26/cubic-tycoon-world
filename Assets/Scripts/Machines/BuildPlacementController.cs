@@ -32,7 +32,9 @@ namespace CubicTycoon
         AEInterfaceCraft,
         CoalFurnace,
         WoodCutter,
-        StoneCutter
+        StoneCutter,
+        LaserNode,
+        LaserAdvancedNode
     }
 
     /// <summary>
@@ -76,6 +78,8 @@ namespace CubicTycoon
         public GameObject coalFurnacePrefab;
         public GameObject woodCutterPrefab;
         public GameObject stoneCutterPrefab;
+        public GameObject laserNodePrefab;
+        public GameObject laserAdvancedNodePrefab;
 
         [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
@@ -105,6 +109,7 @@ namespace CubicTycoon
         public CoalFurnace LastPlacedCoalFurnace { get; private set; }
         public WoodCutter LastPlacedWoodCutter { get; private set; }
         public StoneCutter LastPlacedStoneCutter { get; private set; }
+        public LaserNode LastPlacedLaserNode { get; private set; }
 
         private readonly Dictionary<BuildableKind, GameObject> _ghostCache = new Dictionary<BuildableKind, GameObject>();
         private GameObject _activeGhost;
@@ -112,6 +117,7 @@ namespace CubicTycoon
         private Material _validMat;
         private Material _invalidMat;
         private float _yawAngle;
+        private Quaternion _currentPlacementRot = Quaternion.identity;
         private bool _canPlaceHere;
         private bool _isConfirmingPlacement;
         private Vector3 _currentPlacementPos;
@@ -315,10 +321,12 @@ namespace CubicTycoon
                 case BuildableKind.AEImportBus:      return aeImportBusPrefab;
                 case BuildableKind.AEExportBus:      return aeExportBusPrefab;
                 case BuildableKind.AEInterfaceCraft: return aeInterfaceCraftPrefab;
-                case BuildableKind.CoalFurnace:      return coalFurnacePrefab;
-                case BuildableKind.WoodCutter:       return woodCutterPrefab;
-                case BuildableKind.StoneCutter:      return stoneCutterPrefab;
-                default:                             return ghostVisualPrefab;
+                case BuildableKind.CoalFurnace:       return coalFurnacePrefab;
+                case BuildableKind.WoodCutter:        return woodCutterPrefab;
+                case BuildableKind.StoneCutter:       return stoneCutterPrefab;
+                case BuildableKind.LaserNode:         return laserNodePrefab;
+                case BuildableKind.LaserAdvancedNode: return laserAdvancedNodePrefab != null ? laserAdvancedNodePrefab : laserNodePrefab;
+                default:                              return ghostVisualPrefab;
             }
         }
 
@@ -347,10 +355,12 @@ namespace CubicTycoon
                 case BuildableKind.AEImportBus:      return aeImportBusPrefab;
                 case BuildableKind.AEExportBus:      return aeExportBusPrefab;
                 case BuildableKind.AEInterfaceCraft: return aeInterfaceCraftPrefab;
-                case BuildableKind.CoalFurnace:      return coalFurnacePrefab;
-                case BuildableKind.WoodCutter:       return woodCutterPrefab;
-                case BuildableKind.StoneCutter:      return stoneCutterPrefab;
-                default:                             return storageChestPrefab;
+                case BuildableKind.CoalFurnace:       return coalFurnacePrefab;
+                case BuildableKind.WoodCutter:        return woodCutterPrefab;
+                case BuildableKind.StoneCutter:       return stoneCutterPrefab;
+                case BuildableKind.LaserNode:         return laserNodePrefab;
+                case BuildableKind.LaserAdvancedNode: return laserAdvancedNodePrefab != null ? laserAdvancedNodePrefab : laserNodePrefab;
+                default:                              return storageChestPrefab;
             }
         }
 
@@ -441,7 +451,7 @@ namespace CubicTycoon
                 return false;
             }
 
-            GameObject placed = Instantiate(prefab, _currentPlacementPos, Quaternion.Euler(0f, _yawAngle, 0f));
+            GameObject placed = Instantiate(prefab, _currentPlacementPos, _currentPlacementRot);
             placed.name = $"{CurrentKind}_Placed";
 
             string toast = "Construit !";
@@ -520,6 +530,20 @@ namespace CubicTycoon
                     LastPlacedStoneCutter = placed.GetComponent<StoneCutter>();
                     toast = "Tailleuse de Pierre posée ! (Briques, Gravier, Sable & Acier)";
                     break;
+                case BuildableKind.LaserNode:
+                case BuildableKind.LaserAdvancedNode:
+                    LastPlacedLaserNode = placed.GetComponent<LaserNode>();
+                    if (LastPlacedLaserNode != null)
+                    {
+                        LastPlacedLaserNode.ResolveHostContainer();
+                        DismantleableBuilding.EnsureOn(placed);
+                        toast = $"Nœud Laser posé sur {LastPlacedLaserNode.HostDisplayName} ! (Configurez avec la Clé Laser)";
+                    }
+                    else
+                    {
+                        toast = "Nœud Laser posé !";
+                    }
+                    break;
             }
 
             // Notify all wireless Logistics Nodes that a new machine/chest/module was placed!
@@ -551,7 +575,8 @@ namespace CubicTycoon
         {
             if (playerCamera == null) return;
 
-            bool isSmallFlux = IsSmallFluxModule(CurrentKind);
+            bool isLaserNode = CurrentKind == BuildableKind.LaserNode || CurrentKind == BuildableKind.LaserAdvancedNode;
+            bool isSmallFlux = IsSmallFluxModule(CurrentKind) || isLaserNode;
             bool isWaterWheel = CurrentKind == BuildableKind.WaterWheel;
             Vector3 camPos = playerCamera.transform.position;
             Vector3 flatFwd = playerCamera.transform.forward;
@@ -561,9 +586,25 @@ namespace CubicTycoon
 
             Terrain terrain = Terrain.activeTerrain;
             bool snappedToMachine = false;
+            _currentPlacementRot = Quaternion.Euler(0f, _yawAngle, 0f);
 
+            // Smart Face Snap for Laser_Node (top & ALL side faces of any Chest or Machine via Quaternion.FromToRotation!)
+            if (isLaserNode && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit laserHit, 5.8f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (laserHit.collider != null && laserHit.collider.GetComponentInParent<PlayerFPSController>() == null &&
+                    laserHit.collider.GetComponentInParent<LaserNode>() == null &&
+                    (laserHit.collider.GetComponentInParent<IItemContainer>() != null ||
+                     laserHit.collider.GetComponentInParent<IEnergyContainer>() != null ||
+                     laserHit.collider.GetComponentInParent<StorageChest>() != null ||
+                     laserHit.collider.GetComponentInParent<DismantleableBuilding>() != null))
+                {
+                    _currentPlacementPos = laserHit.point + laserHit.normal * 0.005f;
+                    _currentPlacementRot = Quaternion.FromToRotation(Vector3.up, laserHit.normal);
+                    snappedToMachine = true;
+                }
+            }
             // Smart Snap for Flux_Plug & Flux_Point: allow attaching directly on top of or against any machine/chest!
-            if (isSmallFlux && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit hit, 5.5f, ~0, QueryTriggerInteraction.Ignore))
+            else if (isSmallFlux && !isLaserNode && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit hit, 5.5f, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (hit.collider != null &&
                     (hit.collider.GetComponentInParent<IEnergyContainer>() != null ||
@@ -649,7 +690,7 @@ namespace CubicTycoon
             if (_activeGhost != null)
             {
                 _activeGhost.transform.position = _currentPlacementPos;
-                _activeGhost.transform.rotation = Quaternion.Euler(0f, _yawAngle, 0f);
+                _activeGhost.transform.rotation = _currentPlacementRot;
                 Material mat = _canPlaceHere ? _validMat : _invalidMat;
                 if (_activeGhostRenderers != null && mat != null)
                 {

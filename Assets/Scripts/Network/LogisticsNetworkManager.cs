@@ -70,6 +70,26 @@ namespace CubicTycoon
 
         public static LogisticsNetworkManager Instance { get; private set; }
 
+        /// <summary>
+        /// End-game Wi-Fi Remote master switch (default OFF — physical LaserIO nodes handle item transfer).
+        /// Toggled exclusively by holding & using the end-game WifiRemote item; persisted by SaveSystem.
+        /// </summary>
+        public static bool IsWifiRemoteActive { get; private set; } = false;
+        public static event Action<bool> OnWifiRemoteStateChanged;
+
+        public static void SetWifiRemoteActive(bool active, bool save = false)
+        {
+            IsWifiRemoteActive = active;
+            OnWifiRemoteStateChanged?.Invoke(active);
+            if (save) SaveSystem.RequestImmediateSave();
+        }
+
+        public static bool ToggleWifiRemote()
+        {
+            SetWifiRemoteActive(!IsWifiRemoteActive, save: true);
+            return IsWifiRemoteActive;
+        }
+
         public List<LogisticsNetworkData> Networks => _networks;
         public IReadOnlyList<NetworkNodeComponent> RegisteredNodes => _allNodes;
         public int NextIdCounter => _nextIdCounter;
@@ -617,6 +637,10 @@ namespace CubicTycoon
 
         private void TickItemBucket(ChannelBucket bucket)
         {
+            // Wireless item transfer is strictly gated behind the End-Game Wi-Fi Remote!
+            // Early/mid-game item logistics use physical LaserIO LaserNode beams.
+            if (!IsWifiRemoteActive) return;
+
             for (int o = 0; o < bucket.Outputs.Count; o++)
             {
                 var outNode = bucket.Outputs[o];

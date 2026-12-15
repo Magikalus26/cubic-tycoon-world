@@ -138,10 +138,13 @@ namespace CubicTycoon
 
             if (SkillTreeManager.IsAnyMenuOpen) return;
 
-            if (kb.digit1Key.wasPressedThisFrame) SelectSlot(0);
-            else if (kb.digit2Key.wasPressedThisFrame) SelectSlot(1);
-            else if (kb.digit3Key.wasPressedThisFrame) SelectSlot(2);
-            else if (kb.digit4Key.wasPressedThisFrame) SelectSlot(3);
+            if (!PlayerMining.IsWrenchConsumingDigitKeys)
+            {
+                if (kb.digit1Key.wasPressedThisFrame) SelectSlot(0);
+                else if (kb.digit2Key.wasPressedThisFrame) SelectSlot(1);
+                else if (kb.digit3Key.wasPressedThisFrame) SelectSlot(2);
+                else if (kb.digit4Key.wasPressedThisFrame) SelectSlot(3);
+            }
         }
 
         public void ToggleBackpack()

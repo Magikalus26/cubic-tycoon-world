@@ -217,14 +217,14 @@ namespace CubicTycoon
             if (roostBreederCloseButton != null) roostBreederCloseButton.onClick.AddListener(CloseAll);
             if (roostCollectorCloseButton != null) roostCollectorCloseButton.onClick.AddListener(CloseAll);
 
-            // Top-right RÉSEAU buttons on EVERY machine panel
-            if (furnaceNetworkButton != null) furnaceNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveFurnace));
-            if (coalGenNetworkButton != null) coalGenNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveCoalGen));
-            if (crusherNetworkButton != null) crusherNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveCrusher));
-            if (sawmillNetworkButton != null) sawmillNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveSawmill));
-            if (roostSingleNetworkButton != null) roostSingleNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveRoostSingle));
-            if (roostBreederNetworkButton != null) roostBreederNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveRoostBreeder));
-            if (roostCollectorNetworkButton != null) roostCollectorNetworkButton.onClick.AddListener(() => OpenMachineNetwork(ActiveRoostCollector));
+            // Direct Wi-Fi item transfer removed from machines — physical LaserIO LaserNodes handle item transfer!
+            if (furnaceNetworkButton != null) furnaceNetworkButton.gameObject.SetActive(false);
+            if (coalGenNetworkButton != null) coalGenNetworkButton.gameObject.SetActive(false);
+            if (crusherNetworkButton != null) crusherNetworkButton.gameObject.SetActive(false);
+            if (sawmillNetworkButton != null) sawmillNetworkButton.gameObject.SetActive(false);
+            if (roostSingleNetworkButton != null) roostSingleNetworkButton.gameObject.SetActive(false);
+            if (roostBreederNetworkButton != null) roostBreederNetworkButton.gameObject.SetActive(false);
+            if (roostCollectorNetworkButton != null) roostCollectorNetworkButton.gameObject.SetActive(false);
 
             // Electric Furnace
             if (furnaceInputSlotBtn != null) furnaceInputSlotBtn.onClick.AddListener(WithdrawFurnaceInput);

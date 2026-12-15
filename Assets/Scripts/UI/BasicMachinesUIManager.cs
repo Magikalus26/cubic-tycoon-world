@@ -254,7 +254,9 @@ namespace CubicTycoon
 
             _subtitleText = CreateText(card.transform, "", 12, FontStyle.Normal, new Color(0.76f, 0.88f, 0.98f), TextAnchor.MiddleLeft, 18f);
 
+            // Direct Wi-Fi item transfer removed from machines — physical LaserIO LaserNodes handle item transfer!
             _networkBtn = CreateButton(header, "RÉSEAU", new Color(0.10f, 0.62f, 0.88f), 104f, 48f, OpenNetworkForCurrent);
+            if (_networkBtn != null) _networkBtn.gameObject.SetActive(false);
             CreateButton(header, "✕", new Color(0.82f, 0.24f, 0.24f), 48f, 48f, CloseAll);
 
             // Bars Row (Flame/Energy + Progress)

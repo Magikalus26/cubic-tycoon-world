@@ -55,7 +55,20 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.CopperIngot, 2)
         };
 
-        // --- Automatisation Tab (Wireless Flux Networks + Create Sawmill + Chickens/Roost) ---
+        // --- Automatisation Tab (Physical LaserIO Nodes & Wrench + Flux + Create Sawmill + Chickens/Roost) ---
+        public static readonly List<ResourceCost> LaserNodeCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.CopperIngot, 4),
+            new ResourceCost(ResourceType.IronIngot, 4),
+            new ResourceCost(ResourceType.Glass, 2)
+        };
+
+        public static readonly List<ResourceCost> LaserWrenchCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.IronIngot, 6),
+            new ResourceCost(ResourceType.CopperIngot, 4)
+        };
+
         public static readonly List<ResourceCost> FluxPlugCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.CopperIngot, 6),
@@ -227,6 +240,12 @@ namespace CubicTycoon
 
         [Header("Tab 1 — Automatisation (Flux Wireless + Create + Roost)")]
         public Text fluxPlugCostText;
+        public Text laserNodeCostText;
+        public Button placeLaserNodeButton;
+        public Text placeLaserNodeButtonLabel;
+        public Text laserWrenchCostText;
+        public Button craftLaserWrenchButton;
+        public Text craftLaserWrenchButtonLabel;
         public Button placeFluxPlugButton;
         public Text placeFluxPlugButtonLabel;
         public Text fluxPointCostText;
@@ -382,7 +401,9 @@ namespace CubicTycoon
             if (placeWoodCutterButton != null) placeWoodCutterButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WoodCutter));
             if (placeStoneCutterButton != null) placeStoneCutterButton.onClick.AddListener(() => TryStartPlace(BuildableKind.StoneCutter));
 
-            // Tab 1 — Automatisation (Flux Wireless + Create + Roost)
+            // Tab 1 — Automatisation (LaserIO Nodes & Wrench + Flux + Create + Roost)
+            if (placeLaserNodeButton != null) placeLaserNodeButton.onClick.AddListener(() => TryStartPlace(BuildableKind.LaserNode));
+            if (craftLaserWrenchButton != null) craftLaserWrenchButton.onClick.AddListener(() => TryCraftLaserWrench());
             if (placeFluxPlugButton != null) placeFluxPlugButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FluxPlug));
             if (placeFluxPointButton != null) placeFluxPointButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FluxPoint));
             if (placeFluxControllerButton != null) placeFluxControllerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FluxController));
@@ -844,15 +865,43 @@ namespace CubicTycoon
                 case BuildableKind.AEImportBus:      return AEImportBusCosts;
                 case BuildableKind.AEExportBus:      return AEExportBusCosts;
                 case BuildableKind.AEInterfaceCraft: return AEInterfaceCraftCosts;
-                case BuildableKind.CoalFurnace:      return CoalFurnaceCosts;
-                case BuildableKind.WoodCutter:       return WoodCutterCosts;
-                case BuildableKind.StoneCutter:      return StoneCutterCosts;
-                default:                             return PetitCoffreCosts;
+                case BuildableKind.CoalFurnace:       return CoalFurnaceCosts;
+                case BuildableKind.WoodCutter:        return WoodCutterCosts;
+                case BuildableKind.StoneCutter:       return StoneCutterCosts;
+                case BuildableKind.LaserNode:         return LaserNodeCosts;
+                case BuildableKind.LaserAdvancedNode: return LaserNodeCosts;
+                default:                              return PetitCoffreCosts;
             }
         }
 
         public bool TryStartPlaceUpgradeStation() => TryStartPlace(BuildableKind.UpgradeStation);
         public bool TryStartPlaceChest()          => TryStartPlace(BuildableKind.SmallChest);
+
+        public bool TryCraftLaserWrench()
+        {
+            ResolveReferences();
+            if (inventory == null) return false;
+            if (!inventory.HasResourcesIncludingAE(LaserWrenchCosts))
+            {
+                if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
+                ScanInventoryAndRefresh(false);
+                return false;
+            }
+            if (!inventory.ConsumeResourcesIncludingAE(LaserWrenchCosts)) return false;
+            if (!inventory.TryAddResource(ResourceType.LaserWrench, 1))
+            {
+                // Refund cleanly if inventory is completely full
+                for (int i = 0; i < LaserWrenchCosts.Count; i++)
+                    inventory.TryAddResource(LaserWrenchCosts[i].resourceType, LaserWrenchCosts[i].amount);
+                if (playerMining != null) playerMining.ShowExternalToast("Inventaire plein ! Libérez 1 slot.", new Color(1f, 0.45f, 0.25f));
+                return false;
+            }
+            SaveSystem.RequestImmediateSave();
+            ScanInventoryAndRefresh(false);
+            if (playerMining != null)
+                playerMining.ShowExternalToast("Clé Laser fabriquée ! Équipez-la pour relier vos Nœuds.", new Color(0.22f, 0.94f, 1.0f));
+            return true;
+        }
 
         public bool TryStartPlace(BuildableKind kind)
         {
@@ -990,7 +1039,9 @@ namespace CubicTycoon
             UpdateBuildableTile(ElectricFurnaceCosts, furnaceCostText, placeFurnaceButton, placeFurnaceButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(OreCrusherCosts, crusherCostText, placeCrusherButton, placeCrusherButtonLabel, "CONSTRUIRE");
 
-            // Tab 1 — Automatisation (Flux Wireless + Create Sawmill + Chickens/Roost)
+            // Tab 1 — Automatisation (LaserIO Nodes & Wrench + Flux + Create Sawmill + Chickens/Roost)
+            UpdateBuildableTile(LaserNodeCosts, laserNodeCostText, placeLaserNodeButton, placeLaserNodeButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(LaserWrenchCosts, laserWrenchCostText, craftLaserWrenchButton, craftLaserWrenchButtonLabel, "FABRIQUER");
             UpdateBuildableTile(FluxPlugCosts, fluxPlugCostText, placeFluxPlugButton, placeFluxPlugButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(FluxPointCosts, fluxPointCostText, placeFluxPointButton, placeFluxPointButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(FluxControllerCosts, fluxControllerCostText, placeFluxControllerButton, placeFluxControllerButtonLabel, "CONSTRUIRE");
