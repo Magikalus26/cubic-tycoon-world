@@ -603,9 +603,32 @@ namespace CubicTycoon
 
         private Button CreateButton(Transform parent, string label, Color bg, float width, float height, Action onClick)
         {
-            var go = new GameObject("Btn_" + label, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            var go = new GameObject("Btn_" + label, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement), typeof(TactileButtonPunch));
             go.transform.SetParent(parent, false);
-            go.GetComponent<Image>().color = bg;
+            var img = go.GetComponent<Image>();
+            var btn = go.GetComponent<Button>();
+
+            var hud = MachineHUDController.FindOrGet();
+            if (hud != null && hud.btnActionNormal != null && label != "✕")
+            {
+                img.sprite = hud.btnActionNormal;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 2.4f;
+                // Subtle tint blend so action buttons stay vibrant while keeping category readability
+                img.color = Color.Lerp(Color.white, bg, 0.28f);
+                if (hud.btnActionPressed != null)
+                {
+                    btn.transition = Selectable.Transition.SpriteSwap;
+                    var ss = btn.spriteState;
+                    ss.pressedSprite = hud.btnActionPressed;
+                    btn.spriteState = ss;
+                }
+            }
+            else
+            {
+                img.color = bg;
+            }
+
             var le = go.GetComponent<LayoutElement>();
             if (width > 0f) { le.preferredWidth = width; le.minWidth = width; }
             le.preferredHeight = height; le.minHeight = height;
@@ -615,7 +638,6 @@ namespace CubicTycoon
             trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
             trt.offsetMin = new Vector2(4, 2); trt.offsetMax = new Vector2(-4, -2);
 
-            var btn = go.GetComponent<Button>();
             btn.onClick.AddListener(() => onClick?.Invoke());
             return btn;
         }

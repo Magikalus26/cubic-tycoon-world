@@ -44,8 +44,14 @@ namespace CubicTycoon
         public Sprite statusLedActive;
         public Sprite statusLedIdle;
 
-        [Header("Slot Sprite")]
+        [Header("Slot, Tabs & Action Button Sprites (9-Slice)")]
         public Sprite slotNormalSprite;
+        public Sprite tabUpgradeNormal;
+        public Sprite tabUpgradeSelected;
+        public Sprite btnActionNormal;
+        public Sprite btnActionPressed;
+        public Sprite cardNormalSprite;
+        public Sprite cardSelectedSprite;
 
         private static readonly Color ActiveTextColor = new Color(0.42f, 1.00f, 0.56f);
         private static readonly Color IdleTextColor   = new Color(1.00f, 0.78f, 0.36f);
@@ -93,6 +99,29 @@ namespace CubicTycoon
             img.type = Image.Type.Sliced;
             img.pixelsPerUnitMultiplier = ppuMult;
             img.color = Color.white;
+        }
+
+        public void ApplyActionButton(Button btn, bool primaryReady = true, float ppuMult = 2.2f)
+        {
+            if (btn == null || btnActionNormal == null) return;
+            var img = btn.GetComponent<Image>();
+            if (img != null)
+            {
+                img.sprite = btnActionNormal;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = ppuMult;
+                img.color = primaryReady ? Color.white : new Color(0.50f, 0.54f, 0.62f, 0.88f);
+            }
+            if (btnActionPressed != null)
+            {
+                btn.transition = Selectable.Transition.SpriteSwap;
+                var ss = btn.spriteState;
+                ss.pressedSprite = btnActionPressed;
+                ss.highlightedSprite = btnActionNormal;
+                btn.spriteState = ss;
+            }
+            if (btn.GetComponent<TactileButtonPunch>() == null)
+                btn.gameObject.AddComponent<TactileButtonPunch>();
         }
 
         public void UpdateStatusBadge(Image ledImg, Text statusTxt, bool isWorking, string statusLabel)

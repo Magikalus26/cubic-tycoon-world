@@ -743,6 +743,13 @@ namespace CubicTycoon
 
         public Sprite GetIcon(ResourceType type)
         {
+            var db = ResourceIconDatabase.FindOrGet();
+            if (db != null)
+            {
+                Sprite dbSp = db.GetSprite(type);
+                if (dbSp != null) return dbSp;
+            }
+
             if (ResourceNode.IsAEDisk(type, out AECellCategory cat, out AECellTier tier))
             {
                 int idx = Mathf.Clamp((int)tier, 0, 6);
