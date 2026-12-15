@@ -66,6 +66,7 @@ namespace CubicTycoon
         public Button furnaceDepositIronDustBtn;
         public Button furnaceDepositIronIngotBtn;
         public Button furnaceDepositCoalBtn;
+        public Button furnaceDepositSandBtn;
 
         [Header("Coal Generator Panel")]
         public GameObject coalGenPanelRoot;
@@ -236,6 +237,17 @@ namespace CubicTycoon
             if (furnaceDepositIronDustBtn != null) furnaceDepositIronDustBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.IronDust));
             if (furnaceDepositIronIngotBtn != null) furnaceDepositIronIngotBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.IronIngot));
             if (furnaceDepositCoalBtn != null) furnaceDepositCoalBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.Coal));
+            if (furnaceDepositSandBtn == null && furnaceDepositCopperBtn != null)
+            {
+                var clone = Instantiate(furnaceDepositCopperBtn.gameObject, furnaceDepositCopperBtn.transform.parent);
+                clone.name = "Btn_DepositSand";
+                furnaceDepositSandBtn = clone.GetComponent<Button>();
+                var img = clone.GetComponent<Image>();
+                if (img != null) img.color = new Color(0.86f, 0.72f, 0.30f, 1f);
+                var txt = clone.GetComponentInChildren<Text>();
+                if (txt != null) txt.text = "+Sable→Verre";
+            }
+            if (furnaceDepositSandBtn != null) furnaceDepositSandBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.Sand));
 
             // Coal Generator
             if (coalGenDepositBtn != null) coalGenDepositBtn.onClick.AddListener(DepositCoalToGenerator);
@@ -649,6 +661,7 @@ namespace CubicTycoon
             if (furnaceDepositIronDustBtn != null) furnaceDepositIronDustBtn.interactable = inventory.GetResourceCount(ResourceType.IronDust) > 0;
             if (furnaceDepositIronIngotBtn != null) furnaceDepositIronIngotBtn.interactable = inventory.GetResourceCount(ResourceType.IronIngot) > 0;
             if (furnaceDepositCoalBtn != null) furnaceDepositCoalBtn.interactable = inventory.GetResourceCount(ResourceType.Coal) > 0;
+            if (furnaceDepositSandBtn != null) furnaceDepositSandBtn.interactable = inventory.GetResourceCount(ResourceType.Sand) > 0;
         }
 
         private void RefreshCoalGenUI()

@@ -321,7 +321,9 @@ namespace CubicTycoon
 
                 // Biome rules matching Terrain_StylizedCel.shader
                 float biomeWarp = (Mathf.PerlinNoise(wx * 0.0045f + 11.3f, wz * 0.0045f + 4.7f) - 0.5f) * 100f;
-                bool isDesert = (wz + biomeWarp < -65f) || (wy < waterElevation + 2.6f);
+                float nearDesertDist = Vector2.Distance(new Vector2(wx, wz), new Vector2(330f, 195f))
+                                       + (Mathf.PerlinNoise(wx * 0.018f, wz * 0.018f) - 0.5f) * 26f;
+                bool isDesert = (wz + biomeWarp < -65f) || (wy < waterElevation + 2.6f) || (nearDesertDist < 54f);
                 bool isSnow = (wy > 40f) || (wz + biomeWarp > 540f && wy > 14f);
                 bool isRocky = slope > 21f;
 

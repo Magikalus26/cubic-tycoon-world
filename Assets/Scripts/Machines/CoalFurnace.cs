@@ -16,6 +16,7 @@ namespace CubicTycoon
     public class CoalFurnace : NetworkMachineBase, IItemContainer
     {
         public const float SMELT_DURATION = 4.0f;
+        public const float SAND_SMELT_DURATION = 3.0f;
         public const int MAX_SLOT_STACK = 40;
 
         public bool HasFuel => FuelCount > 0;
@@ -36,7 +37,8 @@ namespace CubicTycoon
         public int OutputCount { get; private set; }
 
         public float SmeltProgress { get; private set; }
-        public float SmeltProgressNormalized => Mathf.Clamp01(SmeltProgress / SMELT_DURATION);
+        public float CurrentSmeltDuration => InputType == ResourceType.Sand ? SAND_SMELT_DURATION : SMELT_DURATION;
+        public float SmeltProgressNormalized => Mathf.Clamp01(SmeltProgress / Mathf.Max(0.1f, CurrentSmeltDuration));
 
         public event Action OnFurnaceChanged;
 
@@ -137,7 +139,7 @@ namespace CubicTycoon
             {
                 SmeltProgress += tickDelta;
                 changed = true;
-                if (SmeltProgress >= SMELT_DURATION - 0.001f)
+                if (SmeltProgress >= CurrentSmeltDuration - 0.001f)
                 {
                     SmeltProgress = 0f;
                     InputCount--;
@@ -246,7 +248,7 @@ namespace CubicTycoon
             InputCount = Mathf.Clamp(inCount, 0, MAX_SLOT_STACK);
             OutputType = outType;
             OutputCount = Mathf.Clamp(outCount, 0, MAX_SLOT_STACK);
-            SmeltProgress = Mathf.Clamp(progress, 0f, SMELT_DURATION);
+            SmeltProgress = Mathf.Clamp(progress, 0f, CurrentSmeltDuration);
             OnFurnaceChanged?.Invoke();
         }
     }

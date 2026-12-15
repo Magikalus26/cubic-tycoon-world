@@ -51,6 +51,11 @@ namespace CubicTycoon
         public GameObject oreIron01;
         public GameObject oreDiamond01;
 
+        [Header("Desert & Beach Sand Deposit Prefab (2-hit Fast Mining -> 2-4 Sand)")]
+        public GameObject nodeSandDeposit;
+
+        private static readonly Vector2 NEAR_DESERT_CENTER_XZ = new Vector2(330f, 195f);
+
         public bool IsFinishedSpawning { get; private set; }
 
         private Transform _container;
@@ -134,6 +139,21 @@ namespace CubicTycoon
             TrySpawnExact(oreCopper01,    245f, 237f, 1.00f, rng, starterRoot);
             TrySpawnExact(boulderLarge01, 261f, 266f, 1.00f, rng, starterRoot);
             TrySpawnExact(oreIron01,      230f, 267f, 1.00f, rng, starterRoot);
+
+            // Guaranteed golden desert sand deposits visible 65m-110m SE of spawn!
+            if (nodeSandDeposit != null)
+            {
+                TrySpawnExact(nodeSandDeposit, 296f, 214f, 1.05f, rng, starterRoot);
+                TrySpawnExact(nodeSandDeposit, 308f, 204f, 1.15f, rng, starterRoot);
+                TrySpawnExact(nodeSandDeposit, 322f, 196f, 1.08f, rng, starterRoot);
+                TrySpawnExact(nodeSandDeposit, 314f, 186f, 1.20f, rng, starterRoot);
+                TrySpawnExact(nodeSandDeposit, 336f, 206f, 1.12f, rng, starterRoot);
+            }
+            if (treeCactus01 != null)
+            {
+                TrySpawnExact(treeCactus01, 304f, 218f, 1.02f, rng, starterRoot);
+                TrySpawnExact(treeCactus01, 328f, 188f, 1.10f, rng, starterRoot);
+            }
 
             if (sw.Elapsed.TotalMilliseconds >= frameBudgetMs) { yield return null; sw.Restart(); }
 
@@ -316,6 +336,32 @@ namespace CubicTycoon
                 localPlaced.Add(new Vector2(wx, wz));
             }
 
+            // C. Golden Sand Deposits (Abundant in Desert Biomes + Natural Coastal Beaches)
+            if (nodeSandDeposit != null)
+            {
+                bool nearDesertChunk = Vector2.Distance(new Vector2(centerX, centerZ), NEAR_DESERT_CENTER_XZ) < 95f;
+                bool southDesertChunk = centerZ < 20f;
+                int sandAttempts = (nearDesertChunk || southDesertChunk) ? 10 : 4;
+                for (int i = 0; i < sandAttempts; i++)
+                {
+                    float wx = minX + (float)rng.NextDouble() * chunkSize;
+                    float wz = minZ + (float)rng.NextDouble() * chunkSize;
+                    if (!SampleTerrainSafe(wx, wz, tPos, td, out float wy, out float slope)) continue;
+                    if (wy < waterElevation + 0.55f || slope > 26f) continue;
+                    if (Vector2.Distance(new Vector2(wx, wz), spawnPointXZ) < spawnClearRadius) continue;
+
+                    BiomeKind biome = GetBiomeAt(wx, wz, wy);
+                    bool isBeach = wy <= waterElevation + 3.4f;
+                    if (biome != BiomeKind.Desert && !isBeach) continue;
+                    if (!HasLocalClearance(localPlaced, wx, wz, 6.2f)) continue;
+
+                    float scale = Mathf.Lerp(0.92f, 1.26f, (float)rng.NextDouble());
+                    GameObject inst = InstantiateResource(nodeSandDeposit, wx, wy, wz, scale, (float)(rng.NextDouble() * 360.0), bucket.root);
+                    bucket.objects.Add(inst);
+                    localPlaced.Add(new Vector2(wx, wz));
+                }
+            }
+
             _loadedChunks[cc] = bucket;
         }
 
@@ -323,6 +369,11 @@ namespace CubicTycoon
 
         private BiomeKind GetBiomeAt(float wx, float wz, float wy)
         {
+            // Accessible golden desert dunes basin ~60m-120m SE of spawn (matches Terrain_StylizedCel.shader)
+            float nearDesertDist = Vector2.Distance(new Vector2(wx, wz), NEAR_DESERT_CENTER_XZ)
+                                   + (Mathf.PerlinNoise(wx * 0.018f, wz * 0.018f) - 0.5f) * 26f;
+            if (nearDesertDist < 56f) return BiomeKind.Desert;
+
             float distPlain = Vector2.Distance(new Vector2(wx, wz), plainCenterXZ);
             if (distPlain < 115f && wy < 22f) return BiomeKind.Plain;
 
@@ -382,9 +433,10 @@ namespace CubicTycoon
                     return r < 0.88 ? boulderLarge02 : rockPlain01;
 
                 case BiomeKind.Desert:
-                    if (r < 0.34) return oreCopper01;
-                    if (r < 0.58) return rockPlain01;
-                    return r < 0.80 ? boulderLarge01 : oreCoal01;
+                    if (r < 0.45 && nodeSandDeposit != null) return nodeSandDeposit;
+                    if (r < 0.72) return oreCopper01;
+                    if (r < 0.88) return rockPlain01;
+                    return oreCoal01;
 
                 default: // Plain & Forest
                     if (r < 0.30) return rockPlain01;

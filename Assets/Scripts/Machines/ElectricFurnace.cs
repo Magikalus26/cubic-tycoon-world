@@ -15,6 +15,7 @@ namespace CubicTycoon
     {
         public const float FE_PER_TICK = 20f;
         public const float SMELT_DURATION = 3.0f; // 15 ticks at 5 Hz
+        public const float SAND_SMELT_DURATION = 1.5f; // Fast glass smelting (1.5s)
         public const int MAX_SLOT_STACK = 20;
 
         public float energyCapacity = 2000f;
@@ -34,8 +35,9 @@ namespace CubicTycoon
         public ResourceType OutputType { get; private set; } = ResourceType.CopperIngot;
         public int OutputCount { get; private set; }
 
-        public float SmeltProgress { get; private set; } // 0..SMELT_DURATION
-        public float SmeltProgressNormalized => Mathf.Clamp01(SmeltProgress / SMELT_DURATION);
+        public float SmeltProgress { get; private set; } // 0..CurrentSmeltDuration
+        public float CurrentSmeltDuration => InputType == ResourceType.Sand ? SAND_SMELT_DURATION : SMELT_DURATION;
+        public float SmeltProgressNormalized => Mathf.Clamp01(SmeltProgress / Mathf.Max(0.1f, CurrentSmeltDuration));
 
         public event Action OnFurnaceChanged;
 
@@ -74,7 +76,8 @@ namespace CubicTycoon
                    type == ResourceType.CopperDust ||
                    type == ResourceType.RawIron ||
                    type == ResourceType.IronDust ||
-                   type == ResourceType.IronIngot;
+                   type == ResourceType.IronIngot ||
+                   type == ResourceType.Sand;
         }
 
         public bool TryResolveCurrentRecipe(out ResourceType resultType, out bool needsCoal)
@@ -91,6 +94,11 @@ namespace CubicTycoon
             if (InputType == ResourceType.RawIron || InputType == ResourceType.IronDust)
             {
                 resultType = ResourceType.IronIngot;
+                return true;
+            }
+            if (InputType == ResourceType.Sand)
+            {
+                resultType = ResourceType.Glass;
                 return true;
             }
             if (InputType == ResourceType.IronIngot)
@@ -125,7 +133,7 @@ namespace CubicTycoon
             EnergyStored -= FE_PER_TICK;
             SmeltProgress += tickDelta;
 
-            if (SmeltProgress >= SMELT_DURATION - 0.001f)
+            if (SmeltProgress >= CurrentSmeltDuration - 0.001f)
             {
                 SmeltProgress = 0f;
                 InputCount--;
@@ -236,7 +244,7 @@ namespace CubicTycoon
             SecondaryCoalCount = Mathf.Clamp(coalCount, 0, MAX_SLOT_STACK);
             OutputType = outType;
             OutputCount = Mathf.Clamp(outCount, 0, MAX_SLOT_STACK);
-            SmeltProgress = Mathf.Clamp(progress, 0f, SMELT_DURATION);
+            SmeltProgress = Mathf.Clamp(progress, 0f, CurrentSmeltDuration);
             OnFurnaceChanged?.Invoke();
         }
     }

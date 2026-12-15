@@ -44,6 +44,7 @@ namespace CubicTycoon
         public GameObject dropRawCopperPrefab;
         public GameObject dropRawIronPrefab;
         public GameObject dropDiamondPrefab;
+        public GameObject dropSandPrefab;
 
         [Header("Diegetic Target HUD")]
         public GameObject targetHudRoot;
@@ -1402,6 +1403,7 @@ namespace CubicTycoon
                 case ResourceType.RawCopper: return dropRawCopperPrefab != null ? dropRawCopperPrefab : dropCopperPrefab;
                 case ResourceType.RawIron:   return dropRawIronPrefab != null ? dropRawIronPrefab : dropIronPrefab;
                 case ResourceType.Diamond:   return dropDiamondPrefab;
+                case ResourceType.Sand:      return dropSandPrefab;
                 default:                   return dropStonePrefab;
             }
         }

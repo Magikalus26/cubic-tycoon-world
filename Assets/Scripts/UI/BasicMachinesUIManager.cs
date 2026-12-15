@@ -297,7 +297,7 @@ namespace CubicTycoon
                 if (hud != null) hud.UpdateStatusBadge(_statusLedImg, _statusText, f.IsBurning && f.HasInput, status);
 
                 _titleText.text = "FOUR À CHARBON (0 FE)";
-                _subtitleText.text = "Cuisson 4s : Cuivre/Fer → Lingots • Sable → Verre • Bois → Charbon de Bois";
+                _subtitleText.text = "Cuisson : Sable → Verre (3s) • Cuivre/Fer → Lingots (4s) • Bois → Charbon";
                 _bar1Fill.color = new Color(0.98f, 0.45f, 0.12f);
                 _bar1Fill.fillAmount = f.BurnNormalized;
                 _bar1Label.text = f.IsBurning ? $"FEU : {f.BurnTimeRemaining:F1}s" : "FEU : ÉTEINT";

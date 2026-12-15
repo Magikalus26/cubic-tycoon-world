@@ -210,7 +210,11 @@ Shader "Custom/Terrain_StylizedCel"
 
                 // Biome & slope blending weights
                 float coastSandMask = 1.0 - smoothstep(_SandHeight * 0.55, _SandHeight + macroPatch * 1.8, heightAboveWater);
-                float desertBiome   = 1.0 - smoothstep(_DesertMaxZ - 75.0, _DesertMaxZ + 75.0, wp.z + (macroPatch - 0.5) * 90.0);
+                float southDesert   = 1.0 - smoothstep(_DesertMaxZ - 75.0, _DesertMaxZ + 75.0, wp.z + (macroPatch - 0.5) * 90.0);
+                // Accessible golden desert dunes basin ~60m-120m SE of spawn (236, 248)
+                float nearDesertDist  = length(wp.xz - float2(330.0, 195.0)) + (macroPatch - 0.5) * 26.0;
+                float nearDesertBiome = 1.0 - smoothstep(42.0, 62.0, nearDesertDist);
+                float desertBiome   = max(southDesert, nearDesertBiome);
                 float taigaBiome    = smoothstep(_TaigaMinZ - 80.0, _TaigaMinZ + 80.0, wp.z + (macroPatch - 0.5) * 90.0);
                 float alpineSnow    = smoothstep(_SnowHeight - 6.0, _SnowHeight + 6.0, wp.y + (macroPatch - 0.5) * 8.0);
                 float snowWeight    = saturate(max(alpineSnow, taigaBiome * smoothstep(10.0, 16.0, wp.y)));

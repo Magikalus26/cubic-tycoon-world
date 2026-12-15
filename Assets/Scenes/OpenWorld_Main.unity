@@ -89780,6 +89780,7 @@ MonoBehaviour:
   dropRawCopperPrefab: {fileID: 3619163227373901117, guid: 9dd2b9fd0dd48dd49bd704283fb7d8a6, type: 3}
   dropRawIronPrefab: {fileID: 8287662934118041864, guid: 8399ab0bee1892e4181c85417bd35655, type: 3}
   dropDiamondPrefab: {fileID: 6910916398229044541, guid: 1766b2207fb5c054db510087c1e1071b, type: 3}
+  dropSandPrefab: {fileID: 1613496633008784408, guid: fd3c86c54d457f645b1c5c109637f229, type: 3}
   targetHudRoot: {fileID: 559034688}
   targetNameText: {fileID: 1301591319}
   targetHealthFill: {fileID: 2070446735}
@@ -121071,6 +121072,7 @@ MonoBehaviour:
   furnaceDepositIronDustBtn: {fileID: 734789122}
   furnaceDepositIronIngotBtn: {fileID: 2106238912}
   furnaceDepositCoalBtn: {fileID: 2094536373}
+  furnaceDepositSandBtn: {fileID: 0}
   coalGenPanelRoot: {fileID: 1632388299}
   coalGenCloseButton: {fileID: 2038206448}
   coalGenNetworkButton: {fileID: 1595105691}
@@ -125023,6 +125025,7 @@ MonoBehaviour:
   oreCopper01: {fileID: 950992253907725944, guid: f0a70a8506f0c574c97bd218e9e8b14a, type: 3}
   oreIron01: {fileID: 6285852550174381020, guid: bb584ae5292c2b64185b1770b171abef, type: 3}
   oreDiamond01: {fileID: 3814502321792815367, guid: 221912ed40d25c54e82c5b9f6c2965c8, type: 3}
+  nodeSandDeposit: {fileID: 7163549630853637886, guid: 9e604bf3708e4d347986337a15babafc, type: 3}
 --- !u!4 &1821893415
 Transform:
   m_ObjectHideFlags: 0
@@ -125058,6 +125061,7 @@ MonoBehaviour:
   dropRawCopperPrefab: {fileID: 3619163227373901117, guid: 9dd2b9fd0dd48dd49bd704283fb7d8a6, type: 3}
   dropRawIronPrefab: {fileID: 8287662934118041864, guid: 8399ab0bee1892e4181c85417bd35655, type: 3}
   dropDiamondPrefab: {fileID: 6910916398229044541, guid: 1766b2207fb5c054db510087c1e1071b, type: 3}
+  dropSandPrefab: {fileID: 1613496633008784408, guid: fd3c86c54d457f645b1c5c109637f229, type: 3}
 --- !u!1 &1822376153
 GameObject:
   m_ObjectHideFlags: 0
@@ -146440,6 +146444,128 @@ MonoBehaviour:
   slotIndex: 19
   dragThresholdPx: 10
   shortHoldSeconds: 0.15
+--- !u!23 &81061490889161576
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1882223784246041277}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 463c8fd2683e12f40818d59c0158fe93, type: 2}
+  - {fileID: 2100000, guid: ac20dff58e4fd024b8ba0f4271f1b893, type: 2}
+  - {fileID: 2100000, guid: f97f4a47f726dc742bb400593f44ec12, type: 2}
+  - {fileID: 2100000, guid: fd3e941b3af1ac349a17237d8d24fe3b, type: 2}
+  - {fileID: 2100000, guid: f6abd745de4c1154593c641f62f05c2b, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!4 &1248851848475344903
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1882223784246041277}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1882223784246041277
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1248851848475344903}
+  - component: {fileID: 2808851672992419746}
+  - component: {fileID: 81061490889161576}
+  - component: {fileID: 2808851672992419747}
+  m_Layer: 0
+  m_Name: Node_SandDeposit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!33 &2808851672992419746
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1882223784246041277}
+  m_Mesh: {fileID: 1022198476306761604, guid: 5fd154c43186df34cbaf235c112e11b1, type: 3}
+--- !u!114 &2808851672992419747
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1882223784246041277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a173146a51e908a419c1aae0feeae945, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ResourceNode
+  resourceType: 72
+  displayName: Tas de Sable
+  hitParticleColor: {r: 0.95, g: 0.79, b: 0.42, a: 1}
+  dropPrefab: {fileID: 1613496633008784408, guid: fd3c86c54d457f645b1c5c109637f229, type: 3}
+  maxHealth: 2
+  currentHealth: 2
+  yieldPerHarvest: 1
+  minDrops: 2
+  maxDrops: 4
+  respawnDelay: 30
+  hitBounceDuration: 0.22
+  hitFlashDuration: 0.08
+  treeFallDuration: 0.5
+  rockBreakDuration: 0.18
+  popDuration: 0.35
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -146462,3 +146588,4 @@ SceneRoots:
   - {fileID: 948026005}
   - {fileID: 418954531}
   - {fileID: 446077457}
+  - {fileID: 1248851848475344903}

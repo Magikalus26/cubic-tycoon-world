@@ -21,10 +21,12 @@ namespace CubicTycoon
         public GameObject dropRawCopperPrefab;
         public GameObject dropRawIronPrefab;
         public GameObject dropDiamondPrefab;
+        public GameObject dropSandPrefab;
 
         private bool _hasLoggedAudit;
 
         private static readonly string[] TreeKeywords = { "tree", "oak", "pine", "birch", "taiga", "cactus" };
+        private static readonly string[] SandKeywords = { "sanddeposit", "sand_deposit", "sand" };
         private static readonly string[] OreCoalKeywords = { "coal" };
         private static readonly string[] OreCopperKeywords = { "copper" };
         private static readonly string[] OreIronKeywords = { "iron" };
@@ -68,6 +70,7 @@ namespace CubicTycoon
             if (dropRawCopperPrefab == null) dropRawCopperPrefab = mining.dropRawCopperPrefab;
             if (dropRawIronPrefab == null) dropRawIronPrefab = mining.dropRawIronPrefab;
             if (dropDiamondPrefab == null) dropDiamondPrefab = mining.dropDiamondPrefab;
+            if (dropSandPrefab == null) dropSandPrefab = mining.dropSandPrefab;
         }
 
         /// <summary>
@@ -92,7 +95,7 @@ namespace CubicTycoon
                 node.currentHealth = hp;
                 node.hitParticleColor = hitColor;
                 node.minDrops = 2;
-                node.maxDrops = 3;
+                node.maxDrops = type == ResourceType.Sand ? 4 : 3;
                 node.respawnDelay = 30f;
             }
             else
@@ -185,6 +188,7 @@ namespace CubicTycoon
             int trees = 0;
             int rocks = 0;
             int ores = 0;
+            int sands = 0;
             int missingCol = 0;
 
             for (int i = 0; i < nodes.Length; i++)
@@ -213,6 +217,9 @@ namespace CubicTycoon
                     case ResourceType.Stone:
                         rocks++;
                         break;
+                    case ResourceType.Sand:
+                        sands++;
+                        break;
                     case ResourceType.Coal:
                     case ResourceType.Copper:
                     case ResourceType.Iron:
@@ -225,7 +232,7 @@ namespace CubicTycoon
             }
 
             _hasLoggedAudit = true;
-            Debug.Log($"[Audit] {trees} arbres, {rocks} roches et {ores} minerais prêts à être minés (Total: {trees + rocks + ores} ResourceNodes actifs avec Collider, sansCollider={missingCol})");
+            Debug.Log($"[Audit] {trees} arbres, {rocks} roches, {ores} minerais et {sands} gisements de sable prêts à être minés (Total: {trees + rocks + ores + sands} ResourceNodes actifs avec Collider, sansCollider={missingCol})");
         }
 
         public bool HasLoggedAudit => _hasLoggedAudit;
@@ -242,6 +249,7 @@ namespace CubicTycoon
                 case ResourceType.RawCopper: return dropRawCopperPrefab != null ? dropRawCopperPrefab : dropCopperPrefab;
                 case ResourceType.RawIron:   return dropRawIronPrefab != null ? dropRawIronPrefab : dropIronPrefab;
                 case ResourceType.Diamond:   return dropDiamondPrefab;
+                case ResourceType.Sand:      return dropSandPrefab;
                 default:                   return dropStonePrefab;
             }
         }
@@ -266,6 +274,14 @@ namespace CubicTycoon
                 if (low.Contains(ExcludedKeywords[i])) return false;
             }
 
+            if (ContainsAny(low, SandKeywords))
+            {
+                type = ResourceType.Sand;
+                displayName = "Tas de Sable";
+                hp = 2;
+                hitColor = new Color(0.95f, 0.79f, 0.42f);
+                return true;
+            }
             if (ContainsAny(low, OreDiamondKeywords))
             {
                 type = ResourceType.Diamond;
