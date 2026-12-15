@@ -35,6 +35,25 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.SteelIngot, 5)
         };
 
+        public static readonly List<ResourceCost> CoalFurnaceCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Stone, 12),
+            new ResourceCost(ResourceType.Wood, 4)
+        };
+
+        public static readonly List<ResourceCost> WoodCutterCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 15),
+            new ResourceCost(ResourceType.IronIngot, 8)
+        };
+
+        public static readonly List<ResourceCost> StoneCutterCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Stone, 15),
+            new ResourceCost(ResourceType.IronIngot, 8),
+            new ResourceCost(ResourceType.CopperIngot, 2)
+        };
+
         // --- Automatisation Tab (Wireless Flux Networks + Create Sawmill + Chickens/Roost) ---
         public static readonly List<ResourceCost> FluxPlugCosts = new List<ResourceCost>
         {
@@ -186,6 +205,15 @@ namespace CubicTycoon
         public Text crusherCostText;
         public Button placeCrusherButton;
         public Text placeCrusherButtonLabel;
+        public Text coalFurnaceCostText;
+        public Button placeCoalFurnaceButton;
+        public Text placeCoalFurnaceButtonLabel;
+        public Text woodCutterCostText;
+        public Button placeWoodCutterButton;
+        public Text placeWoodCutterButtonLabel;
+        public Text stoneCutterCostText;
+        public Button placeStoneCutterButton;
+        public Text placeStoneCutterButtonLabel;
 
         [Header("Tab 1 — Automatisation (Flux Wireless + Create + Roost)")]
         public Text fluxPlugCostText;
@@ -317,6 +345,9 @@ namespace CubicTycoon
             if (placeStationButton != null) placeStationButton.onClick.AddListener(() => TryStartPlace(BuildableKind.UpgradeStation));
             if (placeFurnaceButton != null) placeFurnaceButton.onClick.AddListener(() => TryStartPlace(BuildableKind.ElectricFurnace));
             if (placeCrusherButton != null) placeCrusherButton.onClick.AddListener(() => TryStartPlace(BuildableKind.OreCrusher));
+            if (placeCoalFurnaceButton != null) placeCoalFurnaceButton.onClick.AddListener(() => TryStartPlace(BuildableKind.CoalFurnace));
+            if (placeWoodCutterButton != null) placeWoodCutterButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WoodCutter));
+            if (placeStoneCutterButton != null) placeStoneCutterButton.onClick.AddListener(() => TryStartPlace(BuildableKind.StoneCutter));
 
             // Tab 1 — Automatisation (Flux Wireless + Create + Roost)
             if (placeFluxPlugButton != null) placeFluxPlugButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FluxPlug));
@@ -449,6 +480,9 @@ namespace CubicTycoon
                 case BuildableKind.AEImportBus:      return AEImportBusCosts;
                 case BuildableKind.AEExportBus:      return AEExportBusCosts;
                 case BuildableKind.AEInterfaceCraft: return AEInterfaceCraftCosts;
+                case BuildableKind.CoalFurnace:      return CoalFurnaceCosts;
+                case BuildableKind.WoodCutter:       return WoodCutterCosts;
+                case BuildableKind.StoneCutter:      return StoneCutterCosts;
                 default:                             return PetitCoffreCosts;
             }
         }
@@ -586,6 +620,9 @@ namespace CubicTycoon
 
             // Tab 0 — Machine
             UpdateBuildableTile(UpgradeStationCosts, stationCostText, placeStationButton, placeStationButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(CoalFurnaceCosts, coalFurnaceCostText, placeCoalFurnaceButton, placeCoalFurnaceButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(WoodCutterCosts, woodCutterCostText, placeWoodCutterButton, placeWoodCutterButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(StoneCutterCosts, stoneCutterCostText, placeStoneCutterButton, placeStoneCutterButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(ElectricFurnaceCosts, furnaceCostText, placeFurnaceButton, placeFurnaceButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(OreCrusherCosts, crusherCostText, placeCrusherButton, placeCrusherButtonLabel, "CONSTRUIRE");
 

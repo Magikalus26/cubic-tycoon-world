@@ -792,9 +792,71 @@ namespace CubicTycoon
                 case ResourceType.Building_FluxPlug:
                 case ResourceType.Building_FluxPoint:
                 case ResourceType.Building_FluxController:
+                case ResourceType.Building_CoalFurnace:
+                case ResourceType.Building_WoodCutter:
+                case ResourceType.Building_StoneCutter:
                     return machineGenericIcon != null ? machineGenericIcon : ironIngotIcon;
+                case ResourceType.Glass:
+                case ResourceType.Charcoal:
+                case ResourceType.WoodPlank:
+                case ResourceType.Sawdust:
+                case ResourceType.ReinforcedBeam:
+                case ResourceType.StoneBrick:
+                case ResourceType.Gravel:
+                case ResourceType.Sand:
+                case ResourceType.SteelPlate:
+                    return GetOrCreateProceduralMaterialIcon(type);
                 default:                          return null;
             }
+        }
+
+        private static readonly Dictionary<ResourceType, Sprite> _procIcons = new Dictionary<ResourceType, Sprite>();
+
+        private static Sprite GetOrCreateProceduralMaterialIcon(ResourceType type)
+        {
+            if (_procIcons.TryGetValue(type, out Sprite cached) && cached != null) return cached;
+
+            Color mainCol = Color.gray;
+            Color accentCol = Color.white;
+            switch (type)
+            {
+                case ResourceType.Glass:          mainCol = new Color(0.68f, 0.94f, 1.00f); accentCol = new Color(0.95f, 0.99f, 1.00f); break;
+                case ResourceType.Charcoal:       mainCol = new Color(0.18f, 0.16f, 0.14f); accentCol = new Color(0.45f, 0.32f, 0.20f); break;
+                case ResourceType.WoodPlank:      mainCol = new Color(0.76f, 0.52f, 0.26f); accentCol = new Color(0.56f, 0.36f, 0.16f); break;
+                case ResourceType.Sawdust:        mainCol = new Color(0.88f, 0.74f, 0.44f); accentCol = new Color(0.72f, 0.56f, 0.28f); break;
+                case ResourceType.ReinforcedBeam: mainCol = new Color(0.48f, 0.32f, 0.18f); accentCol = new Color(0.66f, 0.72f, 0.78f); break;
+                case ResourceType.StoneBrick:     mainCol = new Color(0.56f, 0.60f, 0.66f); accentCol = new Color(0.36f, 0.40f, 0.46f); break;
+                case ResourceType.Gravel:         mainCol = new Color(0.48f, 0.50f, 0.52f); accentCol = new Color(0.68f, 0.70f, 0.72f); break;
+                case ResourceType.Sand:           mainCol = new Color(0.94f, 0.82f, 0.46f); accentCol = new Color(0.80f, 0.66f, 0.32f); break;
+                case ResourceType.SteelPlate:     mainCol = new Color(0.62f, 0.72f, 0.82f); accentCol = new Color(0.88f, 0.94f, 1.00f); break;
+            }
+
+            const int sz = 48;
+            var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            Color outline = new Color(0.08f, 0.10f, 0.14f, 1f);
+            Color clear = new Color(0f, 0f, 0f, 0f);
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    bool inBox = x >= 6 && x < sz - 6 && y >= 6 && y < sz - 6;
+                    if (!inBox) { tex.SetPixel(x, y, clear); continue; }
+                    bool border = x < 9 || x >= sz - 9 || y < 9 || y >= sz - 9;
+                    if (border) { tex.SetPixel(x, y, outline); continue; }
+                    bool stripe = (type == ResourceType.WoodPlank && (y == 20 || y == 30)) ||
+                                  (type == ResourceType.StoneBrick && (y == 24 || (x == 24 && y > 24) || (x == 16 && y < 24))) ||
+                                  (type == ResourceType.ReinforcedBeam && (x < 14 || x > sz - 15)) ||
+                                  (type == ResourceType.Glass && Mathf.Abs((x - y) - 6) < 3) ||
+                                  (type == ResourceType.SteelPlate && ((x < 13 && y < 13) || (x > sz - 14 && y > sz - 14) || (x < 13 && y > sz - 14) || (x > sz - 14 && y < 13))) ||
+                                  ((type == ResourceType.Sand || type == ResourceType.Gravel || type == ResourceType.Sawdust) && ((x * 7 + y * 13) % 11 < 3));
+                    Color c = stripe ? accentCol : (y > sz * 0.62f ? Color.Lerp(mainCol, Color.white, 0.18f) : mainCol);
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            tex.Apply();
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 48f);
+            _procIcons[type] = sp;
+            return sp;
         }
     }
 }

@@ -20,6 +20,12 @@ namespace CubicTycoon
         public bool HasChicken { get; private set; }
         public ResourceType ChickenType { get; private set; } = ResourceType.ChickenWood;
 
+        [Header("Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond)")]
+        public GameObject[] chickenModelPrefabs;
+        public Vector3 chickenLocalOffset = new Vector3(0f, 0.24f, 0f);
+        public float chickenVisualScale = 0.85f;
+        private GameObject _activeChickenVisual;
+
         public ResourceType OutputResourceType => ResourceNode.GetChickenDropResource(ChickenType);
         public int OutputCount { get; private set; }
         public float LayProgress { get; private set; }
@@ -76,6 +82,7 @@ namespace CubicTycoon
             HasChicken = true;
             ChickenType = chickenType;
             LayProgress = 0f;
+            RefreshChickenVisual();
             OnRoostChanged?.Invoke();
             SaveSystem.RequestImmediateSave();
             return true;
@@ -87,6 +94,7 @@ namespace CubicTycoon
             if (!HasChicken) return false;
             HasChicken = false;
             LayProgress = 0f;
+            RefreshChickenVisual();
             OnRoostChanged?.Invoke();
             SaveSystem.RequestImmediateSave();
             return true;
@@ -121,7 +129,43 @@ namespace CubicTycoon
             ChickenType = HasChicken ? chickenType : ResourceType.ChickenWood;
             OutputCount = Mathf.Clamp(outCount, 0, MAX_OUTPUT_BUFFER);
             LayProgress = Mathf.Clamp(progress, 0f, LAY_DURATION);
+            RefreshChickenVisual();
             OnRoostChanged?.Invoke();
+        }
+
+        public void RefreshChickenVisual()
+        {
+            if (_activeChickenVisual != null)
+            {
+                Destroy(_activeChickenVisual);
+                _activeChickenVisual = null;
+            }
+            if (!HasChicken || chickenModelPrefabs == null || chickenModelPrefabs.Length < 6) return;
+
+            int idx = GetChickenModelIndex(ChickenType);
+            GameObject prefab = chickenModelPrefabs[idx];
+            if (prefab == null) return;
+
+            _activeChickenVisual = Instantiate(prefab, transform);
+            _activeChickenVisual.name = "ActiveChicken_3D";
+            _activeChickenVisual.transform.localPosition = chickenLocalOffset;
+            _activeChickenVisual.transform.localRotation = Quaternion.identity;
+            _activeChickenVisual.transform.localScale = Vector3.one * chickenVisualScale;
+            foreach (var col in _activeChickenVisual.GetComponentsInChildren<Collider>(true))
+                Destroy(col);
+        }
+
+        public static int GetChickenModelIndex(ResourceType type)
+        {
+            switch (type)
+            {
+                case ResourceType.ChickenStone:   return 1;
+                case ResourceType.ChickenCoal:    return 2;
+                case ResourceType.ChickenCopper:  return 3;
+                case ResourceType.ChickenIron:    return 4;
+                case ResourceType.ChickenDiamond: return 5;
+                default:                          return 0;
+            }
         }
     }
 }

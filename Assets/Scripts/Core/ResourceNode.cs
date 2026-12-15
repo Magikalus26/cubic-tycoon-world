@@ -54,7 +54,20 @@ namespace CubicTycoon
         Building_AETerminal,
         Building_AEImportBus,
         Building_AEExportBus,
-        Building_AEInterfaceCraft
+        Building_AEInterfaceCraft,
+        // Stage 8 Early/Mid-Game Materials & 3 Basic Machines
+        Glass,
+        Charcoal,
+        WoodPlank,
+        Sawdust,
+        ReinforcedBeam,
+        StoneBrick,
+        Gravel,
+        Sand,
+        SteelPlate,
+        Building_CoalFurnace,
+        Building_WoodCutter,
+        Building_StoneCutter
     }
 
     /// <summary>
@@ -411,6 +424,9 @@ namespace CubicTycoon
                 case ResourceType.Building_AEImportBus:     kind = BuildableKind.AEImportBus;      return true;
                 case ResourceType.Building_AEExportBus:     kind = BuildableKind.AEExportBus;      return true;
                 case ResourceType.Building_AEInterfaceCraft:kind = BuildableKind.AEInterfaceCraft; return true;
+                case ResourceType.Building_CoalFurnace:     kind = BuildableKind.CoalFurnace;      return true;
+                case ResourceType.Building_WoodCutter:      kind = BuildableKind.WoodCutter;       return true;
+                case ResourceType.Building_StoneCutter:     kind = BuildableKind.StoneCutter;      return true;
                 default:
                     kind = BuildableKind.SmallChest;
                     return false;
@@ -449,6 +465,9 @@ namespace CubicTycoon
                 case BuildableKind.AEImportBus:      return ResourceType.Building_AEImportBus;
                 case BuildableKind.AEExportBus:      return ResourceType.Building_AEExportBus;
                 case BuildableKind.AEInterfaceCraft: return ResourceType.Building_AEInterfaceCraft;
+                case BuildableKind.CoalFurnace:      return ResourceType.Building_CoalFurnace;
+                case BuildableKind.WoodCutter:       return ResourceType.Building_WoodCutter;
+                case BuildableKind.StoneCutter:      return ResourceType.Building_StoneCutter;
                 default:                             return ResourceType.Building_Chest_Basic;
             }
         }
@@ -507,6 +526,18 @@ namespace CubicTycoon
                 case ResourceType.Building_AEImportBus:     return "Bus Import AE2";
                 case ResourceType.Building_AEExportBus:     return "Bus Export AE2";
                 case ResourceType.Building_AEInterfaceCraft:return "Interface Stock AE2";
+                case ResourceType.Glass:                    return "Verre";
+                case ResourceType.Charcoal:                 return "Charbon de Bois";
+                case ResourceType.WoodPlank:                return "Planche Cubique";
+                case ResourceType.Sawdust:                  return "Sciure";
+                case ResourceType.ReinforcedBeam:           return "Poutre Renforcée";
+                case ResourceType.StoneBrick:               return "Brique de Pierre";
+                case ResourceType.Gravel:                   return "Gravier";
+                case ResourceType.Sand:                     return "Sable";
+                case ResourceType.SteelPlate:               return "Plaque d'Acier";
+                case ResourceType.Building_CoalFurnace:     return "Four à Charbon";
+                case ResourceType.Building_WoodCutter:      return "Tailleuse de Bois";
+                case ResourceType.Building_StoneCutter:     return "Tailleuse de Pierre";
                 default:                          return "Ressource";
             }
         }

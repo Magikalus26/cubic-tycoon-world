@@ -102,6 +102,9 @@ namespace CubicTycoon
         public GameObject aeImportBusPrefab;
         public GameObject aeExportBusPrefab;
         public GameObject aeInterfaceCraftPrefab;
+        public GameObject coalFurnacePrefab;
+        public GameObject woodCutterPrefab;
+        public GameObject stoneCutterPrefab;
 
         [Header("Manual Save & Reset UI")]
         public Button saveButton;
@@ -529,6 +532,21 @@ namespace CubicTycoon
                 if (ifc == null) continue;
                 data.buildings.Add(new SavedBuildingData { buildingType = "AEInterfaceCraft", posX = ifc.transform.position.x, posY = ifc.transform.position.y, posZ = ifc.transform.position.z, rotY = ifc.transform.eulerAngles.y, tier = ifc.passiveEnabled ? 1 : 0, furnaceInType = (int)ifc.targetItem, furnaceInCount = ifc.targetStockThreshold, networkConfig = ifc.NetworkNode?.ExportSaveData() });
             }
+            foreach (var cf in FindObjectsByType<CoalFurnace>())
+            {
+                if (cf == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "CoalFurnace", posX = cf.transform.position.x, posY = cf.transform.position.y, posZ = cf.transform.position.z, rotY = cf.transform.eulerAngles.y, subMode = (int)cf.FuelType, coalStored = cf.FuelCount, burnTime = cf.BurnTimeRemaining, furnaceInType = (int)cf.InputType, furnaceInCount = cf.InputCount, furnaceOutType = (int)cf.OutputType, furnaceOutCount = cf.OutputCount, furnaceProgress = cf.SmeltProgress, networkConfig = cf.NetworkNode?.ExportSaveData() });
+            }
+            foreach (var wc in FindObjectsByType<WoodCutter>())
+            {
+                if (wc == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "WoodCutter", posX = wc.transform.position.x, posY = wc.transform.position.y, posZ = wc.transform.position.z, rotY = wc.transform.eulerAngles.y, energyStored = wc.EnergyStored, subMode = (int)wc.Mode, furnaceInCount = wc.InputWoodCount, furnaceOutType = (int)wc.StoredPrimaryType, furnaceOutCount = wc.PrimaryOutputCount, coalStored = wc.SawdustOutputCount, furnaceProgress = wc.CraftProgress, networkConfig = wc.NetworkNode?.ExportSaveData() });
+            }
+            foreach (var sc in FindObjectsByType<StoneCutter>())
+            {
+                if (sc == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "StoneCutter", posX = sc.transform.position.x, posY = sc.transform.position.y, posZ = sc.transform.position.z, rotY = sc.transform.eulerAngles.y, energyStored = sc.EnergyStored, subMode = (int)sc.Mode, furnaceInType = (int)sc.InputType, furnaceInCount = sc.InputCount, furnaceOutType = (int)sc.OutputType, furnaceOutCount = sc.OutputCount, furnaceProgress = sc.CutProgress, networkConfig = sc.NetworkNode?.ExportSaveData() });
+            }
 
             string json = JsonUtility.ToJson(data);
             PlayerPrefs.SetString(SAVE_PREF_KEY, json);
@@ -742,6 +760,24 @@ namespace CubicTycoon
                     {
                         spawned = Instantiate(aeInterfaceCraftPrefab, pos, rot);
                         spawned.GetComponent<AEInterfaceCraft>()?.Configure(b.tier > 0, (ResourceType)b.furnaceInType, b.furnaceInCount);
+                    }
+                    else if (b.buildingType == "CoalFurnace" && coalFurnacePrefab != null)
+                    {
+                        spawned = Instantiate(coalFurnacePrefab, pos, rot);
+                        spawned.name = "CoalFurnace_Saved";
+                        spawned.GetComponent<CoalFurnace>()?.RestoreState((ResourceType)b.subMode, b.coalStored, b.burnTime, (ResourceType)b.furnaceInType, b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
+                    }
+                    else if (b.buildingType == "WoodCutter" && woodCutterPrefab != null)
+                    {
+                        spawned = Instantiate(woodCutterPrefab, pos, rot);
+                        spawned.name = "WoodCutter_Saved";
+                        spawned.GetComponent<WoodCutter>()?.RestoreState(b.energyStored, b.subMode, b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.coalStored, b.furnaceProgress);
+                    }
+                    else if (b.buildingType == "StoneCutter" && stoneCutterPrefab != null)
+                    {
+                        spawned = Instantiate(stoneCutterPrefab, pos, rot);
+                        spawned.name = "StoneCutter_Saved";
+                        spawned.GetComponent<StoneCutter>()?.RestoreState(b.energyStored, b.subMode, (ResourceType)b.furnaceInType, b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
                     }
 
                     if (spawned != null && b.networkConfig != null)

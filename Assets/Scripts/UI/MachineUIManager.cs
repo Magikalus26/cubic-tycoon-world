@@ -32,6 +32,9 @@ namespace CubicTycoon
             ResourceType.Copper, ResourceType.Iron, ResourceType.Diamond,
             ResourceType.CopperDust, ResourceType.IronDust,
             ResourceType.CopperIngot, ResourceType.IronIngot, ResourceType.SteelIngot,
+            ResourceType.Glass, ResourceType.Charcoal, ResourceType.WoodPlank,
+            ResourceType.Sawdust, ResourceType.ReinforcedBeam, ResourceType.StoneBrick,
+            ResourceType.Gravel, ResourceType.Sand, ResourceType.SteelPlate,
             ResourceType.ChickenWood, ResourceType.ChickenStone, ResourceType.ChickenCoal,
             ResourceType.ChickenCopper, ResourceType.ChickenIron, ResourceType.ChickenDiamond
         };

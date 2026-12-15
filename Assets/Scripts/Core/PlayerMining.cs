@@ -94,6 +94,13 @@ namespace CubicTycoon
         public RoostSingle CurrentRoostSingle => _currentRoostSingle;
         public RoostBreeder CurrentRoostBreeder => _currentRoostBreeder;
         public RoostCollector CurrentRoostCollector => _currentRoostCollector;
+        public CoalFurnace CurrentCoalFurnace => _currentCoalFurnace;
+        public WoodCutter CurrentWoodCutter => _currentWoodCutter;
+        public StoneCutter CurrentStoneCutter => _currentStoneCutter;
+
+        [Header("Held 3D Cel-Shaded Chicken Visuals (Optional)")]
+        public Transform heldChickenPivot;
+        public GameObject[] heldChickenVisuals;
 
         private ResourceNode _currentTarget;
         private StorageChest _currentChest;
@@ -112,6 +119,9 @@ namespace CubicTycoon
         private AEImportBus _currentAEImportBus;
         private AEExportBus _currentAEExportBus;
         private AEInterfaceCraft _currentAEInterface;
+        private CoalFurnace _currentCoalFurnace;
+        private WoodCutter _currentWoodCutter;
+        private StoneCutter _currentStoneCutter;
         private DismantleableBuilding _currentDismantle;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
@@ -188,7 +198,10 @@ namespace CubicTycoon
         {
             ResourceType cardType = ResourceType.Wood;
             bool holdingCard = inventory != null && inventory.IsHoldingUpgradeCard(out cardType);
-            bool showPickaxe = !holdingCard && (inventory == null || inventory.IsPickaxeEquipped);
+            ResourceType heldChickenType = ResourceType.ChickenWood;
+            bool holdingChicken = !holdingCard && inventory != null && !inventory.IsPickaxeEquipped &&
+                                  inventory.TryGetHeldItem(out heldChickenType) && ResourceNode.IsChicken(heldChickenType);
+            bool showPickaxe = !holdingCard && !holdingChicken && (inventory == null || inventory.IsPickaxeEquipped);
 
             if (pickaxeRoot != null)
                 pickaxeRoot.gameObject.SetActive(showPickaxe);
@@ -202,6 +215,19 @@ namespace CubicTycoon
                 cardIronVisual.SetActive(holdingCard && cardType == ResourceType.CardIron);
             if (cardDiamondVisual != null)
                 cardDiamondVisual.SetActive(holdingCard && cardType == ResourceType.CardDiamond);
+
+            if (heldChickenPivot != null)
+                heldChickenPivot.gameObject.SetActive(holdingChicken);
+
+            if (heldChickenVisuals != null)
+            {
+                int activeIdx = holdingChicken ? RoostSingle.GetChickenModelIndex(heldChickenType) : -1;
+                for (int i = 0; i < heldChickenVisuals.Length; i++)
+                {
+                    if (heldChickenVisuals[i] != null)
+                        heldChickenVisuals[i].SetActive(i == activeIdx);
+                }
+            }
         }
 
         private void Update()
@@ -339,6 +365,12 @@ namespace CubicTycoon
                     if (ib != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEImportBus = ib; RecordDismantleHit(ib.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     AEInterfaceCraft ifc = col.GetComponentInParent<AEInterfaceCraft>() ?? col.GetComponentInChildren<AEInterfaceCraft>();
                     if (ifc != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentAEInterface = ifc; RecordDismantleHit(ifc.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    CoalFurnace cf = col.GetComponentInParent<CoalFurnace>() ?? col.GetComponentInChildren<CoalFurnace>();
+                    if (cf != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentCoalFurnace = cf; RecordDismantleHit(cf.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    WoodCutter wc = col.GetComponentInParent<WoodCutter>() ?? col.GetComponentInChildren<WoodCutter>();
+                    if (wc != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentWoodCutter = wc; RecordDismantleHit(wc.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    StoneCutter sc = col.GetComponentInParent<StoneCutter>() ?? col.GetComponentInChildren<StoneCutter>();
+                    if (sc != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentStoneCutter = sc; RecordDismantleHit(sc.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     DismantleableBuilding db = col.GetComponentInParent<DismantleableBuilding>() ?? col.GetComponentInChildren<DismantleableBuilding>();
                     if (db != null && !db.IsDismantled) { bestInteractDist = d; ClearInteractiveTargets(); _currentDismantle = db; _resolvedHitPoint = d > 0.001f ? _sphereHits[i].point : col.ClosestPoint(camPos); _resolvedHitNormal = d > 0.001f ? _sphereHits[i].normal : -camFwd; _hasValidHit = true; }
                 }
@@ -536,6 +568,21 @@ namespace CubicTycoon
                         if (targetNameText != null) targetNameText.text = _currentAEInterface.GetInteractionPrompt();
                         if (targetHealthFill != null) targetHealthFill.fillAmount = 1f;
                     }
+                    else if (_currentCoalFurnace != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentCoalFurnace.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentCoalFurnace.IsBurning ? _currentCoalFurnace.BurnNormalized : 0f;
+                    }
+                    else if (_currentWoodCutter != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentWoodCutter.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentWoodCutter.CraftProgressNormalized;
+                    }
+                    else if (_currentStoneCutter != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentStoneCutter.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentStoneCutter.EnergyStored / Mathf.Max(1f, _currentStoneCutter.EnergyCapacity);
+                    }
                     else if (_currentStation != null)
                     {
                         if (targetNameText != null) targetNameText.text = _currentStation.GetInteractionPrompt();
@@ -573,7 +620,8 @@ namespace CubicTycoon
             _currentGenerator != null || _currentCrusher != null || _currentSawmill != null ||
             _currentRoostSingle != null || _currentRoostBreeder != null || _currentRoostCollector != null ||
             _currentAEDriveBay != null || _currentAETerminal != null || _currentAEController != null ||
-            _currentAEExportBus != null || _currentAEImportBus != null || _currentAEInterface != null;
+            _currentAEExportBus != null || _currentAEImportBus != null || _currentAEInterface != null ||
+            _currentCoalFurnace != null || _currentWoodCutter != null || _currentStoneCutter != null;
 
         private void ClearInteractiveTargets()
         {
@@ -593,6 +641,9 @@ namespace CubicTycoon
             _currentAEExportBus = null;
             _currentAEImportBus = null;
             _currentAEInterface = null;
+            _currentCoalFurnace = null;
+            _currentWoodCutter = null;
+            _currentStoneCutter = null;
             _currentDismantle = null;
         }
 
@@ -622,6 +673,9 @@ namespace CubicTycoon
             if (_currentAEExportBus != null) return _currentAEExportBus.gameObject;
             if (_currentAEImportBus != null) return _currentAEImportBus.gameObject;
             if (_currentAEInterface != null) return _currentAEInterface.gameObject;
+            if (_currentCoalFurnace != null) return _currentCoalFurnace.gameObject;
+            if (_currentWoodCutter != null) return _currentWoodCutter.gameObject;
+            if (_currentStoneCutter != null) return _currentStoneCutter.gameObject;
             return null;
         }
 
@@ -794,6 +848,21 @@ namespace CubicTycoon
             {
                 var aeu = FindAnyObjectByType<AEUIManager>();
                 if (aeu != null) { aeu.OpenInterfaceCraft(_currentAEInterface); return true; }
+            }
+            if (_currentCoalFurnace != null)
+            {
+                BasicMachinesUIManager.EnsureInstance().OpenCoalFurnace(_currentCoalFurnace);
+                return true;
+            }
+            if (_currentWoodCutter != null)
+            {
+                BasicMachinesUIManager.EnsureInstance().OpenWoodCutter(_currentWoodCutter);
+                return true;
+            }
+            if (_currentStoneCutter != null)
+            {
+                BasicMachinesUIManager.EnsureInstance().OpenStoneCutter(_currentStoneCutter);
+                return true;
             }
             if (_currentStation != null) return InteractWithCurrentStation();
             if (_currentChest != null) return InteractWithCurrentChest();

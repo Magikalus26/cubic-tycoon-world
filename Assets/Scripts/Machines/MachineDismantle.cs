@@ -106,6 +106,9 @@ namespace CubicTycoon
             if (GetComponent<AEImportBus>() != null)      return ResourceType.Building_AEImportBus;
             if (GetComponent<AEExportBus>() != null)      return ResourceType.Building_AEExportBus;
             if (GetComponent<AEInterfaceCraft>() != null) return ResourceType.Building_AEInterfaceCraft;
+            if (GetComponent<CoalFurnace>() != null)      return ResourceType.Building_CoalFurnace;
+            if (GetComponent<WoodCutter>() != null)       return ResourceType.Building_WoodCutter;
+            if (GetComponent<StoneCutter>() != null)      return ResourceType.Building_StoneCutter;
 
             return ResourceType.Building_Chest_Basic;
         }
@@ -123,7 +126,8 @@ namespace CubicTycoon
                        t == ResourceType.Building_Chest_Diamond ||
                        t == ResourceType.Building_WaterWheel ||
                        t == ResourceType.Building_RoostSingle ||
-                       t == ResourceType.Building_RoostBreeder;
+                       t == ResourceType.Building_RoostBreeder ||
+                       t == ResourceType.Building_WoodCutter;
             }
         }
 
@@ -367,6 +371,29 @@ namespace CubicTycoon
                     var cell = aeBay.RemoveCell(i);
                     if (cell != null) cellsOut.Add(cell);
                 }
+            }
+
+            // CoalFurnace (fuel + input + output)
+            if (GetComponent<CoalFurnace>() is CoalFurnace cf)
+            {
+                if (cf.FuelCount > 0) stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = cf.FuelType, count = cf.FuelCount });
+                if (cf.InputCount > 0) stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = cf.InputType, count = cf.InputCount });
+                if (cf.OutputCount > 0) stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = cf.OutputType, count = cf.OutputCount });
+            }
+
+            // WoodCutter (input wood + primary output + sawdust)
+            if (GetComponent<WoodCutter>() is WoodCutter wc)
+            {
+                if (wc.InputWoodCount > 0) stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Wood, count = wc.InputWoodCount });
+                if (wc.PrimaryOutputCount > 0) stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = wc.StoredPrimaryType, count = wc.PrimaryOutputCount });
+                if (wc.SawdustOutputCount > 0) stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Sawdust, count = wc.SawdustOutputCount });
+            }
+
+            // StoneCutter (input + output)
+            if (GetComponent<StoneCutter>() is StoneCutter sc)
+            {
+                if (sc.InputCount > 0) stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = sc.InputType, count = sc.InputCount });
+                if (sc.OutputCount > 0) stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = sc.OutputType, count = sc.OutputCount });
             }
 
             // ElectricFurnace

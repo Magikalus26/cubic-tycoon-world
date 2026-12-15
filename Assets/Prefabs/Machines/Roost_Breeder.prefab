@@ -109,6 +109,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.RoostBreeder
   energyCapacity: 2000
+  chickenModelPrefabs:
+  - {fileID: 6776341575920742872, guid: a9204dc5727fef846afe64e9eaa7c03d, type: 3}
+  - {fileID: 8712767977733206098, guid: bfc560fa18ab47a4d8ca060c910a2807, type: 3}
+  - {fileID: 6622598657698567550, guid: 87978f38686fb9541a4092824b4cf87a, type: 3}
+  - {fileID: 7082801024109443347, guid: 5fbba82d04678d34d8d6d3d3efa33649, type: 3}
+  - {fileID: 5897779189616091940, guid: 038f662ed1acc954ca9e79289cbc92a4, type: 3}
+  - {fileID: 1120360739993796498, guid: 9e0b4bb0a300aa74e94fe00aea433e4a, type: 3}
+  parentAOffset: {x: -0.36, y: 0.24, z: 0}
+  parentBOffset: {x: 0.36, y: 0.24, z: 0}
+  chickenVisualScale: 0.72
 --- !u!114 &229467208476146168
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -30,6 +30,14 @@ namespace CubicTycoon
         public bool HasParentB { get; private set; }
         public ResourceType ParentB { get; private set; } = ResourceType.ChickenStone;
 
+        [Header("Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond)")]
+        public GameObject[] chickenModelPrefabs;
+        public Vector3 parentAOffset = new Vector3(-0.36f, 0.24f, 0f);
+        public Vector3 parentBOffset = new Vector3( 0.36f, 0.24f, 0f);
+        public float chickenVisualScale = 0.72f;
+        private GameObject _visualA;
+        private GameObject _visualB;
+
         public bool HasOffspring => OffspringCount > 0;
         public ResourceType OffspringType { get; private set; } = ResourceType.ChickenCoal;
         public int OffspringCount { get; private set; }
@@ -131,6 +139,7 @@ namespace CubicTycoon
             else return false;
 
             BreedProgress = 0f;
+            RefreshChickenVisuals();
             OnBreederChanged?.Invoke();
             SaveSystem.RequestImmediateSave();
             return true;
@@ -142,6 +151,7 @@ namespace CubicTycoon
             HasParentA = true;
             ParentA = chickenType;
             BreedProgress = 0f;
+            RefreshChickenVisuals();
             OnBreederChanged?.Invoke();
             SaveSystem.RequestImmediateSave();
             return true;
@@ -153,6 +163,7 @@ namespace CubicTycoon
             HasParentB = true;
             ParentB = chickenType;
             BreedProgress = 0f;
+            RefreshChickenVisuals();
             OnBreederChanged?.Invoke();
             SaveSystem.RequestImmediateSave();
             return true;
@@ -163,6 +174,7 @@ namespace CubicTycoon
             t = ParentA;
             if (!HasParentA) return false;
             HasParentA = false; BreedProgress = 0f;
+            RefreshChickenVisuals();
             OnBreederChanged?.Invoke(); SaveSystem.RequestImmediateSave();
             return true;
         }
@@ -172,6 +184,7 @@ namespace CubicTycoon
             t = ParentB;
             if (!HasParentB) return false;
             HasParentB = false; BreedProgress = 0f;
+            RefreshChickenVisuals();
             OnBreederChanged?.Invoke(); SaveSystem.RequestImmediateSave();
             return true;
         }
@@ -203,7 +216,29 @@ namespace CubicTycoon
             OffspringType = outType;
             OffspringCount = Mathf.Clamp(outCount, 0, MAX_OFFSPRING_STACK);
             BreedProgress = Mathf.Clamp(progress, 0f, BREED_DURATION);
+            RefreshChickenVisuals();
             OnBreederChanged?.Invoke();
+        }
+
+        public void RefreshChickenVisuals()
+        {
+            SwapVisual(ref _visualA, HasParentA, ParentA, parentAOffset, Quaternion.Euler(0f, 18f, 0f), "ParentA_Chicken3D");
+            SwapVisual(ref _visualB, HasParentB, ParentB, parentBOffset, Quaternion.Euler(0f, -18f, 0f), "ParentB_Chicken3D");
+        }
+
+        private void SwapVisual(ref GameObject slot, bool active, ResourceType type, Vector3 offset, Quaternion rot, string objName)
+        {
+            if (slot != null) { Destroy(slot); slot = null; }
+            if (!active || chickenModelPrefabs == null || chickenModelPrefabs.Length < 6) return;
+            GameObject prefab = chickenModelPrefabs[RoostSingle.GetChickenModelIndex(type)];
+            if (prefab == null) return;
+            slot = Instantiate(prefab, transform);
+            slot.name = objName;
+            slot.transform.localPosition = offset;
+            slot.transform.localRotation = rot;
+            slot.transform.localScale = Vector3.one * chickenVisualScale;
+            foreach (var col in slot.GetComponentsInChildren<Collider>(true))
+                Destroy(col);
         }
     }
 }

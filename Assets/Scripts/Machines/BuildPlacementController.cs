@@ -29,7 +29,10 @@ namespace CubicTycoon
         AETerminal,
         AEImportBus,
         AEExportBus,
-        AEInterfaceCraft
+        AEInterfaceCraft,
+        CoalFurnace,
+        WoodCutter,
+        StoneCutter
     }
 
     /// <summary>
@@ -70,6 +73,9 @@ namespace CubicTycoon
         public GameObject aeImportBusPrefab;
         public GameObject aeExportBusPrefab;
         public GameObject aeInterfaceCraftPrefab;
+        public GameObject coalFurnacePrefab;
+        public GameObject woodCutterPrefab;
+        public GameObject stoneCutterPrefab;
 
         [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
@@ -96,6 +102,9 @@ namespace CubicTycoon
         public RoostBreeder LastPlacedRoostBreeder { get; private set; }
         public RoostCollector LastPlacedRoostCollector { get; private set; }
         public OreCrusher LastPlacedCrusher { get; private set; }
+        public CoalFurnace LastPlacedCoalFurnace { get; private set; }
+        public WoodCutter LastPlacedWoodCutter { get; private set; }
+        public StoneCutter LastPlacedStoneCutter { get; private set; }
 
         private readonly Dictionary<BuildableKind, GameObject> _ghostCache = new Dictionary<BuildableKind, GameObject>();
         private GameObject _activeGhost;
@@ -306,6 +315,9 @@ namespace CubicTycoon
                 case BuildableKind.AEImportBus:      return aeImportBusPrefab;
                 case BuildableKind.AEExportBus:      return aeExportBusPrefab;
                 case BuildableKind.AEInterfaceCraft: return aeInterfaceCraftPrefab;
+                case BuildableKind.CoalFurnace:      return coalFurnacePrefab;
+                case BuildableKind.WoodCutter:       return woodCutterPrefab;
+                case BuildableKind.StoneCutter:      return stoneCutterPrefab;
                 default:                             return ghostVisualPrefab;
             }
         }
@@ -335,6 +347,9 @@ namespace CubicTycoon
                 case BuildableKind.AEImportBus:      return aeImportBusPrefab;
                 case BuildableKind.AEExportBus:      return aeExportBusPrefab;
                 case BuildableKind.AEInterfaceCraft: return aeInterfaceCraftPrefab;
+                case BuildableKind.CoalFurnace:      return coalFurnacePrefab;
+                case BuildableKind.WoodCutter:       return woodCutterPrefab;
+                case BuildableKind.StoneCutter:      return stoneCutterPrefab;
                 default:                             return storageChestPrefab;
             }
         }
@@ -493,6 +508,18 @@ namespace CubicTycoon
                 case BuildableKind.AEImportBus:      toast = "Bus d'Import AE2 posé !"; break;
                 case BuildableKind.AEExportBus:      toast = "Bus d'Export AE2 posé !"; break;
                 case BuildableKind.AEInterfaceCraft: toast = "Interface Stock Passif AE2 posée !"; break;
+                case BuildableKind.CoalFurnace:
+                    LastPlacedCoalFurnace = placed.GetComponent<CoalFurnace>();
+                    toast = "Four à Charbon posé ! (0 FE • Cuisson au Charbon/Bois)";
+                    break;
+                case BuildableKind.WoodCutter:
+                    LastPlacedWoodCutter = placed.GetComponent<WoodCutter>();
+                    toast = "Tailleuse de Bois posée ! (Planches, Sciure & Poutres)";
+                    break;
+                case BuildableKind.StoneCutter:
+                    LastPlacedStoneCutter = placed.GetComponent<StoneCutter>();
+                    toast = "Tailleuse de Pierre posée ! (Briques, Gravier, Sable & Acier)";
+                    break;
             }
 
             // Notify all wireless Logistics Nodes that a new machine/chest/module was placed!
