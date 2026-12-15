@@ -585,6 +585,13 @@ namespace CubicTycoon
                 Vector3 lp = ch.localPosition;
                 lp.y = 0.24f + hop;
                 ch.localPosition = lp;
+
+                // Flap articulated Wing_L & Wing_R smoothly in rhythm with the hop!
+                float flapDeg = (12f + Mathf.Abs(Mathf.Sin(phase * 1.8f)) * 34f) * _workBlend;
+                Transform wl = ch.Find("Wing_L");
+                Transform wr = ch.Find("Wing_R");
+                if (wl != null) wl.localRotation = Quaternion.Euler(0f, 0f, -flapDeg);
+                if (wr != null) wr.localRotation = Quaternion.Euler(0f, 0f,  flapDeg);
             }
         }
 

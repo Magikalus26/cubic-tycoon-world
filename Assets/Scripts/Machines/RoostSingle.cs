@@ -149,7 +149,7 @@ namespace CubicTycoon
             _activeChickenVisual = Instantiate(prefab, transform);
             _activeChickenVisual.name = "ActiveChicken_3D";
             _activeChickenVisual.transform.localPosition = chickenLocalOffset;
-            _activeChickenVisual.transform.localRotation = Quaternion.identity;
+            _activeChickenVisual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             _activeChickenVisual.transform.localScale = Vector3.one * chickenVisualScale;
             foreach (var col in _activeChickenVisual.GetComponentsInChildren<Collider>(true))
                 Destroy(col);

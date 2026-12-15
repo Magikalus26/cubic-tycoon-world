@@ -1,96 +1,99 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &7082801024109443347
-GameObject:
+--- !u!1001 &7203452633417659634
+PrefabInstance:
   m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2214773141425560378}
-  - component: {fileID: 3143266313662651407}
-  - component: {fileID: 122344866053883334}
-  m_Layer: 0
-  m_Name: Chicken_Copper
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2214773141425560378
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7082801024109443347}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &3143266313662651407
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7082801024109443347}
-  m_Mesh: {fileID: 4618671660527011814, guid: e6e57f74958c89a4786c13dd9377395b, type: 3}
---- !u!23 &122344866053883334
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7082801024109443347}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 4cd0254a88d72fe438887436b2f50f1e, type: 2}
-  - {fileID: 2100000, guid: 3d555552d0be2df40ba48b5736128d3e, type: 2}
-  - {fileID: 2100000, guid: 74ad61e7a83011a489a301327aede13f, type: 2}
-  - {fileID: 2100000, guid: 96ba8a492e87df444aa23828fa3f5948, type: 2}
-  - {fileID: 2100000, guid: 4bcc88940049d1d4aa58a6b2f6fb8d69, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8562424224368279678, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 7e3d36b5d217c9247bfac91fa3e0510a, type: 2}
+    - target: {fileID: -8562424224368279678, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 66169dcb296869746af7cf25cebc2431, type: 2}
+    - target: {fileID: -7511558181221131132, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 7e3d36b5d217c9247bfac91fa3e0510a, type: 2}
+    - target: {fileID: -7511558181221131132, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 66169dcb296869746af7cf25cebc2431, type: 2}
+    - target: {fileID: -7511558181221131132, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 48976c1058f0a3d438bab679cd7cb4c3, type: 2}
+    - target: {fileID: -7511558181221131132, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f5ba0461b8070964ca0e98198673b240, type: 2}
+    - target: {fileID: -7511558181221131132, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[4]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 53476eae3eab90a49a2d92a9f02553f8, type: 2}
+    - target: {fileID: -7511558181221131132, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[5]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 951735c3f7a767947ad1fe2c9c4bbb8d, type: 2}
+    - target: {fileID: 919132149155446097, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: m_Name
+      value: Chicken_Copper
+      objectReference: {fileID: 0}
+    - target: {fileID: 1277206959257944305, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 7e3d36b5d217c9247bfac91fa3e0510a, type: 2}
+    - target: {fileID: 1277206959257944305, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 66169dcb296869746af7cf25cebc2431, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e3c5c727a9810384fbc9ed6bd29c3110, type: 3}
