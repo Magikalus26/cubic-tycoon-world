@@ -428,6 +428,7 @@ namespace CubicTycoon
             if (placeWaterWheelButton != null) placeWaterWheelButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WaterWheel));
 
             if (inventory != null) inventory.OnInventoryChanged += OnInventoryChangedHandler;
+            UIScaleManager.OnUIScaleChanged += HandleUIScaleChanged;
             if (buildMenuPanel != null) buildMenuPanel.SetActive(false);
             OnTabChanged(0);
         }
@@ -436,6 +437,18 @@ namespace CubicTycoon
         {
             if (Instance == this) Instance = null;
             if (inventory != null) inventory.OnInventoryChanged -= OnInventoryChangedHandler;
+            UIScaleManager.OnUIScaleChanged -= HandleUIScaleChanged;
+        }
+
+        private void HandleUIScaleChanged(UIScaleManager mgr)
+        {
+            RefreshUI();
+            if (IsBuildMenuOpen)
+            {
+                RebuildActiveTabCards();
+                if (_activeTabScrollRect != null && _activeTabScrollRect.content != null)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(_activeTabScrollRect.content);
+            }
         }
 
         private void OnInventoryChangedHandler()
@@ -1113,6 +1126,21 @@ namespace CubicTycoon
 
         private void RefreshCostPills(Transform pillsRow, List<ResourceCost> costs)
         {
+            var scaleMgr = UIScaleManager.Instance ?? UIScaleManager.EnsureInstance();
+            float icoSize = scaleMgr != null ? scaleMgr.PillIconSize : 26f;
+            int cntFontSize = scaleMgr != null ? scaleMgr.PillFontSize : 15;
+            float pillHeight = scaleMgr != null ? scaleMgr.PillHeight : 32f;
+
+            // Convert rigid single-row HorizontalLayoutGroup on CostPills to auto-wrapping FlowLayoutGroup
+            // so 3-4 ingredient recipes wrap cleanly onto 2 rows in Large / Portrait mode!
+            var oldHlg = pillsRow.GetComponent<HorizontalLayoutGroup>();
+            if (oldHlg != null) DestroyImmediate(oldHlg);
+            var flow = pillsRow.GetComponent<FlowLayoutGroup>();
+            if (flow == null) flow = pillsRow.gameObject.AddComponent<FlowLayoutGroup>();
+            flow.spacingX = 8f;
+            flow.spacingY = 6f;
+            flow.padding = new RectOffset(0, 0, 2, 2);
+
             int needed = costs.Count;
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
@@ -1126,27 +1154,16 @@ namespace CubicTycoon
                     go.transform.SetParent(pillsRow, false);
                     go.GetComponent<Image>().color = new Color(0.07f, 0.11f, 0.18f, 0.92f);
                     var hlg = go.GetComponent<HorizontalLayoutGroup>();
-                    hlg.padding = new RectOffset(6, 8, 2, 2);
-                    hlg.spacing = 5f;
+                    hlg.padding = new RectOffset(7, 9, 3, 3);
+                    hlg.spacing = 6f;
                     hlg.childAlignment = TextAnchor.MiddleLeft;
                     hlg.childControlWidth = true;
                     hlg.childControlHeight = true;
                     hlg.childForceExpandWidth = false;
                     hlg.childForceExpandHeight = false;
-                    var ple = go.GetComponent<LayoutElement>();
-                    ple.preferredHeight = 24f;
-                    ple.minHeight = 24f;
-                    ple.flexibleWidth = 0f;
 
                     var icoGo = new GameObject("Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
                     icoGo.transform.SetParent(go.transform, false);
-                    var icoRt = icoGo.GetComponent<RectTransform>();
-                    icoRt.sizeDelta = new Vector2(18f, 18f);
-                    var icoLe = icoGo.GetComponent<LayoutElement>();
-                    icoLe.minWidth = 18f;
-                    icoLe.preferredWidth = 18f;
-                    icoLe.minHeight = 18f;
-                    icoLe.preferredHeight = 18f;
                     var icoImg = icoGo.GetComponent<Image>();
                     icoImg.preserveAspect = true;
                     icoImg.raycastTarget = false;
@@ -1155,16 +1172,12 @@ namespace CubicTycoon
                     txtGo.transform.SetParent(go.transform, false);
                     var t = txtGo.GetComponent<Text>();
                     t.font = font;
-                    t.fontSize = 12;
                     t.fontStyle = FontStyle.Bold;
                     t.alignment = TextAnchor.MiddleLeft;
                     t.supportRichText = true;
                     t.horizontalOverflow = HorizontalWrapMode.Overflow;
                     t.verticalOverflow = VerticalWrapMode.Overflow;
                     t.raycastTarget = false;
-                    var tLe = txtGo.GetComponent<LayoutElement>();
-                    tLe.minHeight = 18f;
-                    tLe.preferredHeight = 18f;
                     pill = go.transform;
                 }
 
@@ -1172,25 +1185,83 @@ namespace CubicTycoon
                 var c = costs[i];
                 int owned = GetScannedCount(c.resourceType);
                 bool ok = owned >= c.amount;
+                string countStr = $"{owned}/{c.amount}";
 
-                var iconImg = pill.Find("Icon")?.GetComponent<Image>();
-                if (iconImg != null)
+                // Dynamic UIScaleManager sizing on pill, icon & counter text (36x36 icons in Grand mode!)
+                float estTextW = Mathf.Max(34f, countStr.Length * (cntFontSize * 0.66f) + 6f);
+                float totalPillW = 16f + icoSize + 6f + estTextW;
+                var ple = pill.GetComponent<LayoutElement>() ?? pill.gameObject.AddComponent<LayoutElement>();
+                ple.minWidth = totalPillW;
+                ple.preferredWidth = totalPillW;
+                ple.minHeight = pillHeight;
+                ple.preferredHeight = pillHeight;
+                ple.flexibleWidth = 0f;
+                if (pill is RectTransform pillRt) pillRt.sizeDelta = new Vector2(totalPillW, pillHeight);
+
+                var iconTr = pill.Find("Icon");
+                if (iconTr != null)
                 {
-                    Sprite sp = inventory.GetIcon(c.resourceType);
-                    iconImg.sprite = sp;
-                    iconImg.color = sp != null ? Color.white : new Color(1f, 1f, 1f, 0.25f);
+                    if (iconTr is RectTransform irt) irt.sizeDelta = new Vector2(icoSize, icoSize);
+                    var ile = iconTr.GetComponent<LayoutElement>() ?? iconTr.gameObject.AddComponent<LayoutElement>();
+                    ile.minWidth = icoSize; ile.preferredWidth = icoSize;
+                    ile.minHeight = icoSize; ile.preferredHeight = icoSize;
+                    var iconImg = iconTr.GetComponent<Image>();
+                    if (iconImg != null)
+                    {
+                        Sprite sp = inventory.GetIcon(c.resourceType);
+                        iconImg.sprite = sp;
+                        iconImg.color = sp != null ? Color.white : new Color(1f, 1f, 1f, 0.25f);
+                    }
                 }
 
-                var cntText = pill.Find("Count")?.GetComponent<Text>();
-                if (cntText != null)
+                var cntTr = pill.Find("Count");
+                if (cntTr != null)
                 {
-                    cntText.color = ok ? new Color(0.42f, 1.0f, 0.48f) : new Color(1.0f, 0.44f, 0.40f);
-                    cntText.text = $"{owned}/{c.amount}";
+                    var tle = cntTr.GetComponent<LayoutElement>() ?? cntTr.gameObject.AddComponent<LayoutElement>();
+                    tle.minWidth = estTextW; tle.preferredWidth = estTextW;
+                    tle.minHeight = icoSize; tle.preferredHeight = icoSize;
+                    var cntText = cntTr.GetComponent<Text>();
+                    if (cntText != null)
+                    {
+                        cntText.fontSize = cntFontSize;
+                        cntText.color = ok ? new Color(0.42f, 1.0f, 0.48f) : new Color(1.0f, 0.44f, 0.40f);
+                        cntText.text = countStr;
+                    }
                 }
             }
 
             for (int i = needed; i < pillsRow.childCount; i++)
                 pillsRow.GetChild(i).gameObject.SetActive(false);
+
+            // Dynamic anti-overflow sizing for CostPills row + parent Card height & word-wrapping
+            int approxRows = (needed >= 3 && scaleMgr != null && scaleMgr.EffectiveProfile == UIResolvedProfile.Large) ? 2 : 1;
+            float pillsBlockH = approxRows * pillHeight + Mathf.Max(0, approxRows - 1) * 8f + 6f;
+            var pillsLe = pillsRow.GetComponent<LayoutElement>() ?? pillsRow.gameObject.AddComponent<LayoutElement>();
+            pillsLe.minHeight = pillsBlockH;
+            pillsLe.preferredHeight = pillsBlockH;
+
+            Transform cardRoot = pillsRow.parent;
+            if (cardRoot != null && cardRoot.name.IndexOf("Info", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                cardRoot = cardRoot.parent;
+            if (cardRoot != null && scaleMgr != null)
+            {
+                float cardH = Mathf.Max(scaleMgr.CardMinHeight, 68f + pillsBlockH + (approxRows > 1 ? 18f : 8f));
+                var cardLe = cardRoot.GetComponent<LayoutElement>() ?? cardRoot.gameObject.AddComponent<LayoutElement>();
+                cardLe.minHeight = cardH;
+                cardLe.preferredHeight = cardH;
+                foreach (var txt in cardRoot.GetComponentsInChildren<Text>(true))
+                {
+                    if (txt.transform.IsChildOf(pillsRow) || txt.GetComponentInParent<Button>() != null) continue;
+                    txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    txt.verticalOverflow = VerticalWrapMode.Overflow;
+                    if (txt.name.IndexOf("Title", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        txt.name.IndexOf("Name", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        txt.fontSize = scaleMgr.CardTitleFontSize;
+                    else if (txt.name.IndexOf("Desc", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                             txt.name.IndexOf("Sub", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        txt.fontSize = scaleMgr.CardDescFontSize;
+                }
+            }
 
             if (pillsRow is RectTransform prt)
                 LayoutRebuilder.ForceRebuildLayoutImmediate(prt);

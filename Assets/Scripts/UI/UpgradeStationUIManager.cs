@@ -128,6 +128,59 @@ namespace CubicTycoon
             _audioSource.spatialBlend = 0f;
             _audioSource.volume = 0.65f;
             _craftClip = CreateCraftChimeClip();
+            UIScaleManager.OnUIScaleChanged += HandleUIScaleChanged;
+        }
+
+        private void HandleUIScaleChanged(UIScaleManager mgr)
+        {
+            ApplyScaleToCards(mgr);
+            if (IsStationUIOpen)
+            {
+                RefreshUI();
+                RebuildActiveTabCards();
+            }
+        }
+
+        private void ApplyScaleToCards(UIScaleManager mgr)
+        {
+            if (mgr == null || stationPanelRoot == null) return;
+            float cardH = mgr.CardMinHeight;
+            int titleSize = mgr.CardTitleFontSize;
+            int costSize = Mathf.Max(13, mgr.PillFontSize - 1);
+
+            if (tabPages != null)
+            {
+                for (int p = 0; p < tabPages.Length; p++)
+                {
+                    var page = tabPages[p];
+                    if (page == null) continue;
+                    var sr = page.GetComponentInChildren<ScrollRect>(true);
+                    Transform container = (sr != null && sr.content != null) ? sr.content : page.transform;
+                    for (int i = 0; i < container.childCount; i++)
+                    {
+                        var card = container.GetChild(i);
+                        if (card == null || card.name.StartsWith("DiskCat_")) continue;
+                        var le = card.GetComponent<LayoutElement>();
+                        if (le != null)
+                        {
+                            le.minHeight = cardH * 0.86f;
+                            le.preferredHeight = cardH * 0.90f;
+                        }
+                        foreach (var txt in card.GetComponentsInChildren<Text>(true))
+                        {
+                            if (txt.GetComponentInParent<Button>() != null) continue;
+                            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                            txt.verticalOverflow = VerticalWrapMode.Overflow;
+                            if (txt.name.IndexOf("Cost", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                                txt.fontSize = costSize;
+                            else
+                                txt.fontSize = titleSize;
+                        }
+                    }
+                    if (container is RectTransform crt)
+                        LayoutRebuilder.ForceRebuildLayoutImmediate(crt);
+                }
+            }
         }
 
         private void ResolveReferences()
@@ -183,6 +236,7 @@ namespace CubicTycoon
 
         private void OnDestroy()
         {
+            UIScaleManager.OnUIScaleChanged -= HandleUIScaleChanged;
             if (inventory != null) inventory.OnInventoryChanged -= RefreshUI;
         }
 

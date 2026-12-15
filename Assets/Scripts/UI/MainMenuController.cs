@@ -137,6 +137,10 @@ namespace CubicTycoon
             InitSettingsControls();
             ApplyTouchControlsVisibility();
 
+            // Initialize persistent UIScaleManager & embed Display Options (Auto/Petit/Moyen/Grand) inside Settings modal!
+            UIScaleManager.EnsureInstance().ApplyScaleNow(force: true);
+            DisplayOptionsPanel.EnsureInSettings(settingsPanelRoot);
+
             // Launch cleanly into Main Menu with scenic island orbit
             EnterMainMenu();
         }
@@ -319,7 +323,9 @@ namespace CubicTycoon
                 UpdateSensitivityLabel(touchLookArea.TouchSensitivity);
             }
             UpdateTouchToggleVisual();
+            DisplayOptionsPanel.EnsureInSettings(settingsPanelRoot)?.RefreshVisuals();
             settingsPanelRoot.SetActive(true);
+            settingsPanelRoot.transform.SetAsLastSibling();
         }
 
         public void CloseSettings()

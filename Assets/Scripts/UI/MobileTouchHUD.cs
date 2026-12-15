@@ -65,8 +65,19 @@ namespace CubicTycoon
                 if (interactButtonImage == null) interactButtonImage = interactButton.GetComponent<Image>();
             }
             ResolveResponsiveRefs();
+            UIScaleManager.OnUIScaleChanged += HandleUIScaleChanged;
             ApplyResponsiveLayout(force: true);
             SetInteractTargetState(false, "INTERAGIR", _interactAccent);
+        }
+
+        private void OnDestroy()
+        {
+            UIScaleManager.OnUIScaleChanged -= HandleUIScaleChanged;
+        }
+
+        private void HandleUIScaleChanged(UIScaleManager mgr)
+        {
+            ApplyResponsiveLayout(force: true);
         }
 
         private void ResolveResponsiveRefs()
@@ -176,57 +187,50 @@ namespace CubicTycoon
                 return;
             _lastLayoutScreen = new Vector2Int(sw, sh);
 
-            // Ensure CanvasScaler matches iPhone 16e reference (1170x2532, Match=0.5)
-            Canvas parentCanvas = GetComponentInParent<Canvas>();
-            if (parentCanvas != null)
-            {
-                var scaler = parentCanvas.GetComponent<CanvasScaler>();
-                if (scaler != null)
-                {
-                    scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                    scaler.referenceResolution = new Vector2(1170f, 2532f);
-                    scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-                    scaler.matchWidthOrHeight = 0.5f;
-                }
-            }
-
+            // Let UIScaleManager own CanvasScaler.referenceResolution; adapt HUD sizing cleanly if scaled width narrows in Grand Portrait!
             bool isPortrait = sh > sw;
+            float safeW = 1170f;
+            if (transform is RectTransform selfRt && selfRt.rect.width > 100f)
+                safeW = selfRt.rect.width;
+            float portraitFit = isPortrait ? Mathf.Clamp(safeW / 1140f, 0.78f, 1.0f) : 1.0f;
 
-            // 1. Top HUD buttons (generous 82px Portrait / 74px Landscape below Dynamic Island SafeArea)
-            float topH = isPortrait ? 84f : 74f;
-            float topY = isPortrait ? -28f : -18f;
+            // 1. Top HUD buttons (generous 82px Portrait / 74px Landscape below Dynamic Island SafeArea, zero collision in Grand mode!)
+            float topH = (isPortrait ? 82f : 74f) * portraitFit;
+            float topY = isPortrait ? -26f : -18f;
+            float sidePad = 18f * portraitFit;
+            float btnGap = 14f * portraitFit;
             if (pauseHudRect != null)
             {
                 pauseHudRect.anchorMin = new Vector2(0f, 1f);
                 pauseHudRect.anchorMax = new Vector2(0f, 1f);
                 pauseHudRect.pivot = new Vector2(0f, 1f);
                 pauseHudRect.sizeDelta = new Vector2(topH, topH);
-                pauseHudRect.anchoredPosition = new Vector2(20f, topY);
+                pauseHudRect.anchoredPosition = new Vector2(sidePad, topY);
             }
             if (skillsHudRect != null)
             {
                 skillsHudRect.anchorMin = new Vector2(0f, 1f);
                 skillsHudRect.anchorMax = new Vector2(0f, 1f);
                 skillsHudRect.pivot = new Vector2(0f, 1f);
-                skillsHudRect.sizeDelta = new Vector2(isPortrait ? 305f : 310f, topH);
-                skillsHudRect.anchoredPosition = new Vector2(20f + topH + 16f, topY);
+                skillsHudRect.sizeDelta = new Vector2((isPortrait ? 285f : 310f) * portraitFit, topH);
+                skillsHudRect.anchoredPosition = new Vector2(sidePad + topH + btnGap, topY);
             }
             if (buildHudRect != null)
             {
                 buildHudRect.anchorMin = new Vector2(1f, 1f);
                 buildHudRect.anchorMax = new Vector2(1f, 1f);
                 buildHudRect.pivot = new Vector2(1f, 1f);
-                buildHudRect.sizeDelta = new Vector2(isPortrait ? 196f : 215f, topH);
-                buildHudRect.anchoredPosition = new Vector2(-20f, topY);
+                buildHudRect.sizeDelta = new Vector2((isPortrait ? 186f : 215f) * portraitFit, topH);
+                buildHudRect.anchoredPosition = new Vector2(-sidePad, topY);
             }
             if (networkHudRect != null)
             {
                 networkHudRect.anchorMin = new Vector2(1f, 1f);
                 networkHudRect.anchorMax = new Vector2(1f, 1f);
                 networkHudRect.pivot = new Vector2(1f, 1f);
-                float buildW = isPortrait ? 196f : 215f;
-                networkHudRect.sizeDelta = new Vector2(isPortrait ? 188f : 196f, topH);
-                networkHudRect.anchoredPosition = new Vector2(-(20f + buildW + 18f), topY);
+                float buildW = (isPortrait ? 186f : 215f) * portraitFit;
+                networkHudRect.sizeDelta = new Vector2((isPortrait ? 178f : 196f) * portraitFit, topH);
+                networkHudRect.anchoredPosition = new Vector2(-(sidePad + buildW + btnGap), topY);
             }
 
             // 2. Bottom Center Hotbar (4 explicitly laid-out slots + SAC with clean 16px separation, ZERO overlap!)
