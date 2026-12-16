@@ -110,7 +110,7 @@
     <div id="loading-pct">0%</div>
     <div id="error-box"></div>
   </div>
-  <script src="Build/docs.loader.js?v=50"></script>
+  <script src="Build/docs.loader.js?v=51"></script>
   <script>
     const canvas = document.querySelector("#unity-canvas");
     const overlay = document.querySelector("#loading-overlay");
@@ -122,13 +122,13 @@
 
     createUnityInstance(canvas, {
       arguments: [],
-      dataUrl: "Build/docs.data.unityweb?v=50",
-      frameworkUrl: "Build/docs.framework.js.unityweb?v=50",
-      codeUrl: "Build/docs.wasm.unityweb?v=50",
+      dataUrl: "Build/docs.data.unityweb?v=51",
+      frameworkUrl: "Build/docs.framework.js.unityweb?v=51",
+      codeUrl: "Build/docs.wasm.unityweb?v=51",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Magikalus26",
       productName: "Cubic Tycoon World",
-      productVersion: "0.50.0",
+      productVersion: "0.51.0",
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.65)
     }, (progress) => {
       const pct = Math.round(progress * 100);

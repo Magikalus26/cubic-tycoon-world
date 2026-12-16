@@ -313,12 +313,10 @@ namespace CubicTycoon
             float maxW = canvasW * safeRatioW * (IsMobileLayout ? 0.94f : 0.90f);
             float maxH = canvasH * safeRatioH * 0.90f;
 
-            // Main big scrollable modal windows: strictly clamped inside SafeArea in BOTH Portrait and Landscape!
-            // CRITICAL: Normalize anchorMin/anchorMax to (0.5, 0.5) so sizeDelta NEVER adds onto stretched Y anchors!
+            // Main big scrollable modal windows (ChestWindow & AEDriveBayWindow are managed by InventoryUI.DualWindowContainer!)
             string[] bigModalNames =
             {
-                "BuildWindow", "SkillWindow", "NetworkWindow", "UpgradeWindow", "ChestWindow",
-                "AEDriveBayWindow", "AETerminalWindow"
+                "BuildWindow", "SkillWindow", "NetworkWindow", "UpgradeWindow", "AETerminalWindow"
             };
             for (int i = 0; i < bigModalNames.Length; i++)
             {
@@ -366,6 +364,9 @@ namespace CubicTycoon
                 float wantH = compactCards[i] == "SettingsCard" ? 680f : 440f;
                 rt.sizeDelta = new Vector2(Mathf.Min(wantW, maxW), Mathf.Min(wantH, maxH));
             }
+
+            // Clamp all modal windows strictly inside SafeArea below top HUD bar via ResponsiveUIScaler
+            ResponsiveUIScaler.EnsureInstance().ClampStandaloneModalWindows();
         }
 
         private static GameObject FindInactiveOrActiveByName(Transform root, string targetName)

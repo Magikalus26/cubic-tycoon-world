@@ -201,15 +201,15 @@ namespace CubicTycoon
                 _cardFrameImg.color = new Color(0.11f, 0.16f, 0.24f, 0.98f);
             }
             var vlg = card.GetComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(28, 28, 24, 24);
-            vlg.spacing = 10f;
+            vlg.padding = new RectOffset(22, 22, 18, 18);
+            vlg.spacing = 8f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
 
-            // Header Row: Machine Icon + Title/Status LED + RÉSEAU + Close X
-            var header = CreateRow(card.transform, "Header", 58f, 10f);
+            // Header Row: Machine Icon + Title/Status LED + 60x60 Red Close X
+            var header = CreateRow(card.transform, "Header", 60f, 10f);
 
             var icoBox = new GameObject("MachineIconBadge", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             icoBox.transform.SetParent(header, false);
@@ -260,7 +260,23 @@ namespace CubicTycoon
             // Direct Wi-Fi item transfer removed from machines — physical LaserIO LaserNodes handle item transfer!
             _networkBtn = CreateButton(header, "RÉSEAU", new Color(0.10f, 0.62f, 0.88f), 104f, 48f, OpenNetworkForCurrent);
             if (_networkBtn != null) _networkBtn.gameObject.SetActive(false);
-            CreateButton(header, "✕", new Color(0.82f, 0.24f, 0.24f), 48f, 48f, CloseAll);
+            var closeBtn = CreateButton(header, "X", new Color(0.88f, 0.20f, 0.22f), 60f, 60f, CloseAll);
+            if (closeBtn != null)
+            {
+                closeBtn.name = "CloseBtn";
+                closeBtn.transition = Selectable.Transition.ColorTint;
+                var cImg = closeBtn.GetComponent<Image>();
+                if (cImg != null)
+                {
+                    cImg.sprite = null;
+                    cImg.color = new Color(0.88f, 0.20f, 0.22f, 1f);
+                }
+                var cOut = closeBtn.gameObject.AddComponent<Outline>();
+                cOut.effectColor = new Color(0.06f, 0.03f, 0.03f, 0.98f);
+                cOut.effectDistance = new Vector2(2.2f, -2.2f);
+                var cTxt = closeBtn.GetComponentInChildren<Text>();
+                if (cTxt != null) cTxt.fontSize = 26;
+            }
 
             // Bars Row (Flame/Energy + Progress)
             var barsRow = CreateRow(card.transform, "Bars", 30f, 12f);
