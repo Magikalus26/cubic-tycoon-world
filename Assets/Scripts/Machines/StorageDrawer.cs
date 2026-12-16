@@ -276,8 +276,9 @@ namespace CubicTycoon
 
         public static bool CanStoreResource(ResourceType type)
         {
-            // Prevent storing AE2 UUID disks (which carry per-disk metadata) so zero data is ever lost
+            // Prevent storing AE2 UUID disks (which carry per-disk metadata) or Drawer capacity cards so zero data is ever lost
             if (ResourceNode.IsAEDisk(type, out _, out _)) return false;
+            if (type == ResourceType.LaserWrench) return false;
             return true;
         }
 
@@ -359,6 +360,177 @@ namespace CubicTycoon
             OnDrawerChanged?.Invoke();
             SaveSystem.RequestImmediateSave();
             return withdrawn > 0;
+        }
+
+        /// <summary>
+        /// Direct short-tap deposit: locks Drawer onto held item if empty, and deposits exactly 1 item from the player's held Hotbar slot.
+        /// </summary>
+        public bool DepositOneFromSelectedSlot(InventorySystem inv, out ResourceType depositedType, out string feedbackMsg, out bool isError)
+        {
+            depositedType = ResourceType.Wood;
+            feedbackMsg = null;
+            isError = false;
+
+            if (inv == null || inv.IsPickaxeEquipped || !inv.TryGetHeldItem(out ResourceType heldType))
+                return false;
+
+            string heldUuid = inv.GetSelectedSlotCellUuid();
+            if (!string.IsNullOrEmpty(heldUuid) || !CanStoreResource(heldType))
+            {
+                isError = true;
+                feedbackMsg = "Cet objet ne peut pas être stocké dans un Drawer !";
+                return false;
+            }
+
+            if (HasLockedItem && LockedItemType != heldType)
+            {
+                isError = true;
+                feedbackMsg = $"Verrouillé sur : {ResourceNode.GetMaterialDisplayName(LockedItemType)}";
+                return false;
+            }
+
+            int remainingSpace = Mathf.Max(0, MaxCapacity - StoredCount);
+            if (remainingSpace <= 0)
+            {
+                isError = true;
+                feedbackMsg = "Drawer plein !";
+                return false;
+            }
+
+            if (!inv.ConsumeOneFromSelectedSlot(out _))
+                return false;
+
+            if (!HasLockedItem)
+            {
+                HasLockedItem = true;
+                LockedItemType = heldType;
+            }
+            StoredCount += 1;
+            depositedType = heldType;
+
+            RefreshFrontDisplay();
+            OnDrawerChanged?.Invoke();
+            SaveSystem.RequestImmediateSave();
+
+            feedbackMsg = $"+1 {ResourceNode.GetMaterialDisplayName(heldType)} déposé ({FormatCount(StoredCount)}/{FormatCount(MaxCapacity)})";
+            return true;
+        }
+
+        /// <summary>
+        /// Direct long-press (> 0.35s) GLOBAL INVENTORY VACUUM:
+        /// Scans 100% of ALL unlocked slots across the entire player inventory (Hotbar + full Backpack)
+        /// and transfers EVERY matching stack of targetItemType directly into this Drawer until either
+        /// every matching slot is emptied OR MaxCapacity (80 / 1k / 10k / 100k) is reached.
+        /// </summary>
+        public int DepositAllFromEntireInventory(InventorySystem inv, ResourceType targetItemType, out string feedbackMsg, out bool isError)
+        {
+            feedbackMsg = null;
+            isError = false;
+
+            if (inv == null || !CanStoreResource(targetItemType))
+            {
+                isError = true;
+                feedbackMsg = "Cet objet ne peut pas être stocké dans un Drawer !";
+                return 0;
+            }
+
+            if (HasLockedItem && LockedItemType != targetItemType)
+            {
+                isError = true;
+                feedbackMsg = $"Verrouillé sur : {ResourceNode.GetMaterialDisplayName(LockedItemType)}";
+                return 0;
+            }
+
+            int espaceRestant = Mathf.Max(0, MaxCapacity - StoredCount);
+            if (espaceRestant <= 0)
+            {
+                isError = true;
+                feedbackMsg = "Drawer plein !";
+                return 0;
+            }
+
+            int totalTransferred = 0;
+            int totalSlots = inv.ResourceSlotCapacity;
+
+            for (int i = 0; i < totalSlots && espaceRestant > 0; i++)
+            {
+                var st = inv.GetResourceSlot(i);
+                if (!st.hasItem || st.count <= 0) continue;
+                if (st.resourceType != targetItemType) continue;
+                if (!string.IsNullOrEmpty(st.cellUuid)) continue; // Never vacuum unique UUID disks/sealed drawers
+
+                int aTransferer = Mathf.Min(st.count, espaceRestant);
+                if (aTransferer <= 0) continue;
+
+                if (!HasLockedItem)
+                {
+                    HasLockedItem = true;
+                    LockedItemType = targetItemType;
+                }
+
+                StoredCount += aTransferer;
+                espaceRestant -= aTransferer;
+                totalTransferred += aTransferer;
+
+                int leftInSlot = st.count - aTransferer;
+                inv.SetResourceSlotRaw(i, leftInSlot > 0 ? st.resourceType : ResourceType.Wood, leftInSlot, null);
+            }
+
+            if (totalTransferred > 0)
+            {
+                inv.RefreshAllUI();
+                RefreshFrontDisplay();
+                OnDrawerChanged?.Invoke();
+                SaveSystem.RequestImmediateSave();
+
+                string itemLabel = ResourceNode.GetMaterialDisplayName(targetItemType);
+                string fullSuffix = espaceRestant <= 0 ? " (Drawer plein)" : "";
+                feedbackMsg = $"+{totalTransferred} {itemLabel} déposé{fullSuffix}";
+            }
+            else
+            {
+                isError = true;
+                feedbackMsg = $"Aucun {ResourceNode.GetMaterialDisplayName(targetItemType)} à déposer";
+            }
+
+            return totalTransferred;
+        }
+
+        /// <summary>
+        /// Direct quick withdrawal without opening any menu (1 item on short tap, 1 full stack on hold).
+        /// Atomic zero-loss: only removes from Drawer the exact count that fits into Player Inventory.
+        /// </summary>
+        public int WithdrawDirectToInventory(InventorySystem inv, int requestedAmount, out ResourceType withdrawnType, out string feedbackMsg, out bool isError)
+        {
+            withdrawnType = LockedItemType;
+            feedbackMsg = null;
+            isError = false;
+
+            if (inv == null || !HasLockedItem || StoredCount <= 0 || requestedAmount <= 0)
+            {
+                isError = true;
+                feedbackMsg = "Drawer vide !";
+                return 0;
+            }
+
+            int want = Mathf.Min(requestedAmount, StoredCount);
+            int added = inv.TryAddResourcePartial(LockedItemType, want);
+            if (added <= 0)
+            {
+                isError = true;
+                feedbackMsg = "Inventaire plein !";
+                return 0;
+            }
+
+            StoredCount -= added;
+            withdrawnType = LockedItemType;
+
+            RefreshFrontDisplay();
+            OnDrawerChanged?.Invoke();
+            SaveSystem.RequestImmediateSave();
+
+            feedbackMsg = $"-{added} {ResourceNode.GetMaterialDisplayName(withdrawnType)} retiré ({FormatCount(StoredCount)}/{FormatCount(MaxCapacity)})";
+            return added;
         }
 
         public bool CanResetFilter => HasLockedItem && StoredCount <= 0;

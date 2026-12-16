@@ -33,14 +33,12 @@ namespace CubicTycoon
         private Text _titleText;
         private Text _subtitleText;
 
-        // Main Storage widgets
+        // Main Storage widgets (configuration view: gauge + reset filter only — direct deposit/withdraw happens diegetically!)
         private Image _storageSlotIcon;
         private Text _storageSlotCount;
         private Text _storageItemName;
         private Image _fillBarImg;
         private Text _fillBarText;
-        private Button _depositAllBtn;
-        private Button _withdrawStackBtn;
         private Button _resetFilterBtn;
         private Image _resetFilterBtnImg;
 
@@ -240,9 +238,7 @@ namespace CubicTycoon
             ftRt.offsetMin = Vector2.zero; ftRt.offsetMax = Vector2.zero;
 
             var btnRow = MakeHBox(infoCol.transform, "QuickActionsRow", Mathf.Round(5f * u), Mathf.Round(30f * u));
-            _depositAllBtn = MakeButton(btnRow.transform, "DÉPOSER", new Color(0.18f, 0.72f, 0.36f), 0f, Mathf.Round(30f * u), OnDepositAllClicked, flexW: 1f);
-            _withdrawStackBtn = MakeButton(btnRow.transform, "RETIRER", new Color(0.22f, 0.56f, 0.86f), 0f, Mathf.Round(30f * u), OnWithdrawStackClicked, flexW: 1f);
-            _resetFilterBtn = MakeButton(btnRow.transform, "RÉINIT.", new Color(0.76f, 0.44f, 0.16f), 0f, Mathf.Round(30f * u), OnResetFilterClicked, flexW: 1f);
+            _resetFilterBtn = MakeButton(btnRow.transform, "RÉINIT. FILTRE", new Color(0.76f, 0.44f, 0.16f), 0f, Mathf.Round(30f * u), OnResetFilterClicked, flexW: 1f);
             _resetFilterBtnImg = _resetFilterBtn.GetComponent<Image>();
 
             // 3. CAPACITY UPGRADE CARD SECTION (80 -> 1 000 -> 10 000 -> 100 000)
@@ -332,10 +328,6 @@ namespace CubicTycoon
             if (_resetFilterBtnImg != null)
                 _resetFilterBtnImg.color = canReset ? new Color(0.86f, 0.48f, 0.14f) : new Color(0.28f, 0.30f, 0.36f, 0.72f);
 
-            _withdrawStackBtn.interactable = d.StoredCount > 0;
-            bool canDepositAny = inventory != null && d.HasLockedItem && d.StoredCount < d.MaxCapacity && inventory.GetResourceCount(d.LockedItemType) > 0;
-            _depositAllBtn.interactable = canDepositAny;
-
             // Upgrade Card Slot
             if (d.HasUpgradeCard)
             {
@@ -398,56 +390,9 @@ namespace CubicTycoon
         // =========================================================================
         private void OnStorageSlotClicked()
         {
-            if (ActiveDrawer == null || inventory == null) return;
-            OnWithdrawStackClicked();
-        }
-
-        private void OnDepositAllClicked()
-        {
-            if (ActiveDrawer == null || inventory == null || !ActiveDrawer.HasLockedItem) return;
-            ResourceType target = ActiveDrawer.LockedItemType;
-            int totalDeposited = 0;
-
-            for (int i = 0; i < inventory.ResourceSlotCapacity; i++)
-            {
-                var st = inventory.GetResourceSlot(i);
-                if (!st.hasItem || st.count <= 0 || st.resourceType != target) continue;
-                if (ActiveDrawer.TryDeposit(target, st.count, out int acc) && acc > 0)
-                {
-                    st.count -= acc;
-                    if (st.count <= 0) st = default;
-                    inventory.SetResourceSlotAndRefresh(i, st);
-                    totalDeposited += acc;
-                }
-            }
-
-            if (totalDeposited > 0)
-                playerMining?.ShowExternalToast($"+{totalDeposited} {ResourceNode.GetMaterialDisplayName(target)} déposés", new Color(0.45f, 0.96f, 0.62f));
-            RefreshUI();
-        }
-
-        private void OnWithdrawStackClicked()
-        {
-            if (ActiveDrawer == null || inventory == null || ActiveDrawer.StoredCount <= 0) return;
-            int want = Mathf.Min(inventory.MaxStackPerSlot, ActiveDrawer.StoredCount);
-            if (!inventory.CanAddResource(ActiveDrawer.LockedItemType))
-            {
-                playerMining?.NotifyInventoryFull();
-                return;
-            }
-            if (ActiveDrawer.TryWithdraw(want, out ResourceType t, out int taken) && taken > 0)
-            {
-                int added = 0;
-                for (int i = 0; i < taken; i++)
-                {
-                    if (inventory.TryAddResource(t, 1)) added++;
-                    else break;
-                }
-                int leftover = taken - added;
-                if (leftover > 0)
-                    ActiveDrawer.TryDeposit(t, leftover, out _);
-            }
-            RefreshUI();
+            // Direct deposit & withdrawal now happen diegetically on the 3D Drawer (Tap/Hold INTERAGIR or PRENDRE/Q)
+            if (ActiveDrawer != null)
+                playerMining?.ShowExternalToast("Déposez/Retirez directement sur le Drawer !", new Color(0.55f, 0.90f, 1.0f));
         }
 
         private void OnResetFilterClicked()

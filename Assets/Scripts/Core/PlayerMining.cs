@@ -113,8 +113,10 @@ namespace CubicTycoon
         public Renderer wrenchIndicatorRenderer;
 
         public static bool IsWrenchConsumingDigitKeys { get; private set; }
+        public const float DRAWER_HOLD_THRESHOLD = 0.35f;
         public LaserNode CurrentLaserNode => _currentLaserNode;
         public LaserNode SelectedLaserNodeA => _selectedLaserNodeA;
+        public StorageDrawer CurrentDrawer => _currentDrawer;
 
         private LaserNode _currentLaserNode;
         private LaserNode _selectedLaserNodeA;
@@ -122,6 +124,17 @@ namespace CubicTycoon
         private LaserWrenchHUD _laserWrenchHUD;
         private Vector2 _wrenchRightDownPos;
         private bool _wrenchRightTracking;
+        private TouchButtonHold _interactHoldBtn;
+        private TouchButtonHold _drawerTakeHoldBtn;
+        private bool _drawerDepositPressing;
+        private float _drawerDepositHoldTimer;
+        private bool _drawerDepositHoldFired;
+        private float _suppressInteractClickUntil;
+        private bool _drawerTakePressing;
+        private float _drawerTakeHoldTimer;
+        private bool _drawerTakeHoldFired;
+        private Vector2 _drawerRightDownPos;
+        private bool _drawerRightTracking;
         private MaterialPropertyBlock _toolMpb;
         private static readonly int ToolBaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ToolEmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -191,6 +204,10 @@ namespace CubicTycoon
             if (mobileTouchHUD == null) mobileTouchHUD = FindAnyObjectByType<MobileTouchHUD>();
             if (interactOpenButton == null && mobileTouchHUD != null)
                 interactOpenButton = mobileTouchHUD.interactButton;
+            if (interactOpenButton != null)
+                _interactHoldBtn = interactOpenButton.GetComponent<TouchButtonHold>() ?? interactOpenButton.gameObject.AddComponent<TouchButtonHold>();
+            if (mobileTouchHUD != null)
+                _drawerTakeHoldBtn = mobileTouchHUD.drawerTakeHoldButton;
             _toolMpb = new MaterialPropertyBlock();
             _laserWrenchHUD = LaserWrenchHUD.EnsureOnSafeArea(this);
             UpdateWrenchIndicatorVisual();
@@ -198,7 +215,7 @@ namespace CubicTycoon
             if (interactOpenButton != null)
             {
                 interactOpenButton.onClick.RemoveAllListeners();
-                interactOpenButton.onClick.AddListener(() => OpenCurrentInteractiveTarget());
+                interactOpenButton.onClick.AddListener(HandleInteractButtonClick);
             }
 
             if (pickaxeRoot != null)
@@ -290,9 +307,13 @@ namespace CubicTycoon
             if (SkillTreeManager.IsAnyMenuOpen || placing)
             {
                 IsWrenchConsumingDigitKeys = false;
+                ResetDrawerHoldStates();
                 if (targetHudRoot != null && targetHudRoot.activeSelf) targetHudRoot.SetActive(false);
                 if (mobileTouchHUD != null)
+                {
                     mobileTouchHUD.SetInteractTargetState(false, "INTERAGIR", new Color(0.22f, 0.92f, 1f, 1f));
+                    mobileTouchHUD.SetDrawerTakeVisible(false);
+                }
                 if (_laserWrenchHUD != null)
                     _laserWrenchHUD.UpdateState(false, null, _selectedLaserNodeA);
                 UpdateToastAnimation();
@@ -558,6 +579,12 @@ namespace CubicTycoon
                     mobileTouchHUD.SetInteractTargetState(true, actionLabel, accentColor);
                 else
                     mobileTouchHUD.SetInteractTargetState(false, "INTERAGIR", new Color(0.22f, 0.92f, 1f, 1f));
+
+                bool showDrawerTake = _currentDrawer != null && _currentDrawer.StoredCount > 0;
+                string drawerItemShort = showDrawerTake
+                    ? ResourceNode.GetMaterialDisplayName(_currentDrawer.LockedItemType)
+                    : null;
+                mobileTouchHUD.SetDrawerTakeVisible(showDrawerTake, drawerItemShort);
             }
             else if (interactOpenButton != null)
             {
@@ -666,7 +693,16 @@ namespace CubicTycoon
                     }
                     else if (_currentDrawer != null)
                     {
-                        if (targetNameText != null) targetNameText.text = _currentDrawer.GetInteractionPrompt();
+                        if (targetNameText != null)
+                        {
+                            string basePrompt = _currentDrawer.GetInteractionPrompt();
+                            if (IsHoldingDepositableForDrawer(out _))
+                                targetNameText.text = $"{basePrompt} • [E/Tap: +1 | Maintenir: Tout | Q: Prendre]";
+                            else if (IsHoldingEmptyHandOrWrench())
+                                targetNameText.text = $"{basePrompt} • [E/Tap: Configurer | Q: Prendre]";
+                            else
+                                targetNameText.text = $"{basePrompt} • [Main vide/Clé: Config | Q: Prendre]";
+                        }
                         if (targetHealthFill != null) targetHealthFill.fillAmount = _currentDrawer.FillNormalized;
                     }
                     else if (_currentWoodCutter != null)
@@ -737,7 +773,25 @@ namespace CubicTycoon
             if (_currentRoostBreeder != null)      { shortLabel = "OUVRIR\nÉLEVEUR"; accentColor = pink; return true; }
             if (_currentChickenIncubator != null)  { shortLabel = "OUVRIR\nCOUVEUSE"; accentColor = gold; return true; }
             if (_currentChickenBreeder != null)    { shortLabel = "OUVRIR\nNID"; accentColor = pink; return true; }
-            if (_currentDrawer != null)            { shortLabel = _currentDrawer.isFramed ? "DRAWER\nENCADRÉ" : "OUVRIR\nDRAWER"; accentColor = gold; return true; }
+            if (_currentDrawer != null)
+            {
+                if (IsHoldingDepositableForDrawer(out _))
+                {
+                    shortLabel = "DÉPOSER\n(MAINT. TOUT)";
+                    accentColor = emerald;
+                }
+                else if (IsHoldingEmptyHandOrWrench())
+                {
+                    shortLabel = _currentDrawer.isFramed ? "CONFIG\nENCADRÉ" : "CONFIG\nDRAWER";
+                    accentColor = cyan;
+                }
+                else
+                {
+                    shortLabel = "DRAWER\n(MAIN VIDE)";
+                    accentColor = gold;
+                }
+                return true;
+            }
             if (_currentRoostCollector != null) { shortLabel = "COLLECTEUR"; accentColor = gold; return true; }
             if (_currentGenerator != null)      { shortLabel = "GÉNÉRATEUR"; accentColor = gold; return true; }
             if (_currentAEController != null)   { shortLabel = "CONTRÔLEUR\nAE2"; accentColor = cyan; return true; }
@@ -866,8 +920,18 @@ namespace CubicTycoon
             // Dedicated LaserWrench controls (PC keyboard + Mouse + Mobile HUD buttons):
             // 1 / E -> MODE ENTRÉE (Orange) | 2 / T -> MODE SORTIE (Bleu Cyan)
             // Left Click / F -> RELIER (A -> B) | R / Middle-Click / Right-Click tap -> RÉCUPÉRER LASER
+            // Special exception: holding LaserWrench while aiming at a StorageDrawer (and NOT a LaserNode) lets E open Drawer Config!
             if (IsHoldingLaserWrench())
             {
+                if (_currentLaserNode == null && _currentDrawer != null)
+                {
+                    HandleDrawerSecondaryTakeInput(kb, Mouse.current);
+                    if (kb != null && kb.eKey.wasPressedThisFrame && _cooldownTimer <= 0f)
+                    {
+                        OpenCurrentInteractiveTarget();
+                        return;
+                    }
+                }
                 if (kb != null)
                 {
                     if ((kb.eKey.wasPressedThisFrame || (kb.digit1Key.wasPressedThisFrame && _currentLaserNode != null)) && _cooldownTimer <= 0f)
@@ -929,6 +993,18 @@ namespace CubicTycoon
                 return;
             }
             _wrenchRightTracking = false;
+
+            // 0A. Direct Diegetic StorageDrawer interactions (NO menu opened when depositing or taking!)
+            if (_currentDrawer != null)
+            {
+                HandleDrawerSecondaryTakeInput(kb, Mouse.current);
+                if (HandleDrawerDirectDepositInput(kb, Mouse.current))
+                    return;
+            }
+            else
+            {
+                ResetDrawerHoldStates();
+            }
 
             // 0. Dedicated Interact / Open Machine key (E on PC; mobile taps dedicated Touch_Btn_Interact button)
             if (kb != null && kb.eKey.wasPressedThisFrame && HasAnyInteractiveTarget && _cooldownTimer <= 0f)
@@ -1244,12 +1320,245 @@ namespace CubicTycoon
             }
             if (_currentDrawer != null)
             {
-                StorageDrawerUIManager.EnsureInstance().OpenDrawer(_currentDrawer);
-                return true;
+                // Direct deposit when holding a depositable item — NEVER opens config menu!
+                if (IsHoldingDepositableForDrawer(out _))
+                {
+                    return DrawerDirectDepositOne();
+                }
+                // Configuration HUD opens ONLY when holding empty hand (empty Hotbar slot) OR LaserWrench!
+                if (IsHoldingEmptyHandOrWrench())
+                {
+                    StorageDrawerUIManager.EnsureInstance().OpenDrawer(_currentDrawer);
+                    return true;
+                }
+                ShowExternalToast("Main vide ou Clé Laser requise pour configurer le Drawer", new Color(1.0f, 0.82f, 0.30f));
+                return false;
             }
             if (_currentStation != null) return InteractWithCurrentStation();
             if (_currentChest != null) return InteractWithCurrentChest();
             return false;
+        }
+
+        private void HandleInteractButtonClick()
+        {
+            if (Time.unscaledTime <= _suppressInteractClickUntil)
+                return;
+            OpenCurrentInteractiveTarget();
+        }
+
+        public bool IsHoldingDepositableForDrawer(out ResourceType heldType)
+        {
+            heldType = ResourceType.Wood;
+            if (inventory == null || inventory.IsPickaxeEquipped) return false;
+            if (!inventory.TryGetHeldItem(out heldType)) return false;
+            if (heldType == ResourceType.LaserWrench) return false;
+            if (StorageDrawer.IsDrawerUpgradeCard(heldType)) return false;
+            if (ResourceNode.IsBuildingItem(heldType, out _, out _)) return false;
+            if (!string.IsNullOrEmpty(inventory.GetSelectedSlotCellUuid())) return false;
+            return StorageDrawer.CanStoreResource(heldType);
+        }
+
+        public bool IsHoldingEmptyHandOrWrench()
+        {
+            if (IsHoldingLaserWrench()) return true;
+            if (inventory == null) return false;
+            if (inventory.IsPickaxeEquipped) return false;
+            return !inventory.TryGetHeldItem(out _);
+        }
+
+        private void ResetDrawerHoldStates()
+        {
+            _drawerDepositPressing = false;
+            _drawerDepositHoldTimer = 0f;
+            _drawerDepositHoldFired = false;
+            _drawerTakePressing = false;
+            _drawerTakeHoldTimer = 0f;
+            _drawerTakeHoldFired = false;
+            _drawerRightTracking = false;
+        }
+
+        /// <summary>
+        /// Handles Tap (&lt; 0.35s = +1 item) vs Hold (&gt;= 0.35s = global inventory vacuum) on a StorageDrawer
+        /// when the player holds a depositable item. Returns true to consume primary input so no menu opens.
+        /// </summary>
+        private bool HandleDrawerDirectDepositInput(Keyboard kb, Mouse mouse)
+        {
+            if (_currentDrawer == null || !IsHoldingDepositableForDrawer(out _))
+            {
+                _drawerDepositPressing = false;
+                _drawerDepositHoldTimer = 0f;
+                _drawerDepositHoldFired = false;
+                return false;
+            }
+
+            bool touchHeld = _interactHoldBtn != null && _interactHoldBtn.IsHeld;
+            bool keyHeld = kb != null && kb.eKey.isPressed;
+            bool mouseHeld = false;
+            if (mouse != null && !TouchPointerTracker.IsAnyTouchActive() && mouse.leftButton.isPressed)
+            {
+                if (!IsPointerOverInteractiveUI(mouse.position.ReadValue()))
+                    mouseHeld = true;
+            }
+
+            bool anyHeld = touchHeld || keyHeld || mouseHeld;
+            if (anyHeld)
+            {
+                if (!_drawerDepositPressing)
+                {
+                    _drawerDepositPressing = true;
+                    _drawerDepositHoldTimer = 0f;
+                    _drawerDepositHoldFired = false;
+                }
+
+                _drawerDepositHoldTimer += Time.unscaledDeltaTime;
+                if (!_drawerDepositHoldFired && _drawerDepositHoldTimer >= DRAWER_HOLD_THRESHOLD)
+                {
+                    _drawerDepositHoldFired = true;
+                    _suppressInteractClickUntil = Time.unscaledTime + 0.35f;
+                    DrawerDirectDepositAll();
+                }
+                return true;
+            }
+
+            if (_drawerDepositPressing)
+            {
+                bool wasLongHold = _drawerDepositHoldFired;
+                _drawerDepositPressing = false;
+                _drawerDepositHoldTimer = 0f;
+                _drawerDepositHoldFired = false;
+                _suppressInteractClickUntil = Time.unscaledTime + 0.35f;
+
+                if (!wasLongHold)
+                {
+                    DrawerDirectDepositOne();
+                }
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Handles secondary quick-withdrawal from a non-empty StorageDrawer without opening any menu:
+        /// - Mobile PRENDRE button (Touch_Btn_DrawerTake): Tap = 1 item, Hold >= 0.35s = 1 full stack
+        /// - PC Q key: Tap = 1 item, Hold >= 0.35s = 1 full stack
+        /// - PC Right-Click short tap (no drag): 1 item (Shift + Right-Click tap = 1 full stack)
+        /// </summary>
+        private void HandleDrawerSecondaryTakeInput(Keyboard kb, Mouse mouse)
+        {
+            if (_currentDrawer == null || _currentDrawer.StoredCount <= 0)
+            {
+                _drawerTakePressing = false;
+                _drawerTakeHoldTimer = 0f;
+                _drawerTakeHoldFired = false;
+                _drawerRightTracking = false;
+                return;
+            }
+
+            if (_drawerTakeHoldBtn == null && mobileTouchHUD != null)
+                _drawerTakeHoldBtn = mobileTouchHUD.drawerTakeHoldButton;
+
+            bool touchTakeHeld = _drawerTakeHoldBtn != null && _drawerTakeHoldBtn.IsHeld;
+            bool qHeld = kb != null && kb.qKey.isPressed;
+            bool anyHeld = touchTakeHeld || qHeld;
+
+            if (anyHeld)
+            {
+                if (!_drawerTakePressing)
+                {
+                    _drawerTakePressing = true;
+                    _drawerTakeHoldTimer = 0f;
+                    _drawerTakeHoldFired = false;
+                }
+
+                _drawerTakeHoldTimer += Time.unscaledDeltaTime;
+                if (!_drawerTakeHoldFired && _drawerTakeHoldTimer >= DRAWER_HOLD_THRESHOLD)
+                {
+                    _drawerTakeHoldFired = true;
+                    int stackAmt = inventory != null ? inventory.MaxStackPerSlot : 20;
+                    DrawerDirectWithdraw(stackAmt);
+                }
+            }
+            else if (_drawerTakePressing)
+            {
+                bool wasLong = _drawerTakeHoldFired;
+                _drawerTakePressing = false;
+                _drawerTakeHoldTimer = 0f;
+                _drawerTakeHoldFired = false;
+                if (!wasLong)
+                {
+                    DrawerDirectWithdraw(1);
+                }
+            }
+
+            // PC Right-Click short tap (won't interfere with right-click camera look drag!)
+            if (mouse != null && !TouchPointerTracker.IsAnyTouchActive())
+            {
+                Vector2 mPos = mouse.position.ReadValue();
+                if (mouse.rightButton.wasPressedThisFrame && !IsPointerOverInteractiveUI(mPos))
+                {
+                    _drawerRightDownPos = mPos;
+                    _drawerRightTracking = true;
+                }
+                else if (mouse.rightButton.wasReleasedThisFrame && _drawerRightTracking)
+                {
+                    _drawerRightTracking = false;
+                    if ((mPos - _drawerRightDownPos).sqrMagnitude <= 64f && _cooldownTimer <= 0f)
+                    {
+                        bool shift = kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
+                        int amt = shift ? (inventory != null ? inventory.MaxStackPerSlot : 20) : 1;
+                        DrawerDirectWithdraw(amt);
+                    }
+                }
+            }
+        }
+
+        public bool DrawerDirectDepositOne()
+        {
+            if (_currentDrawer == null || inventory == null) return false;
+            _cooldownTimer = 0.14f;
+            bool ok = _currentDrawer.DepositOneFromSelectedSlot(inventory, out ResourceType deposited, out string msg, out bool isErr);
+            if (!string.IsNullOrEmpty(msg))
+                ShowExternalToast(msg, isErr ? new Color(1.0f, 0.42f, 0.30f) : new Color(0.40f, 1.0f, 0.65f));
+            if (ok)
+                PlayHitAudio(deposited, false);
+            return ok;
+        }
+
+        public int DrawerDirectDepositAll()
+        {
+            if (_currentDrawer == null || inventory == null) return 0;
+            _cooldownTimer = 0.22f;
+
+            ResourceType targetType;
+            if (IsHoldingDepositableForDrawer(out ResourceType held))
+                targetType = held;
+            else if (_currentDrawer.HasLockedItem)
+                targetType = _currentDrawer.LockedItemType;
+            else
+                return 0;
+
+            int moved = _currentDrawer.DepositAllFromEntireInventory(inventory, targetType, out string msg, out bool isErr);
+            if (!string.IsNullOrEmpty(msg))
+                ShowExternalToast(msg, isErr ? new Color(1.0f, 0.42f, 0.30f) : new Color(0.32f, 1.0f, 0.72f));
+            if (moved > 0 && _audioSource != null && _pickupChimeClip != null)
+            {
+                _audioSource.pitch = Random.Range(0.96f, 1.08f);
+                _audioSource.PlayOneShot(_pickupChimeClip, 0.78f);
+            }
+            return moved;
+        }
+
+        public int DrawerDirectWithdraw(int amount)
+        {
+            if (_currentDrawer == null || inventory == null) return 0;
+            _cooldownTimer = 0.14f;
+            int taken = _currentDrawer.WithdrawDirectToInventory(inventory, amount, out ResourceType withdrawnType, out string msg, out bool isErr);
+            if (!string.IsNullOrEmpty(msg))
+                ShowExternalToast(msg, isErr ? new Color(1.0f, 0.42f, 0.30f) : new Color(0.35f, 0.88f, 1.0f));
+            if (taken > 0)
+                PlayHitAudio(withdrawnType, false);
+            return taken;
         }
 
         public void TriggerDismantleSwing()

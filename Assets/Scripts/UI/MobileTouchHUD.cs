@@ -25,6 +25,9 @@ namespace CubicTycoon
         public TouchButtonHold jumpHoldButton;
         public TouchButtonHold runHoldButton;
         public Button interactButton;
+        public TouchButtonHold interactHoldButton;
+        public TouchButtonHold drawerTakeHoldButton;
+        public Text drawerTakeLabelText;
 
         [Header("Contextual Interact Button Visuals (Touch_Btn_Interact)")]
         public Image interactButtonImage;
@@ -63,11 +66,73 @@ namespace CubicTycoon
                 var punch = interactButton.GetComponent<TactileButtonPunch>();
                 if (punch == null) interactButton.gameObject.AddComponent<TactileButtonPunch>();
                 if (interactButtonImage == null) interactButtonImage = interactButton.GetComponent<Image>();
+                if (interactHoldButton == null)
+                    interactHoldButton = interactButton.GetComponent<TouchButtonHold>() ?? interactButton.gameObject.AddComponent<TouchButtonHold>();
             }
+            EnsureDrawerTakeButton();
             ResolveResponsiveRefs();
             UIScaleManager.OnUIScaleChanged += HandleUIScaleChanged;
             ApplyResponsiveLayout(force: true);
             SetInteractTargetState(false, "INTERAGIR", _interactAccent);
+            SetDrawerTakeVisible(false);
+        }
+
+        private void EnsureDrawerTakeButton()
+        {
+            if (drawerTakeHoldButton != null) return;
+            Transform existing = transform.Find("Touch_Btn_DrawerTake");
+            if (existing != null)
+            {
+                drawerTakeHoldButton = existing.GetComponent<TouchButtonHold>() ?? existing.gameObject.AddComponent<TouchButtonHold>();
+                drawerTakeLabelText = existing.GetComponentInChildren<Text>(true);
+                return;
+            }
+
+            var go = new GameObject("Touch_Btn_DrawerTake", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(TouchButtonHold));
+            go.transform.SetParent(transform, false);
+            var img = go.GetComponent<Image>();
+            img.color = new Color(0.10f, 0.58f, 0.92f, 0.94f);
+            var outl = go.GetComponent<Outline>();
+            outl.effectColor = new Color(0.24f, 0.96f, 1.00f, 0.95f);
+            outl.effectDistance = new Vector2(3f, -3f);
+
+            var lblGo = new GameObject("Label", typeof(RectTransform), typeof(Text), typeof(Outline));
+            lblGo.transform.SetParent(go.transform, false);
+            var lRt = lblGo.GetComponent<RectTransform>();
+            lRt.anchorMin = Vector2.zero; lRt.anchorMax = Vector2.one;
+            lRt.offsetMin = new Vector2(6f, 6f); lRt.offsetMax = new Vector2(-6f, -6f);
+            var txt = lblGo.GetComponent<Text>();
+            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.text = "PRENDRE\n(1 / STACK)";
+            txt.fontSize = 18;
+            txt.fontStyle = FontStyle.Bold;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.resizeTextForBestFit = true;
+            txt.resizeTextMinSize = 12;
+            txt.resizeTextMaxSize = 20;
+            txt.color = Color.white;
+            txt.raycastTarget = false;
+            var tOut = lblGo.GetComponent<Outline>();
+            tOut.effectColor = new Color(0f, 0f, 0f, 0.95f);
+            tOut.effectDistance = new Vector2(2f, -2f);
+
+            drawerTakeHoldButton = go.GetComponent<TouchButtonHold>();
+            drawerTakeLabelText = txt;
+            go.SetActive(false);
+        }
+
+        public void SetDrawerTakeVisible(bool visible, string itemName = null)
+        {
+            if (drawerTakeHoldButton == null) return;
+            bool show = _touchVisible && visible;
+            if (drawerTakeHoldButton.gameObject.activeSelf != show)
+                drawerTakeHoldButton.gameObject.SetActive(show);
+            if (show && drawerTakeLabelText != null)
+            {
+                drawerTakeLabelText.text = string.IsNullOrEmpty(itemName)
+                    ? "PRENDRE\n(1 / STACK)"
+                    : $"PRENDRE\n{itemName}";
+            }
         }
 
         private void OnDestroy()
@@ -128,6 +193,10 @@ namespace CubicTycoon
             if (interactButton != null)
             {
                 interactButton.gameObject.SetActive(visible);
+            }
+            if (drawerTakeHoldButton != null && !visible)
+            {
+                drawerTakeHoldButton.gameObject.SetActive(false);
             }
         }
 
@@ -330,6 +399,18 @@ namespace CubicTycoon
                 ir.pivot = new Vector2(0.5f, 0.5f);
                 ir.sizeDelta = new Vector2(interSz, interSz);
                 ir.anchoredPosition = isPortrait ? new Vector2(-282f, 304f) : new Vector2(-276f, 144f);
+            }
+            if (drawerTakeHoldButton != null)
+            {
+                RectTransform tr = drawerTakeHoldButton.GetComponent<RectTransform>();
+                tr.anchorMin = new Vector2(1f, 0f);
+                tr.anchorMax = new Vector2(1f, 0f);
+                tr.pivot = new Vector2(0.5f, 0.5f);
+                float takeW = isPortrait ? 124f : 112f;
+                float takeH = isPortrait ? 92f : 84f;
+                tr.sizeDelta = new Vector2(takeW, takeH);
+                // Sits ergonomically above INTERACT, cleanly clear of JUMP/RUN/MINE on iPhone 16e Portrait & Landscape
+                tr.anchoredPosition = isPortrait ? new Vector2(-282f, 444f) : new Vector2(-276f, 268f);
             }
             if (jumpHoldButton != null)
             {
