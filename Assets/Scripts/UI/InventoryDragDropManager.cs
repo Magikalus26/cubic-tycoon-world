@@ -40,18 +40,7 @@ namespace CubicTycoon
         private Image _ghostIcon;
         private Text _ghostCountText;
 
-        // Compact bottom Player Inventory Dock shown automatically over modal backdrop for Machine & DriveBay panels
-        private GameObject _machineDockRoot;
-        private readonly List<DockSlotView> _dockSlots = new List<DockSlotView>(27);
-        private bool _dockVisible;
-
-        private struct DockSlotView
-        {
-            public GameObject root;
-            public Image icon;
-            public Text count;
-            public DraggableSlotUI drag;
-        }
+        // Unused legacy dock fields removed — unified InventoryUI manages both État A & État B!
 
         public static InventoryDragDropManager EnsureInstance()
         {
@@ -87,7 +76,7 @@ namespace CubicTycoon
         {
             ResolveReferences();
             BuildGhostOverlay();
-            BuildMachineInventoryDock();
+            InventoryUI.EnsureInstance();
             BindAllStaticSlots();
             InventoryToMachineDragDrop.EnsureInstance();
 
@@ -132,33 +121,16 @@ namespace CubicTycoon
                 FinishGhost();
             }
 
-            // Show full Player Inventory Dock whenever ANY Machine or AE DriveBay panel is open!
-            bool needDock = InventoryToMachineDragDrop.IsAnyMachineModalOpen();
-
-            if (_machineDockRoot != null && needDock != _dockVisible)
+            if (_ghostRoot != null && _ghostRoot.gameObject.activeSelf)
             {
-                _dockVisible = needDock;
-                _machineDockRoot.SetActive(_dockVisible);
-                if (_dockVisible)
-                {
-                    _machineDockRoot.transform.SetAsLastSibling();
-                    if (_ghostRoot != null) _ghostRoot.SetAsLastSibling();
-                    RefreshMachineDock();
-                }
-            }
-            else if (_dockVisible && _machineDockRoot != null)
-            {
-                // Keep Dock above newly opened machine overlays and Ghost above Dock!
-                _machineDockRoot.transform.SetAsLastSibling();
-                if (_ghostRoot != null && _ghostRoot.gameObject.activeSelf)
-                    _ghostRoot.SetAsLastSibling();
+                _ghostRoot.SetAsLastSibling();
             }
         }
 
         public DraggableSlotUI GetDockSlot(int resourceSlotIndex)
         {
-            if (resourceSlotIndex < 0 || resourceSlotIndex >= _dockSlots.Count) return null;
-            return _dockSlots[resourceSlotIndex].drag;
+            var ui = InventoryUI.EnsureInstance();
+            return ui != null ? ui.GetResourceSlotDrag(resourceSlotIndex) : null;
         }
 
         // ==========================================================
@@ -1256,17 +1228,32 @@ namespace CubicTycoon
             cg.alpha = 0.94f;
 
             var bg = go.GetComponent<Image>();
-            bg.color = new Color(0.10f, 0.18f, 0.30f, 0.92f);
+            Sprite ghostFrame = null;
+            if (InventoryUI.Instance != null && InventoryUI.Instance.slotSelectedSprite != null)
+                ghostFrame = InventoryUI.Instance.slotSelectedSprite;
+            else if (inventory != null && inventory.slotWidgets != null && inventory.slotWidgets.Length > 0 && inventory.slotWidgets[0] != null)
+                ghostFrame = inventory.slotWidgets[0].selectedSlotSprite;
+
+            if (ghostFrame != null)
+            {
+                bg.sprite = ghostFrame;
+                bg.type = Image.Type.Simple;
+                bg.color = Color.white;
+            }
+            else
+            {
+                bg.color = new Color(0.10f, 0.18f, 0.30f, 0.92f);
+                var outline = go.AddComponent<Outline>();
+                outline.effectColor = new Color(1.0f, 0.86f, 0.24f, 0.98f);
+                outline.effectDistance = new Vector2(3f, -3f);
+            }
             bg.raycastTarget = false;
-            var outline = go.AddComponent<Outline>();
-            outline.effectColor = new Color(1.0f, 0.86f, 0.24f, 0.98f);
-            outline.effectDistance = new Vector2(3f, -3f);
 
             GameObject icGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             icGo.transform.SetParent(go.transform, false);
             var irt = icGo.GetComponent<RectTransform>();
-            irt.anchorMin = new Vector2(0.10f, 0.10f);
-            irt.anchorMax = new Vector2(0.90f, 0.90f);
+            irt.anchorMin = new Vector2(0.11f, 0.11f);
+            irt.anchorMax = new Vector2(0.89f, 0.89f);
             irt.offsetMin = Vector2.zero;
             irt.offsetMax = Vector2.zero;
             _ghostIcon = icGo.GetComponent<Image>();
@@ -1276,10 +1263,10 @@ namespace CubicTycoon
             GameObject cntGo = new GameObject("Count", typeof(RectTransform), typeof(Text));
             cntGo.transform.SetParent(go.transform, false);
             var crt = cntGo.GetComponent<RectTransform>();
-            crt.anchorMin = new Vector2(0f, 0f);
-            crt.anchorMax = new Vector2(1f, 0.45f);
-            crt.offsetMin = new Vector2(4f, 2f);
-            crt.offsetMax = new Vector2(-6f, 0f);
+            crt.anchorMin = new Vector2(0.04f, 0.04f);
+            crt.anchorMax = new Vector2(0.94f, 0.48f);
+            crt.offsetMin = Vector2.zero;
+            crt.offsetMax = Vector2.zero;
             _ghostCountText = cntGo.GetComponent<Text>();
             _ghostCountText.font = font;
             _ghostCountText.fontStyle = FontStyle.Bold;
@@ -1287,158 +1274,17 @@ namespace CubicTycoon
             _ghostCountText.alignment = TextAnchor.LowerRight;
             _ghostCountText.color = Color.white;
             _ghostCountText.raycastTarget = false;
-            var sh = cntGo.AddComponent<Shadow>();
-            sh.effectColor = new Color(0, 0, 0, 0.85f);
-            sh.effectDistance = new Vector2(1.5f, -1.5f);
+            var cntOut = cntGo.AddComponent<Outline>();
+            cntOut.effectColor = new Color(0f, 0f, 0f, 0.98f);
+            cntOut.effectDistance = new Vector2(1.8f, -1.8f);
 
             go.SetActive(false);
         }
 
-        private void BuildMachineInventoryDock()
-        {
-            if (_rootCanvas == null || _machineDockRoot != null) return;
-
-            Transform parent = _rootCanvas.transform.Find("SafeAreaRoot") ?? _rootCanvas.transform;
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-
-            GameObject dock = new GameObject("MachinePlayerInventoryDock", typeof(RectTransform), typeof(Image));
-            dock.transform.SetParent(parent, false);
-            var drt = dock.GetComponent<RectTransform>();
-            drt.anchorMin = new Vector2(0.06f, 0.01f);
-            drt.anchorMax = new Vector2(0.94f, 0.01f);
-            drt.pivot = new Vector2(0.5f, 0f);
-            drt.anchoredPosition = new Vector2(0f, 8f);
-            drt.sizeDelta = new Vector2(0f, 118f);
-
-            var dImg = dock.GetComponent<Image>();
-            dImg.color = new Color(0.06f, 0.11f, 0.19f, 0.94f);
-            var outline = dock.AddComponent<Outline>();
-            outline.effectColor = new Color(0.32f, 0.86f, 1.0f, 0.85f);
-            outline.effectDistance = new Vector2(2f, -2f);
-
-            // Header hint
-            GameObject hdrGo = new GameObject("DockTitle", typeof(RectTransform), typeof(Text));
-            hdrGo.transform.SetParent(dock.transform, false);
-            var hrt = hdrGo.GetComponent<RectTransform>();
-            hrt.anchorMin = new Vector2(0f, 0.74f);
-            hrt.anchorMax = new Vector2(1f, 1f);
-            hrt.offsetMin = new Vector2(12f, 0f);
-            hrt.offsetMax = new Vector2(-12f, 0f);
-            var hTxt = hdrGo.GetComponent<Text>();
-            hTxt.font = font;
-            hTxt.text = "VOTRE INVENTAIRE  —  Glissez-déposez vers/depuis la machine";
-            hTxt.fontStyle = FontStyle.Bold;
-            hTxt.fontSize = 15;
-            hTxt.alignment = TextAnchor.MiddleCenter;
-            hTxt.color = new Color(0.75f, 0.94f, 1.0f, 1f);
-            hTxt.raycastTarget = false;
-
-            // ScrollRect horizontal strip
-            GameObject svGo = new GameObject("ScrollStrip", typeof(RectTransform), typeof(Image), typeof(Mask), typeof(ScrollRect));
-            svGo.transform.SetParent(dock.transform, false);
-            var svRt = svGo.GetComponent<RectTransform>();
-            svRt.anchorMin = new Vector2(0.01f, 0.05f);
-            svRt.anchorMax = new Vector2(0.99f, 0.74f);
-            svRt.offsetMin = Vector2.zero;
-            svRt.offsetMax = Vector2.zero;
-            svGo.GetComponent<Image>().color = new Color(0, 0, 0, 0.01f);
-            svGo.GetComponent<Mask>().showMaskGraphic = false;
-
-            GameObject contentGo = new GameObject("Content", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
-            contentGo.transform.SetParent(svGo.transform, false);
-            var crt = contentGo.GetComponent<RectTransform>();
-            crt.anchorMin = new Vector2(0f, 0f);
-            crt.anchorMax = new Vector2(0f, 1f);
-            crt.pivot = new Vector2(0f, 0.5f);
-            crt.anchoredPosition = Vector2.zero;
-            var hlg = contentGo.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 8f;
-            hlg.padding = new RectOffset(8, 8, 4, 4);
-            hlg.childControlWidth = false;
-            hlg.childControlHeight = false;
-            hlg.childAlignment = TextAnchor.MiddleLeft;
-            contentGo.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            var sr = svGo.GetComponent<ScrollRect>();
-            sr.content = crt;
-            sr.viewport = svRt;
-            sr.horizontal = true;
-            sr.vertical = false;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-
-            _dockSlots.Clear();
-            for (int i = 0; i < InventorySystem.MAX_POSSIBLE_SLOTS - 1; i++)
-            {
-                GameObject sGo = new GameObject($"DockSlot_{i}", typeof(RectTransform), typeof(Image));
-                sGo.transform.SetParent(contentGo.transform, false);
-                var sRt = sGo.GetComponent<RectTransform>();
-                sRt.sizeDelta = new Vector2(70f, 70f);
-                var sImg = sGo.GetComponent<Image>();
-                sImg.color = new Color(0.14f, 0.22f, 0.34f, 0.96f);
-                var sOut = sGo.AddComponent<Outline>();
-                sOut.effectColor = new Color(0.68f, 0.84f, 0.98f, 0.72f);
-                sOut.effectDistance = new Vector2(1.5f, -1.5f);
-
-                GameObject ic = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-                ic.transform.SetParent(sGo.transform, false);
-                var icRt = ic.GetComponent<RectTransform>();
-                icRt.anchorMin = new Vector2(0.10f, 0.14f);
-                icRt.anchorMax = new Vector2(0.90f, 0.90f);
-                icRt.offsetMin = Vector2.zero;
-                icRt.offsetMax = Vector2.zero;
-                var icImg = ic.GetComponent<Image>();
-                icImg.preserveAspect = true;
-                icImg.raycastTarget = false;
-                icImg.enabled = false;
-
-                GameObject cnt = new GameObject("Count", typeof(RectTransform), typeof(Text));
-                cnt.transform.SetParent(sGo.transform, false);
-                var cntRt = cnt.GetComponent<RectTransform>();
-                cntRt.anchorMin = new Vector2(0f, 0f);
-                cntRt.anchorMax = new Vector2(1f, 0.44f);
-                cntRt.offsetMin = new Vector2(2f, 2f);
-                cntRt.offsetMax = new Vector2(-4f, 0f);
-                var cntTxt = cnt.GetComponent<Text>();
-                cntTxt.font = font;
-                cntTxt.fontStyle = FontStyle.Bold;
-                cntTxt.fontSize = 15;
-                cntTxt.alignment = TextAnchor.LowerRight;
-                cntTxt.color = Color.white;
-                cntTxt.raycastTarget = false;
-
-                var drag = DraggableSlotUI.Bind(sGo, DragSlotKind.PlayerResource, i);
-                _dockSlots.Add(new DockSlotView { root = sGo, icon = icImg, count = cntTxt, drag = drag });
-            }
-
-            _machineDockRoot = dock;
-            _machineDockRoot.SetActive(false);
-            _dockVisible = false;
-        }
-
         public void RefreshMachineDock()
         {
-            if (!_dockVisible || inventory == null) return;
-            int cap = inventory.ResourceSlotCapacity;
-            for (int i = 0; i < _dockSlots.Count; i++)
-            {
-                var v = _dockSlots[i];
-                bool unlocked = i < cap;
-                if (v.root != null && v.root.activeSelf != unlocked) v.root.SetActive(unlocked);
-                if (!unlocked) continue;
-
-                var st = inventory.GetResourceSlot(i);
-                bool has = st.hasItem && st.count > 0;
-                if (v.icon != null)
-                {
-                    v.icon.sprite = has ? inventory.GetIcon(st.resourceType) : null;
-                    v.icon.enabled = has && v.icon.sprite != null;
-                }
-                if (v.count != null)
-                {
-                    v.count.text = has && st.count > 1 ? $"x{st.count}" : "";
-                }
-            }
+            if (InventoryUI.Instance != null)
+                InventoryUI.Instance.RefreshSlotsContent();
         }
     }
 }

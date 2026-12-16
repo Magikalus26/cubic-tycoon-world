@@ -78,7 +78,9 @@ namespace CubicTycoon
         public int ResourceSlotCapacity => Mathf.Max(0, MaxSlots - 1);
         public int SelectedSlotIndex { get; private set; } = 0;
         public bool IsPickaxeEquipped => SelectedSlotIndex == 0;
-        public bool IsBackpackOpen => backpackPanel != null && backpackPanel.activeSelf;
+        public bool IsBackpackOpen =>
+            (InventoryUI.Instance != null && InventoryUI.Instance.IsStandaloneOpen) ||
+            (backpackPanel != null && backpackPanel.activeSelf);
 
         public event Action<int> OnSelectedSlotChanged;
         public event Action OnInventoryChanged;
@@ -149,6 +151,15 @@ namespace CubicTycoon
 
         public void ToggleBackpack()
         {
+            var ui = InventoryUI.EnsureInstance();
+            if (ui != null)
+            {
+                if (backpackPanel != null && backpackPanel.activeSelf)
+                    backpackPanel.SetActive(false);
+                ui.ToggleStandalone();
+                return;
+            }
+
             if (backpackPanel == null) return;
             bool next = !backpackPanel.activeSelf;
             if (next)
@@ -162,9 +173,85 @@ namespace CubicTycoon
 
         public void CloseBackpack()
         {
-            if (backpackPanel == null || !backpackPanel.activeSelf) return;
-            backpackPanel.SetActive(false);
-            SkillTreeManager.RefreshGlobalMenuState();
+            bool closedAny = false;
+            if (InventoryUI.Instance != null && InventoryUI.Instance.IsStandaloneOpen)
+            {
+                InventoryUI.Instance.CloseStandalone();
+                closedAny = true;
+            }
+            if (backpackPanel != null && backpackPanel.activeSelf)
+            {
+                backpackPanel.SetActive(false);
+                closedAny = true;
+            }
+            if (closedAny)
+                SkillTreeManager.RefreshGlobalMenuState();
+        }
+
+        /// <summary>
+        /// Merges identical stackable resource stacks across all unlocked slots and sorts them cleanly
+        /// by ResourceType (preserving unique AE2 Disk UUIDs without merging disks).
+        /// </summary>
+        public void SortInventory()
+        {
+            int cap = ResourceSlotCapacity;
+            if (cap <= 0) return;
+
+            var merged = new List<ResourceStack>(cap);
+            for (int i = 0; i < cap; i++)
+            {
+                var st = _resourceSlots[i];
+                if (!st.hasItem || st.count <= 0) continue;
+
+                bool isDisk = ResourceNode.IsAEDisk(st.resourceType, out _, out _);
+                if (isDisk)
+                {
+                    merged.Add(st);
+                    continue;
+                }
+
+                int remaining = st.count;
+                for (int m = 0; m < merged.Count && remaining > 0; m++)
+                {
+                    if (merged[m].resourceType == st.resourceType &&
+                        !ResourceNode.IsAEDisk(merged[m].resourceType, out _, out _) &&
+                        merged[m].count < maxStackPerSlot)
+                    {
+                        int add = Mathf.Min(maxStackPerSlot - merged[m].count, remaining);
+                        var updated = merged[m];
+                        updated.count += add;
+                        merged[m] = updated;
+                        remaining -= add;
+                    }
+                }
+                while (remaining > 0 && merged.Count < cap)
+                {
+                    int chunk = Mathf.Min(maxStackPerSlot, remaining);
+                    merged.Add(new ResourceStack
+                    {
+                        hasItem = true,
+                        resourceType = st.resourceType,
+                        count = chunk
+                    });
+                    remaining -= chunk;
+                }
+            }
+
+            merged.Sort((a, b) =>
+            {
+                int cmp = ((int)a.resourceType).CompareTo((int)b.resourceType);
+                if (cmp != 0) return cmp;
+                return b.count.CompareTo(a.count);
+            });
+
+            for (int i = 0; i < cap; i++)
+            {
+                _resourceSlots[i] = i < merged.Count ? merged[i] : default;
+            }
+
+            RefreshAllUI();
+            OnInventoryChanged?.Invoke();
+            SaveSystem.RequestImmediateSave();
         }
 
         public void SelectSlot(int index)

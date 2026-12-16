@@ -216,12 +216,19 @@ namespace CubicTycoon
                 compatible = InventoryToMachineDragDrop.CanDropItemOnSlot(draggedStack.resourceType, mgr.ActiveSource.slotKind, slotKind);
             }
 
+            if (compatible && slotKind == DragSlotKind.PlayerResource)
+            {
+                InventoryUI.Instance?.SetSlotDragHover(this, true);
+            }
+
             if (_highlightImage != null && !_isHighlighted)
             {
                 _originalColor = _highlightImage.color;
                 _hasOriginalColor = true;
-                Color tint = compatible ? InventoryToMachineDragDrop.CompatibleTint : InventoryToMachineDragDrop.IncompatibleTint;
-                _highlightImage.color = Color.Lerp(_originalColor, tint, 0.50f);
+                Color tint = compatible
+                    ? (slotKind == DragSlotKind.PlayerResource ? new Color(1.0f, 0.86f, 0.28f, 1.0f) : InventoryToMachineDragDrop.CompatibleTint)
+                    : InventoryToMachineDragDrop.IncompatibleTint;
+                _highlightImage.color = Color.Lerp(_originalColor, tint, 0.45f);
                 _isHighlighted = true;
             }
         }
@@ -267,6 +274,8 @@ namespace CubicTycoon
 
         private void ClearHighlight()
         {
+            if (slotKind == DragSlotKind.PlayerResource)
+                InventoryUI.Instance?.SetSlotDragHover(this, false);
             if (_isHighlighted && _highlightImage != null && _hasOriginalColor)
             {
                 _highlightImage.color = _originalColor;

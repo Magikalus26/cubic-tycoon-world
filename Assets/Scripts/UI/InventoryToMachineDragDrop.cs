@@ -197,19 +197,22 @@ namespace CubicTycoon
                 var img = slot.GetComponent<Image>();
                 if (img == null) continue;
 
+                bool isPlayerTarget = slot.slotKind == DragSlotKind.PlayerResource;
                 var entry = new HighlightedSlot
                 {
                     image = img,
                     originalColor = img.color
                 };
-                img.color = Color.Lerp(img.color, CompatibleTint, 0.42f);
+                Color glowTint = isPlayerTarget ? new Color(1.0f, 0.88f, 0.34f, 1.0f) : CompatibleTint;
+                Color glowOutline = isPlayerTarget ? new Color(1.0f, 0.84f, 0.22f, 0.96f) : CompatibleOutline;
+                img.color = Color.Lerp(img.color, glowTint, isPlayerTarget ? 0.28f : 0.42f);
 
                 var existingOutline = slot.GetComponent<Outline>();
                 if (existingOutline == null)
                 {
                     var o = slot.gameObject.AddComponent<Outline>();
-                    o.effectColor = CompatibleOutline;
-                    o.effectDistance = new Vector2(3f, -3f);
+                    o.effectColor = glowOutline;
+                    o.effectDistance = new Vector2(2.5f, -2.5f);
                     entry.addedOutline = o;
                 }
                 _highlighted.Add(entry);

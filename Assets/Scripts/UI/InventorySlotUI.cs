@@ -36,7 +36,31 @@ namespace CubicTycoon
             _owner = owner;
             slotIndex = index;
             if (keyHintText != null) keyHintText.text = (index + 1).ToString();
+            EnsureHighLegibilityStyle();
             ApplyFrameVisual();
+        }
+
+        private void EnsureHighLegibilityStyle()
+        {
+            if (iconImage != null)
+            {
+                var irt = iconImage.rectTransform;
+                irt.anchorMin = new Vector2(0.11f, 0.11f);
+                irt.anchorMax = new Vector2(0.89f, 0.89f);
+                irt.offsetMin = Vector2.zero;
+                irt.offsetMax = Vector2.zero;
+                iconImage.preserveAspect = true;
+            }
+            if (countText != null)
+            {
+                countText.fontStyle = FontStyle.Bold;
+                countText.color = Color.white;
+                countText.alignment = TextAnchor.LowerRight;
+                var outline = countText.GetComponent<Outline>();
+                if (outline == null) outline = countText.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0f, 0f, 0f, 0.96f);
+                outline.effectDistance = new Vector2(1.8f, -1.8f);
+            }
         }
 
         public void SetLocked(bool locked)
