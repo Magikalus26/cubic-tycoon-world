@@ -414,6 +414,7 @@ GameObject:
   - component: {fileID: 3038571}
   - component: {fileID: 3038570}
   - component: {fileID: 3038569}
+  - component: {fileID: 3038572}
   m_Layer: 0
   m_Name: Window
   m_TagString: Untagged
@@ -510,6 +511,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3038567}
   m_CullTransparentMesh: 1
+--- !u!114 &3038572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3038567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 680
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &4577409
 GameObject:
   m_ObjectHideFlags: 0
@@ -652,9 +668,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 25
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -10326,6 +10342,7 @@ GameObject:
   - component: {fileID: 153273614}
   - component: {fileID: 153273613}
   - component: {fileID: 153273612}
+  - component: {fileID: 153273615}
   m_Layer: 0
   m_Name: Window
   m_TagString: Untagged
@@ -10420,6 +10437,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 153273610}
   m_CullTransparentMesh: 1
+--- !u!114 &153273615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 153273610}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 680
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &153772486
 GameObject:
   m_ObjectHideFlags: 0
@@ -11054,6 +11086,7 @@ GameObject:
   - component: {fileID: 164169411}
   - component: {fileID: 164169410}
   - component: {fileID: 164169409}
+  - component: {fileID: 164169412}
   m_Layer: 0
   m_Name: Window
   m_TagString: Untagged
@@ -11145,6 +11178,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 164169407}
   m_CullTransparentMesh: 1
+--- !u!114 &164169412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 164169407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 680
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &165205152
 GameObject:
   m_ObjectHideFlags: 0
@@ -28978,6 +29026,7 @@ GameObject:
   - component: {fileID: 441087403}
   - component: {fileID: 441087402}
   - component: {fileID: 441087401}
+  - component: {fileID: 441087404}
   m_Layer: 0
   m_Name: Window
   m_TagString: Untagged
@@ -29066,6 +29115,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 441087399}
   m_CullTransparentMesh: 1
+--- !u!114 &441087404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 441087399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 680
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &441908766
 GameObject:
   m_ObjectHideFlags: 0
@@ -32232,8 +32296,8 @@ MonoBehaviour:
     m_FontSize: 26
     m_FontStyle: 1
     m_BestFit: 1
-    m_MinSize: 18
-    m_MaxSize: 32
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -33238,9 +33302,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 25
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -35544,9 +35608,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 22
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -36013,6 +36077,7 @@ GameObject:
   - component: {fileID: 543125258}
   - component: {fileID: 543125257}
   - component: {fileID: 543125256}
+  - component: {fileID: 543125259}
   m_Layer: 0
   m_Name: Window
   m_TagString: Untagged
@@ -36106,6 +36171,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 543125254}
   m_CullTransparentMesh: 1
+--- !u!114 &543125259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 543125254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 720
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &543246467
 GameObject:
   m_ObjectHideFlags: 0
@@ -42595,6 +42675,7 @@ GameObject:
   - component: {fileID: 642294081}
   - component: {fileID: 642294080}
   - component: {fileID: 642294079}
+  - component: {fileID: 642294082}
   m_Layer: 0
   m_Name: ChestWindow
   m_TagString: Untagged
@@ -42680,6 +42761,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 642294077}
   m_CullTransparentMesh: 1
+--- !u!114 &642294082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 642294077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 680
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &642854017
 GameObject:
   m_ObjectHideFlags: 0
@@ -45167,9 +45263,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 25
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -45974,9 +46070,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 22
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -59429,6 +59525,7 @@ GameObject:
   - component: {fileID: 862430989}
   - component: {fileID: 862430988}
   - component: {fileID: 862430987}
+  - component: {fileID: 862430990}
   m_Layer: 0
   m_Name: PauseCard
   m_TagString: Untagged
@@ -59526,6 +59623,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 862430985}
   m_CullTransparentMesh: 1
+--- !u!114 &862430990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 862430985}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 540
+  respectTopHudBar: 0
+  autoFormatHeaderAndClose: 1
 --- !u!1 &864246132
 GameObject:
   m_ObjectHideFlags: 0
@@ -60665,6 +60777,7 @@ GameObject:
   - component: {fileID: 882735577}
   - component: {fileID: 882735576}
   - component: {fileID: 882735575}
+  - component: {fileID: 882735578}
   m_Layer: 0
   m_Name: Window
   m_TagString: Untagged
@@ -60761,6 +60874,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 882735573}
   m_CullTransparentMesh: 1
+--- !u!114 &882735578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 882735573}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 680
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &883307919
 GameObject:
   m_ObjectHideFlags: 0
@@ -67533,6 +67661,7 @@ GameObject:
   - component: {fileID: 1001590205}
   - component: {fileID: 1001590204}
   - component: {fileID: 1001590203}
+  - component: {fileID: 1001590206}
   m_Layer: 0
   m_Name: StationWindow
   m_TagString: Untagged
@@ -67621,6 +67750,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1001590201}
   m_CullTransparentMesh: 1
+--- !u!114 &1001590206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1001590201}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 740
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &1002861105
 GameObject:
   m_ObjectHideFlags: 0
@@ -75972,6 +76116,7 @@ GameObject:
   - component: {fileID: 1142160814}
   - component: {fileID: 1142160813}
   - component: {fileID: 1142160812}
+  - component: {fileID: 1142160815}
   m_Layer: 0
   m_Name: Window
   m_TagString: Untagged
@@ -76065,6 +76210,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1142160810}
   m_CullTransparentMesh: 1
+--- !u!114 &1142160815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1142160810}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 680
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &1142549658
 GameObject:
   m_ObjectHideFlags: 0
@@ -79080,9 +79240,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 22
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -86326,9 +86486,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 25
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -86356,6 +86516,7 @@ GameObject:
   - component: {fileID: 1274049605}
   - component: {fileID: 1274049604}
   - component: {fileID: 1274049603}
+  - component: {fileID: 1274049606}
   m_Layer: 0
   m_Name: Window
   m_TagString: Untagged
@@ -86445,6 +86606,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1274049601}
   m_CullTransparentMesh: 1
+--- !u!114 &1274049606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1274049601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 680
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &1275253086
 GameObject:
   m_ObjectHideFlags: 0
@@ -95027,6 +95203,7 @@ GameObject:
   - component: {fileID: 1388626379}
   - component: {fileID: 1388626378}
   - component: {fileID: 1388626377}
+  - component: {fileID: 1388626380}
   m_Layer: 0
   m_Name: SettingsCard
   m_TagString: Untagged
@@ -95123,6 +95300,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1388626375}
   m_CullTransparentMesh: 1
+--- !u!114 &1388626380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1388626375}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 700
+  respectTopHudBar: 0
+  autoFormatHeaderAndClose: 1
 --- !u!1 &1392036650
 GameObject:
   m_ObjectHideFlags: 0
@@ -96092,9 +96284,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 25
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -101658,9 +101850,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 25
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -104695,6 +104887,7 @@ GameObject:
   - component: {fileID: 1518533497}
   - component: {fileID: 1518533496}
   - component: {fileID: 1518533495}
+  - component: {fileID: 1518533498}
   m_Layer: 0
   m_Name: Window
   m_TagString: Untagged
@@ -104785,6 +104978,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1518533493}
   m_CullTransparentMesh: 1
+--- !u!114 &1518533498
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1518533493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 740
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &1518913347
 GameObject:
   m_ObjectHideFlags: 0
@@ -110769,9 +110977,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 25
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -143934,6 +144142,7 @@ GameObject:
   - component: {fileID: 2048510268}
   - component: {fileID: 2048510270}
   - component: {fileID: 2048510269}
+  - component: {fileID: 2048510271}
   m_Layer: 0
   m_Name: SkillWindow
   m_TagString: Untagged
@@ -144005,6 +144214,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2048510267}
   m_CullTransparentMesh: 1
+--- !u!114 &2048510271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2048510267}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 720
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &2053113211
 GameObject:
   m_ObjectHideFlags: 0
@@ -144017,6 +144241,7 @@ GameObject:
   - component: {fileID: 2053113215}
   - component: {fileID: 2053113214}
   - component: {fileID: 2053113213}
+  - component: {fileID: 2053113216}
   m_Layer: 0
   m_Name: BuildWindow
   m_TagString: Untagged
@@ -144109,6 +144334,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2053113211}
   m_CullTransparentMesh: 1
+--- !u!114 &2053113216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2053113211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35d7a22c6e737cb42bc1e78ec0c9a86a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.PortraitWidthGuard
+  preferredDesktopWidth: 740
+  respectTopHudBar: 1
+  autoFormatHeaderAndClose: 1
 --- !u!1 &2055025571
 GameObject:
   m_ObjectHideFlags: 0
@@ -145539,8 +145779,8 @@ MonoBehaviour:
     m_FontSize: 30
     m_FontStyle: 1
     m_BestFit: 1
-    m_MinSize: 20
-    m_MaxSize: 32
+    m_MinSize: 12
+    m_MaxSize: 20
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1

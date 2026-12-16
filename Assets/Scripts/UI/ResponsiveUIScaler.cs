@@ -171,38 +171,41 @@ namespace CubicTycoon
             switch (profile)
             {
                 case DeviceLayoutProfile.MobilePortrait:
-                    sharedW = Mathf.Clamp(safeW * 0.94f, Mathf.Min(safeW * 0.94f, 360f), safeW * 0.94f);
+                    // Strict <= 92% of SafeArea Canvas width (4% left + 4% right margin guaranteed!)
+                    sharedW = Mathf.Max(280f, safeW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO);
                     // Strictly < 78% of screen height so it never touches top HUD or bottom bar
                     maxDualH = Mathf.Min(usableH, safeH * 0.78f);
                     spacing = 12f;
-                    vPad = 18f;
-                    hPad = 24f;
+                    vPad = 14f;
+                    hPad = 16f;
                     singleRowInv = false;
                     minCols = 5;
-                    maxCols = 6;
+                    maxCols = 5;
                     break;
 
                 case DeviceLayoutProfile.MobileLandscape:
-                    // Compact margins (8px padding & 8px spacing) + wide 1-row inventory (8..10 slots)
-                    sharedW = Mathf.Min(PC_LANDSCAPE_MAX_WIDTH, safeW * 0.92f);
+                    // Compact margins (8px padding & 8px spacing) + wide 1-row inventory (8..9 slots), width 520..760 px
+                    sharedW = Mathf.Clamp(PC_LANDSCAPE_MAX_WIDTH, PortraitWidthGuard.DESKTOP_MIN_WIDTH,
+                        Mathf.Min(PortraitWidthGuard.DESKTOP_MAX_WIDTH, safeW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO));
                     maxDualH = usableH;
                     spacing = 8f;
                     vPad = 8f;
-                    hPad = 18f;
+                    hPad = 16f;
                     singleRowInv = true;
                     minCols = 8;
-                    maxCols = 10;
+                    maxCols = 9;
                     break;
 
                 default: // DesktopPC
-                    sharedW = Mathf.Min(PC_LANDSCAPE_MAX_WIDTH, safeW * 0.90f);
+                    sharedW = Mathf.Clamp(PC_LANDSCAPE_MAX_WIDTH, PortraitWidthGuard.DESKTOP_MIN_WIDTH,
+                        Mathf.Min(PortraitWidthGuard.DESKTOP_MAX_WIDTH, safeW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO));
                     maxDualH = Mathf.Min(usableH, safeH * 0.86f);
                     spacing = 12f;
                     vPad = 16f;
-                    hPad = 22f;
+                    hPad = 20f;
                     singleRowInv = false;
                     minCols = 8;
-                    maxCols = 10;
+                    maxCols = 9;
                     break;
             }
 
@@ -221,7 +224,7 @@ namespace CubicTycoon
                 singleRowInventory = singleRowInv,
                 targetMinCols = minCols,
                 targetMaxCols = maxCols,
-                minSlotSize = 64f
+                minSlotSize = profile == DeviceLayoutProfile.MobilePortrait ? 54f : 64f
             };
 
             return CurrentMetrics;
@@ -261,7 +264,8 @@ namespace CubicTycoon
         }
 
         /// <summary>
-        /// Clamps BuildWindow, SkillWindow, UpgradeWindow, and AETerminalWindow inside SafeArea below top HUD.
+        /// Clamps BuildWindow, SkillWindow, UpgradeWindow, AETerminalWindow, and SettingsCard inside SafeArea
+        /// respecting PortraitWidthGuard bounds (<= 92% Portrait, 520..760 px Landscape/PC).
         /// </summary>
         public void ClampStandaloneModalWindows()
         {
@@ -269,7 +273,7 @@ namespace CubicTycoon
             var m = CurrentMetrics;
             if (m.usableHeight <= 10f) m = RecalculateMetrics();
 
-            string[] modalNames = { "BuildWindow", "SkillWindow", "UpgradeWindow", "AETerminalWindow" };
+            string[] modalNames = { "BuildWindow", "SkillWindow", "UpgradeWindow", "AETerminalWindow", "SettingsCard" };
             for (int i = 0; i < modalNames.Length; i++)
             {
                 var go = FindChildRecursive(_safeAreaRoot, modalNames[i]);
@@ -277,22 +281,23 @@ namespace CubicTycoon
                 var rt = go.GetComponent<RectTransform>();
                 if (rt == null) continue;
 
-                float maxW = m.profile == DeviceLayoutProfile.MobilePortrait
-                    ? m.safeAreaSize.x * 0.94f
-                    : Mathf.Min(1080f, m.safeAreaSize.x * 0.92f);
+                float prefDesk = modalNames[i] == "SettingsCard" ? 700f : 740f;
+                var guard = PortraitWidthGuard.EnsureOn(go, prefDesk, respectTopHud: true);
+                float maxW = guard != null ? guard.ComputeMaxAllowedWidth(out _, out _) : m.sharedWidth;
                 float maxH = m.usableHeight;
 
                 rt.anchorMin = new Vector2(0.5f, 0.5f);
                 rt.anchorMax = new Vector2(0.5f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
 
-                float targetW = Mathf.Min(rt.sizeDelta.x > 100f ? rt.sizeDelta.x : maxW, maxW);
+                float targetW = m.profile == DeviceLayoutProfile.MobilePortrait
+                    ? maxW
+                    : Mathf.Clamp(rt.sizeDelta.x > 100f ? rt.sizeDelta.x : maxW, PortraitWidthGuard.DESKTOP_MIN_WIDTH, maxW);
                 float targetH = Mathf.Min(rt.sizeDelta.y > 100f ? rt.sizeDelta.y : maxH, maxH);
-                if (m.profile == DeviceLayoutProfile.MobilePortrait)
-                    targetW = maxW;
 
-                rt.sizeDelta = new Vector2(Mathf.Max(340f, targetW), Mathf.Max(260f, targetH));
+                rt.sizeDelta = new Vector2(Mathf.Max(280f, targetW), Mathf.Max(240f, targetH));
                 ClampToSafeArea(rt, 0f);
+                if (go.activeInHierarchy && guard != null) guard.EnforceNow();
             }
         }
 

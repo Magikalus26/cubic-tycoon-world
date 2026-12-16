@@ -338,17 +338,18 @@ namespace CubicTycoon
 
                 if (IsPortrait)
                 {
-                    float targetW = Mathf.Clamp(maxW, 340f, 1060f);
+                    float targetW = Mathf.Max(280f, canvasW * safeRatioW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO);
                     float targetH = isSkillWindow
-                        ? Mathf.Clamp(canvasH * safeRatioH * 0.84f, 520f, maxH)
-                        : Mathf.Clamp(canvasH * safeRatioH * 0.72f, 520f, maxH);
+                        ? Mathf.Clamp(canvasH * safeRatioH * 0.80f, 460f, maxH)
+                        : Mathf.Clamp(canvasH * safeRatioH * 0.72f, 460f, maxH);
                     rt.sizeDelta = new Vector2(targetW, targetH);
                 }
                 else
                 {
-                    float targetW = Mathf.Min(1140f, maxW);
-                    float targetH = Mathf.Min(isSkillWindow ? 820f : 800f, maxH);
-                    rt.sizeDelta = new Vector2(Mathf.Max(460f, targetW), Mathf.Max(360f, targetH));
+                    float targetW = Mathf.Clamp(740f, PortraitWidthGuard.DESKTOP_MIN_WIDTH,
+                        Mathf.Min(PortraitWidthGuard.DESKTOP_MAX_WIDTH, canvasW * safeRatioW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO));
+                    float targetH = Mathf.Min(isSkillWindow ? 760f : 740f, maxH);
+                    rt.sizeDelta = new Vector2(targetW, Mathf.Max(340f, targetH));
                 }
             }
 

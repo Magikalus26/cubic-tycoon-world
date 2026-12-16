@@ -187,7 +187,8 @@ namespace CubicTycoon
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             cardRt.pivot = new Vector2(0.5f, 0.5f);
             cardRt.anchoredPosition = new Vector2(0f, 20f);
-            cardRt.sizeDelta = new Vector2(720f, 410f);
+            cardRt.sizeDelta = new Vector2(680f, 400f);
+            PortraitWidthGuard.EnsureOn(card, 680f, respectTopHud: true);
             _cardFrameImg = card.GetComponent<Image>();
             if (windowFrameSprite != null)
             {
@@ -232,6 +233,10 @@ namespace CubicTycoon
             tvlg.childControlWidth = true; tvlg.childControlHeight = true;
 
             _titleText = CreateText(titleBox.transform, "MACHINE", 20, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            _titleText.resizeTextForBestFit = true;
+            _titleText.resizeTextMinSize = 12;
+            _titleText.resizeTextMaxSize = 20;
+            _titleText.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             // Live Status LED + Status text row
             var statusRow = new GameObject("StatusRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -304,6 +309,10 @@ namespace CubicTycoon
             ClearChildren(_modesRow);
             ClearChildren(_slotsRow);
 
+            bool isPortrait = Screen.width < Screen.height;
+            var slotsHlg = _slotsRow != null ? _slotsRow.GetComponent<HorizontalLayoutGroup>() : null;
+            if (slotsHlg != null) slotsHlg.spacing = isPortrait ? 6f : 12f;
+
             var hud = MachineHUDController.FindOrGet();
 
             if (ActiveCoalFurnace != null)
@@ -334,7 +343,7 @@ namespace CubicTycoon
                 });
                 if (hud != null && hud.flameEmpty != null)
                 {
-                    hud.CreateFlameGauge(_slotsRow, new Vector2(56f, 64f), out Image flameFill);
+                    hud.CreateFlameGauge(_slotsRow, isPortrait ? new Vector2(36f, 44f) : new Vector2(56f, 64f), out Image flameFill);
                     flameFill.fillAmount = f.BurnNormalized;
                 }
                 CreateSlotCard(_slotsRow, "ENTRÉE", DragSlotKind.CoalFurnaceInput, f.HasInput, f.InputType, f.InputCount, () =>
@@ -345,7 +354,7 @@ namespace CubicTycoon
                 });
                 if (hud != null && hud.arrowEmpty != null)
                 {
-                    hud.CreateArrowGauge(_slotsRow, new Vector2(74f, 54f), out Image arrowFill);
+                    hud.CreateArrowGauge(_slotsRow, isPortrait ? new Vector2(44f, 34f) : new Vector2(74f, 54f), out Image arrowFill);
                     arrowFill.fillAmount = f.SmeltProgressNormalized;
                 }
                 CreateSlotCard(_slotsRow, "SORTIE", DragSlotKind.CoalFurnaceOutput, f.HasOutput, f.OutputType, f.OutputCount, () =>
@@ -548,12 +557,14 @@ namespace CubicTycoon
 
         private void CreateSlotCard(Transform parent, string header, DragSlotKind dragKind, bool hasItem, ResourceType type, int count, Action onClick)
         {
+            bool isPortrait = Screen.width < Screen.height;
             var go = new GameObject("Slot_" + header, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             go.transform.SetParent(parent, false);
             var sle = go.GetComponent<LayoutElement>();
             sle.flexibleWidth = 1f;
-            sle.minHeight = 114f;
-            sle.preferredHeight = 114f;
+            sle.minWidth = 56f;
+            sle.minHeight = isPortrait ? 96f : 114f;
+            sle.preferredHeight = isPortrait ? 98f : 114f;
             go.GetComponent<Image>().color = hasItem ? new Color(0.18f, 0.27f, 0.38f) : new Color(0.14f, 0.19f, 0.27f);
             var dragComp = DraggableSlotUI.Bind(go, dragKind, 0);
             go.GetComponent<Button>().onClick.AddListener(() =>
@@ -667,7 +678,10 @@ namespace CubicTycoon
             t.fontStyle = style;
             t.color = col;
             t.alignment = align;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = Mathf.Max(9, size - 6);
+            t.resizeTextMaxSize = Mathf.Clamp(size, 12, 20);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
             if (prefHeight > 0f)
             {
                 var le = go.AddComponent<LayoutElement>();

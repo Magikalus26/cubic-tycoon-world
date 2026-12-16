@@ -47,11 +47,12 @@ namespace CubicTycoon
                 ? settingsPanelRoot.transform.GetChild(0)
                 : settingsPanelRoot.transform;
 
-            // Expand SettingsCard cleanly so Display Options + Volume + Sensitivity + Touch + Close all fit with zero overlap!
+            // Keep SettingsCard width responsive & strictly guarded by PortraitWidthGuard!
             var cardRt = cardRoot as RectTransform;
             if (cardRt != null)
             {
-                cardRt.sizeDelta = new Vector2(Mathf.Max(cardRt.sizeDelta.x, 740f), Mathf.Max(cardRt.sizeDelta.y, 670f));
+                cardRt.sizeDelta = new Vector2(Mathf.Min(cardRt.sizeDelta.x > 100f ? cardRt.sizeDelta.x : 700f, 700f), Mathf.Max(cardRt.sizeDelta.y, 640f));
+                PortraitWidthGuard.EnsureOn(cardRoot.gameObject, 700f, respectTopHud: false);
             }
 
             var vlg = cardRoot.GetComponent<VerticalLayoutGroup>();
@@ -115,10 +116,11 @@ namespace CubicTycoon
             secOut.effectDistance = new Vector2(2f, -2f);
 
             var secLe = GetComponent<LayoutElement>();
-            secLe.minWidth = 640f;
-            secLe.preferredWidth = 660f;
-            secLe.minHeight = 228f;
-            secLe.preferredHeight = 236f;
+            secLe.minWidth = 260f;
+            secLe.preferredWidth = 640f;
+            secLe.flexibleWidth = 1f;
+            secLe.minHeight = 210f;
+            secLe.preferredHeight = 224f;
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
@@ -129,6 +131,9 @@ namespace CubicTycoon
             titleTxt.font = font;
             titleTxt.text = "OPTIONS D'AFFICHAGE — TAILLE DE L'INTERFACE";
             titleTxt.fontSize = 18;
+            titleTxt.resizeTextForBestFit = true;
+            titleTxt.resizeTextMinSize = 12;
+            titleTxt.resizeTextMaxSize = 18;
             titleTxt.fontStyle = FontStyle.Bold;
             titleTxt.alignment = TextAnchor.MiddleCenter;
             titleTxt.color = new Color(0.32f, 0.94f, 1.0f, 1f);

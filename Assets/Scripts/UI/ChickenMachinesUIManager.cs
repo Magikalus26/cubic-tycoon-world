@@ -154,7 +154,8 @@ namespace CubicTycoon
             _cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             _cardRt.pivot = new Vector2(0.5f, 0.5f);
             _cardRt.anchoredPosition = new Vector2(0f, 62f);
-            _cardRt.sizeDelta = new Vector2(820f, 440f);
+            _cardRt.sizeDelta = new Vector2(680f, 430f);
+            PortraitWidthGuard.EnsureOn(card, 680f, respectTopHud: true);
             _cardFrameImg = card.GetComponent<Image>();
             _cardFrameImg.color = new Color(0.14f, 0.19f, 0.14f, 0.98f);
 

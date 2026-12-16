@@ -64,14 +64,41 @@ namespace CubicTycoon
             if (chestPanelRoot != null) chestPanelRoot.SetActive(false);
         }
 
+        private GridLayoutGroup _chestGrid;
+        private Vector2Int _lastScreen;
+
         private void Update()
         {
             if (!IsChestUIOpen) return;
+            if (Screen.width != _lastScreen.x || Screen.height != _lastScreen.y)
+            {
+                _lastScreen = new Vector2Int(Screen.width, Screen.height);
+                ApplyResponsiveChestGrid();
+            }
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame)
             {
                 CloseChest();
             }
+        }
+
+        public void ApplyResponsiveChestGrid()
+        {
+            if (chestPanelRoot == null) return;
+            if (_chestGrid == null)
+            {
+                var cp = chestPanelRoot.transform.Find("ChestWindow/ChestPane");
+                if (cp == null) cp = InventoryUI.Instance?.ActiveMachineCardRect?.Find("ChestPane");
+                if (cp != null) _chestGrid = cp.GetComponentInChildren<GridLayoutGroup>(true);
+            }
+            if (_chestGrid == null) return;
+
+            bool isPortrait = Screen.width < Screen.height;
+            _chestGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            _chestGrid.constraintCount = isPortrait ? 5 : 8;
+            _chestGrid.cellSize = isPortrait ? new Vector2(54f, 54f) : new Vector2(64f, 64f);
+            _chestGrid.spacing = new Vector2(6f, 6f);
+            _chestGrid.childAlignment = TextAnchor.UpperCenter;
         }
 
         public void OpenChest(StorageChest chest)
@@ -90,6 +117,7 @@ namespace CubicTycoon
             ActiveChest.OnChestChanged += RefreshUI;
 
             chestPanelRoot.SetActive(true);
+            ApplyResponsiveChestGrid();
             RefreshUI();
             SkillTreeManager.RefreshGlobalMenuState();
         }
