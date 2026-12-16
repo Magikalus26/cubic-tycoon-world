@@ -30,6 +30,7 @@ namespace CubicTycoon
         private bool _isSelected;
         private bool _isLocked;
         private Vector3 _targetScale = Vector3.one;
+        private Image _miniBadgeImg;
 
         public void Bind(InventorySystem owner, int index)
         {
@@ -71,6 +72,7 @@ namespace CubicTycoon
                 _isSelected = false;
                 _targetScale = Vector3.one;
                 if (iconImage != null) iconImage.enabled = false;
+                if (_miniBadgeImg != null) _miniBadgeImg.enabled = false;
                 if (countText != null) countText.text = string.Empty;
                 if (keyHintText != null) keyHintText.text = string.Empty;
             }
@@ -111,7 +113,7 @@ namespace CubicTycoon
             }
         }
 
-        public void SetVisual(Sprite icon, int count, bool isPickaxeSlot)
+        public void SetVisual(Sprite icon, int count, bool isPickaxeSlot, string customBadgeText = null, Sprite miniBadgeIcon = null)
         {
             if (_isLocked) return;
             if (iconImage != null)
@@ -121,15 +123,45 @@ namespace CubicTycoon
                 iconImage.color = Color.white;
             }
 
+            if (miniBadgeIcon != null)
+            {
+                if (_miniBadgeImg == null)
+                {
+                    var badgeGo = new GameObject("SealedMiniIcon", typeof(RectTransform), typeof(Image));
+                    badgeGo.transform.SetParent(transform, false);
+                    var rt = badgeGo.GetComponent<RectTransform>();
+                    rt.anchorMin = new Vector2(0.06f, 0.50f);
+                    rt.anchorMax = new Vector2(0.50f, 0.94f);
+                    rt.offsetMin = Vector2.zero;
+                    rt.offsetMax = Vector2.zero;
+                    _miniBadgeImg = badgeGo.GetComponent<Image>();
+                    _miniBadgeImg.preserveAspect = true;
+                    _miniBadgeImg.raycastTarget = false;
+                }
+                _miniBadgeImg.sprite = miniBadgeIcon;
+                _miniBadgeImg.enabled = true;
+            }
+            else if (_miniBadgeImg != null)
+            {
+                _miniBadgeImg.enabled = false;
+            }
+
             if (countText != null)
             {
                 if (isPickaxeSlot || count <= 0)
                 {
                     countText.text = string.Empty;
+                    countText.color = Color.white;
+                }
+                else if (!string.IsNullOrEmpty(customBadgeText))
+                {
+                    countText.text = customBadgeText;
+                    countText.color = new Color(0.38f, 0.96f, 1.00f, 1f);
                 }
                 else
                 {
                     countText.text = $"x{count}";
+                    countText.color = Color.white;
                 }
             }
         }

@@ -7,6 +7,143 @@ using UnityEngine.UI;
 namespace CubicTycoon
 {
     /// <summary>
+    /// Persistent snapshot of a dismantled ("sealed") Storage Drawer carried in Player Inventory or Chests
+    /// via ResourceStack.cellUuid ("DRW_<guid>"). Preserves exact locked item, count up to 100 000,
+    /// capacity upgrade card, and Framed_Drawer Front/Side cosmetic textures with ZERO ground item drops!
+    /// </summary>
+    [Serializable]
+    public class SealedDrawerData
+    {
+        public string uuid;
+        public bool isFramed;
+        public bool hasLockedItem;
+        public int lockedItemType;
+        public int storedCount;
+        public bool hasUpgradeCard;
+        public int equippedCardType;
+        public bool hasFrontTex;
+        public int frontTexType;
+        public bool hasSideTex;
+        public int sideTexType;
+    }
+
+    public static class SealedDrawerRegistry
+    {
+        public const string UUID_PREFIX = "DRW_";
+        private static readonly Dictionary<string, SealedDrawerData> _entries = new Dictionary<string, SealedDrawerData>();
+
+        public static bool IsSealedDrawerUuid(string uuid)
+        {
+            return !string.IsNullOrEmpty(uuid) && uuid.StartsWith(UUID_PREFIX, StringComparison.Ordinal);
+        }
+
+        public static bool HasAnyStoredState(StorageDrawer d)
+        {
+            if (d == null) return false;
+            return d.HasLockedItem || d.StoredCount > 0 || d.HasUpgradeCard ||
+                   (d.isFramed && (d.HasFrontTexture || d.HasSideTexture));
+        }
+
+        public static string RegisterFromDrawer(StorageDrawer d)
+        {
+            if (!HasAnyStoredState(d)) return null;
+
+            string uuid = UUID_PREFIX + Guid.NewGuid().ToString("N").Substring(0, 12);
+            _entries[uuid] = new SealedDrawerData
+            {
+                uuid = uuid,
+                isFramed = d.isFramed,
+                hasLockedItem = d.HasLockedItem,
+                lockedItemType = (int)d.LockedItemType,
+                storedCount = d.StoredCount,
+                hasUpgradeCard = d.HasUpgradeCard,
+                equippedCardType = (int)d.EquippedCardType,
+                hasFrontTex = d.isFramed && d.HasFrontTexture,
+                frontTexType = (int)d.FrontTextureResource,
+                hasSideTex = d.isFramed && d.HasSideTexture,
+                sideTexType = (int)d.SideTextureResource
+            };
+            return uuid;
+        }
+
+        public static bool TryGet(string uuid, out SealedDrawerData data)
+        {
+            data = null;
+            if (!IsSealedDrawerUuid(uuid)) return false;
+            return _entries.TryGetValue(uuid, out data) && data != null;
+        }
+
+        public static bool Consume(string uuid, out SealedDrawerData data)
+        {
+            if (TryGet(uuid, out data))
+            {
+                _entries.Remove(uuid);
+                return true;
+            }
+            return false;
+        }
+
+        public static List<SealedDrawerData> ExportAll()
+        {
+            var list = new List<SealedDrawerData>(_entries.Count);
+            foreach (var kv in _entries)
+                if (kv.Value != null) list.Add(kv.Value);
+            return list;
+        }
+
+        public static void ImportAll(List<SealedDrawerData> list)
+        {
+            _entries.Clear();
+            if (list == null) return;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var d = list[i];
+                if (d != null && IsSealedDrawerUuid(d.uuid))
+                    _entries[d.uuid] = d;
+            }
+        }
+
+        public static void Clear() => _entries.Clear();
+
+        /// <summary>
+        /// Full human-readable inventory label, e.g. "Drawer [Lingot de Fer : 12 450]".
+        /// </summary>
+        public static string FormatInventoryLabel(string uuid, bool isFramedFallback = false)
+        {
+            if (!TryGet(uuid, out var d))
+                return isFramedFallback ? "Drawer Encadré" : "Drawer en Bois";
+
+            string baseName = d.isFramed ? "Drawer Encadré" : "Drawer";
+            if (d.hasLockedItem)
+            {
+                string itemName = ResourceNode.GetMaterialDisplayName((ResourceType)d.lockedItemType);
+                string countFormatted = d.storedCount >= 1000
+                    ? d.storedCount.ToString("N0").Replace(",", " ").Replace("\u00A0", " ")
+                    : d.storedCount.ToString();
+                return $"{baseName} [{itemName} : {countFormatted}]";
+            }
+            if (d.hasUpgradeCard)
+                return $"{baseName} [{ResourceNode.GetMaterialDisplayName((ResourceType)d.equippedCardType)}]";
+            if (d.hasFrontTex || d.hasSideTex)
+                return $"{baseName} [Personnalisé]";
+            return baseName;
+        }
+
+        /// <summary>
+        /// Compact count/status badge shown directly on the inventory slot widget (e.g. "12.5k" or "80").
+        /// </summary>
+        public static string FormatSlotBadge(string uuid)
+        {
+            if (!TryGet(uuid, out var d)) return null;
+            if (d.hasLockedItem)
+                return StorageDrawer.FormatCount(d.storedCount);
+            if (d.hasUpgradeCard)
+                return StorageDrawer.FormatCount(StorageDrawer.GetCapacityForCard(true, (ResourceType)d.equippedCardType));
+            return "SCELLÉ";
+        }
+    }
+
+    /// <summary>
     /// High-Capacity Single-Item Storage Drawer (Wood_Drawer & Framed_Drawer):
     /// - Holds 1 locked ResourceType with capacity 80 -> 1 000 (Copper) -> 10 000 (Iron) -> 100 000 (Diamond).
     /// - Full IItemContainer support for physical Laser_Node (INPUT fills up to MaxCapacity, OUTPUT extracts).
@@ -411,6 +548,16 @@ namespace CubicTycoon
             ApplyCosmeticMaterials();
             RefreshFrontDisplay();
             OnDrawerChanged?.Invoke();
+        }
+
+        public void RestoreFromSealedData(SealedDrawerData sd)
+        {
+            if (sd == null) return;
+            RestoreState(
+                sd.hasLockedItem, (ResourceType)sd.lockedItemType, sd.storedCount,
+                sd.hasUpgradeCard, (ResourceType)sd.equippedCardType,
+                sd.hasFrontTex, (ResourceType)sd.frontTexType,
+                sd.hasSideTex, (ResourceType)sd.sideTexType);
         }
 
         // =========================================================================

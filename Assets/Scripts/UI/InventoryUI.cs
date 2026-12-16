@@ -1030,6 +1030,9 @@ namespace CubicTycoon
 
                 var st = inventory.GetResourceSlot(i);
                 bool has = st.hasItem && st.count > 0;
+                SealedDrawerData sd = null;
+                bool isSealedDrawer = has && SealedDrawerRegistry.TryGet(st.cellUuid, out sd);
+
                 if (v.iconImg != null)
                 {
                     v.iconImg.sprite = has ? inventory.GetIcon(st.resourceType) : null;
@@ -1037,9 +1040,66 @@ namespace CubicTycoon
                 }
                 if (v.countText != null)
                 {
-                    v.countText.text = has ? $"x{st.count}" : "";
+                    if (isSealedDrawer)
+                    {
+                        v.countText.text = SealedDrawerRegistry.FormatSlotBadge(st.cellUuid);
+                        v.countText.color = new Color(0.38f, 0.96f, 1.00f, 1f);
+                    }
+                    else
+                    {
+                        v.countText.text = has ? $"x{st.count}" : "";
+                        v.countText.color = Color.white;
+                    }
+                }
+                // Mini stored-item icon badge on sealed Drawers inside InventoryUI!
+                if (v.root != null)
+                {
+                    Transform miniTr = v.root.transform.Find("SealedMiniIcon");
+                    if (isSealedDrawer && sd.hasLockedItem)
+                    {
+                        Image miniImg;
+                        if (miniTr == null)
+                        {
+                            var bGo = new GameObject("SealedMiniIcon", typeof(RectTransform), typeof(Image));
+                            bGo.transform.SetParent(v.root.transform, false);
+                            var brt = bGo.GetComponent<RectTransform>();
+                            brt.anchorMin = new Vector2(0.06f, 0.50f);
+                            brt.anchorMax = new Vector2(0.50f, 0.94f);
+                            brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
+                            miniImg = bGo.GetComponent<Image>();
+                            miniImg.preserveAspect = true;
+                            miniImg.raycastTarget = false;
+                        }
+                        else miniImg = miniTr.GetComponent<Image>();
+                        Sprite lockedSp = inventory.GetIcon((ResourceType)sd.lockedItemType);
+                        miniImg.sprite = lockedSp;
+                        miniImg.enabled = lockedSp != null;
+                    }
+                    else if (miniTr != null)
+                    {
+                        var mi = miniTr.GetComponent<Image>();
+                        if (mi != null) mi.enabled = false;
+                    }
                 }
                 ApplySlotFrameVisual(v, false);
+            }
+
+            // Show full sealed Drawer summary in Inventory header subtitle when selected (e.g. "Drawer [Lingot de Fer : 12 450]")!
+            if (_subtitleText != null)
+            {
+                string selUuid = inventory.GetSelectedSlotCellUuid();
+                if (SealedDrawerRegistry.IsSealedDrawerUuid(selUuid))
+                {
+                    _subtitleText.text = SealedDrawerRegistry.FormatInventoryLabel(selUuid);
+                    _subtitleText.color = new Color(0.42f, 0.96f, 1.00f, 1f);
+                }
+                else
+                {
+                    _subtitleText.text = CurrentMode == InventoryDisplayMode.StandaloneBag
+                        ? "Glissez un objet pour réorganiser  •  Appuyez pour équiper"
+                        : "Glissez un objet vers une machine ou un coffre";
+                    _subtitleText.color = new Color(0.75f, 0.89f, 0.99f, 0.95f);
+                }
             }
         }
 

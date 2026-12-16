@@ -72,6 +72,7 @@ namespace CubicTycoon
             public AECellsSaveContainer aeCells;
             public bool wifiRemoteActive;
             public List<SavedLaserLinkData> laserLinks = new List<SavedLaserLinkData>();
+            public List<SealedDrawerData> sealedDrawers = new List<SealedDrawerData>();
             public List<SavedSlotData> inventorySlots = new List<SavedSlotData>();
             public List<SavedBuildingData> buildings = new List<SavedBuildingData>();
         }
@@ -667,6 +668,7 @@ namespace CubicTycoon
                 ? LaserLogisticsManager.Instance.ExportSavedLinks()
                 : new List<SavedLaserLinkData>();
             data.wifiRemoteActive = LogisticsNetworkManager.IsWifiRemoteActive;
+            data.sealedDrawers = SealedDrawerRegistry.ExportAll();
 
             string json = JsonUtility.ToJson(data);
             PlayerPrefs.SetString(SAVE_PREF_KEY, json);
@@ -722,6 +724,9 @@ namespace CubicTycoon
             {
                 skillTree.SetUnlockedTierCountFromSave(data.unlockedSkillTiers);
             }
+
+            // 2b. Restore Sealed StorageDrawer Registry BEFORE Inventory & Chests so slot badges render immediately!
+            SealedDrawerRegistry.ImportAll(data.sealedDrawers);
 
             // 3. Restore Inventory capacity & exact slots
             if (inventory != null)
@@ -1013,6 +1018,7 @@ namespace CubicTycoon
             LogisticsNetworkManager.EnsureInstance().ResetToDefaultHierarchy();
             if (LaserLogisticsManager.Instance != null) LaserLogisticsManager.Instance.ClearAllLinks();
             AENetworkManager.EnsureInstance().ClearAllCells();
+            SealedDrawerRegistry.Clear();
 
             if (skillTree != null)
                 skillTree.ResetProgressForTest();

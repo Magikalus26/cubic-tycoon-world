@@ -617,7 +617,8 @@ namespace CubicTycoon
                 ? (inventory != null ? inventory.MaxStackPerSlot : 20)
                 : (chestUI != null && chestUI.ActiveChest != null ? chestUI.ActiveChest.MaxStackPerSlot : 20);
 
-            bool sIsDisk = ResourceNode.IsAEDisk(s.resourceType, out _, out _);
+            bool sIsUnique = ResourceNode.IsAEDisk(s.resourceType, out _, out _) || !string.IsNullOrEmpty(s.cellUuid);
+            bool dIsUnique = ResourceNode.IsAEDisk(d.resourceType, out _, out _) || !string.IsNullOrEmpty(d.cellUuid);
 
             // Case 1: Target empty -> Move full stack (including cellUuid!)
             if (!d.hasItem || d.count <= 0)
@@ -627,8 +628,8 @@ namespace CubicTycoon
                 return true;
             }
 
-            // Case 2: Same stackable item (never stack AE2 disks!) -> Merge
-            if (!sIsDisk && d.resourceType == s.resourceType && d.count < dstMax)
+            // Case 2: Same stackable item (never stack AE2 disks or sealed Drawers!) -> Merge
+            if (!sIsUnique && !dIsUnique && d.resourceType == s.resourceType && d.count < dstMax)
             {
                 int space = dstMax - d.count;
                 int move = Mathf.Min(space, s.count);

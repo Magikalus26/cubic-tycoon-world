@@ -209,8 +209,8 @@ namespace CubicTycoon
                 var st = _resourceSlots[i];
                 if (!st.hasItem || st.count <= 0) continue;
 
-                bool isDisk = ResourceNode.IsAEDisk(st.resourceType, out _, out _);
-                if (isDisk)
+                bool isUnique = ResourceNode.IsAEDisk(st.resourceType, out _, out _) || !string.IsNullOrEmpty(st.cellUuid);
+                if (isUnique)
                 {
                     merged.Add(st);
                     continue;
@@ -221,6 +221,7 @@ namespace CubicTycoon
                 {
                     if (merged[m].resourceType == st.resourceType &&
                         !ResourceNode.IsAEDisk(merged[m].resourceType, out _, out _) &&
+                        string.IsNullOrEmpty(merged[m].cellUuid) &&
                         merged[m].count < maxStackPerSlot)
                     {
                         int add = Mathf.Min(maxStackPerSlot - merged[m].count, remaining);
@@ -323,7 +324,7 @@ namespace CubicTycoon
             for (int i = 0; i < cap; i++)
             {
                 if (!_resourceSlots[i].hasItem) return true;
-                if (!isDisk && _resourceSlots[i].resourceType == type && _resourceSlots[i].count < maxStackPerSlot) return true;
+                if (!isDisk && string.IsNullOrEmpty(_resourceSlots[i].cellUuid) && _resourceSlots[i].resourceType == type && _resourceSlots[i].count < maxStackPerSlot) return true;
             }
             return false;
         }
@@ -349,10 +350,10 @@ namespace CubicTycoon
             int cap = ResourceSlotCapacity;
             bool changed = false;
 
-            // 1. Fill existing partial stacks of same resource
+            // 1. Fill existing partial stacks of same resource (never merge into sealed/UUID slots!)
             for (int i = 0; i < cap && remaining > 0; i++)
             {
-                if (_resourceSlots[i].hasItem && _resourceSlots[i].resourceType == type && _resourceSlots[i].count < maxStackPerSlot)
+                if (_resourceSlots[i].hasItem && string.IsNullOrEmpty(_resourceSlots[i].cellUuid) && _resourceSlots[i].resourceType == type && _resourceSlots[i].count < maxStackPerSlot)
                 {
                     int space = maxStackPerSlot - _resourceSlots[i].count;
                     int add = Mathf.Min(space, remaining);
@@ -371,6 +372,7 @@ namespace CubicTycoon
                     _resourceSlots[i].hasItem = true;
                     _resourceSlots[i].resourceType = type;
                     _resourceSlots[i].count = add;
+                    _resourceSlots[i].cellUuid = null;
                     remaining -= add;
                     changed = true;
                 }
@@ -653,7 +655,15 @@ namespace CubicTycoon
                 int rIdx = slotIndex - 1;
                 if (rIdx >= 0 && rIdx < _resourceSlots.Length && _resourceSlots[rIdx].hasItem && _resourceSlots[rIdx].count > 0)
                 {
-                    widget.SetVisual(GetIcon(_resourceSlots[rIdx].resourceType), _resourceSlots[rIdx].count, false);
+                    var st = _resourceSlots[rIdx];
+                    string badge = null;
+                    Sprite miniIcon = null;
+                    if (SealedDrawerRegistry.TryGet(st.cellUuid, out SealedDrawerData sd))
+                    {
+                        badge = SealedDrawerRegistry.FormatSlotBadge(st.cellUuid);
+                        if (sd.hasLockedItem) miniIcon = GetIcon((ResourceType)sd.lockedItemType);
+                    }
+                    widget.SetVisual(GetIcon(st.resourceType), st.count, false, badge, miniIcon);
                 }
                 else
                 {
@@ -700,18 +710,35 @@ namespace CubicTycoon
             return ResourceNode.CanToolDismantleMachines(IsPickaxeEquipped, held);
         }
 
+        public string GetSelectedSlotCellUuid()
+        {
+            if (SelectedSlotIndex <= 0) return null;
+            int rIdx = SelectedSlotIndex - 1;
+            if (rIdx < 0 || rIdx >= ResourceSlotCapacity) return null;
+            if (!_resourceSlots[rIdx].hasItem || _resourceSlots[rIdx].count <= 0) return null;
+            return _resourceSlots[rIdx].cellUuid;
+        }
+
         public bool ConsumeOneFromSelectedSlot()
         {
+            return ConsumeOneFromSelectedSlot(out _);
+        }
+
+        public bool ConsumeOneFromSelectedSlot(out string consumedCellUuid)
+        {
+            consumedCellUuid = null;
             if (SelectedSlotIndex <= 0) return false;
             int rIdx = SelectedSlotIndex - 1;
             if (rIdx < 0 || rIdx >= ResourceSlotCapacity) return false;
             if (!_resourceSlots[rIdx].hasItem || _resourceSlots[rIdx].count <= 0) return false;
 
+            consumedCellUuid = _resourceSlots[rIdx].cellUuid;
             _resourceSlots[rIdx].count--;
             if (_resourceSlots[rIdx].count <= 0)
             {
                 _resourceSlots[rIdx].hasItem = false;
                 _resourceSlots[rIdx].count = 0;
+                _resourceSlots[rIdx].cellUuid = null;
             }
             RefreshAllUI();
             OnInventoryChanged?.Invoke();
@@ -753,9 +780,32 @@ namespace CubicTycoon
             {
                 _resourceSlots[i].hasItem = false;
                 _resourceSlots[i].count = 0;
+                _resourceSlots[i].cellUuid = null;
             }
             RefreshAllUI();
             OnInventoryChanged?.Invoke();
+        }
+
+        public bool TryAddSealedItem(ResourceType type, string sealedUuid)
+        {
+            if (string.IsNullOrEmpty(sealedUuid))
+                return TryAddResource(type, 1);
+
+            int cap = ResourceSlotCapacity;
+            for (int i = 0; i < cap; i++)
+            {
+                if (!_resourceSlots[i].hasItem)
+                {
+                    _resourceSlots[i].hasItem = true;
+                    _resourceSlots[i].resourceType = type;
+                    _resourceSlots[i].count = 1;
+                    _resourceSlots[i].cellUuid = sealedUuid;
+                    RefreshAllUI();
+                    OnInventoryChanged?.Invoke();
+                    return true;
+                }
+            }
+            return false;
         }
 
         public bool TryAddDiskWithCell(StorageCellData cell)

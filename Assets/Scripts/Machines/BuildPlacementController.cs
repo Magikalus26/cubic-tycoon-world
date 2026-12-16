@@ -297,6 +297,12 @@ namespace CubicTycoon
             if (placementHintText != null)
             {
                 string label = ResourceNode.GetMaterialDisplayName(ResourceNode.GetBuildingItemType(kind, chestTier));
+                if (IsPlacingFromInventory && inventory != null)
+                {
+                    string selUuid = inventory.GetSelectedSlotCellUuid();
+                    if (SealedDrawerRegistry.IsSealedDrawerUuid(selUuid))
+                        label = SealedDrawerRegistry.FormatInventoryLabel(selUuid, kind == BuildableKind.FramedDrawer);
+                }
                 placementHintText.text = IsPlacingFromInventory
                     ? $"REPOSER {label.ToUpperInvariant()} : [F / Clic]  •  PIVOTER : [R]  •  ANNULER : [Échap]"
                     : $"POSER {label.ToUpperInvariant()} : [F / Clic]  •  PIVOTER : [R]  •  ANNULER : [Échap]";
@@ -432,6 +438,7 @@ namespace CubicTycoon
 
             bool fromInv = IsPlacingFromInventory;
             ChestTier chestTierToApply = PendingChestTier;
+            string consumedSealedUuid = null;
 
             if (fromInv)
             {
@@ -442,7 +449,7 @@ namespace CubicTycoon
                 }
                 chestTierToApply = heldTier;
                 _isConfirmingPlacement = true;
-                bool consumed = inventory.ConsumeOneFromSelectedSlot();
+                bool consumed = inventory.ConsumeOneFromSelectedSlot(out consumedSealedUuid);
                 _isConfirmingPlacement = false;
                 if (!consumed)
                 {
@@ -571,11 +578,27 @@ namespace CubicTycoon
                     break;
                 case BuildableKind.WoodDrawer:
                     LastPlacedDrawer = placed.GetComponent<StorageDrawer>();
-                    toast = "Drawer en Bois posé ! (80 → 100 000 items • 1 type)";
+                    if (LastPlacedDrawer != null && SealedDrawerRegistry.Consume(consumedSealedUuid, out SealedDrawerData woodSd))
+                    {
+                        LastPlacedDrawer.RestoreFromSealedData(woodSd);
+                        toast = $"Drawer en Bois reposé ! ({StorageDrawer.FormatCount(LastPlacedDrawer.StoredCount)} / {StorageDrawer.FormatCount(LastPlacedDrawer.MaxCapacity)} restaurés)";
+                    }
+                    else
+                    {
+                        toast = "Drawer en Bois posé ! (80 → 100 000 items • 1 type)";
+                    }
                     break;
                 case BuildableKind.FramedDrawer:
                     LastPlacedDrawer = placed.GetComponent<StorageDrawer>();
-                    toast = "Drawer Encadré posé ! (Personnalisable Avant / Côtés)";
+                    if (LastPlacedDrawer != null && SealedDrawerRegistry.Consume(consumedSealedUuid, out SealedDrawerData framedSd))
+                    {
+                        LastPlacedDrawer.RestoreFromSealedData(framedSd);
+                        toast = $"Drawer Encadré reposé ! ({StorageDrawer.FormatCount(LastPlacedDrawer.StoredCount)} / {StorageDrawer.FormatCount(LastPlacedDrawer.MaxCapacity)} + textures restaurées)";
+                    }
+                    else
+                    {
+                        toast = "Drawer Encadré posé ! (Personnalisable Avant / Côtés)";
+                    }
                     break;
             }
 

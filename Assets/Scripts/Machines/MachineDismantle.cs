@@ -313,6 +313,15 @@ namespace CubicTycoon
                     continue;
                 }
 
+                // Preserve sealed Drawers recovered from inside a dismantled StorageChest!
+                if (SealedDrawerRegistry.IsSealedDrawerUuid(st.cellUuid))
+                {
+                    bool addedSealed = inv != null && inv.TryAddSealedItem(st.resourceType, st.cellUuid);
+                    if (!addedSealed && miner != null)
+                        miner.SpawnStackDropAt(origin, st.resourceType, 1, st.cellUuid);
+                    continue;
+                }
+
                 int remaining = st.count;
                 if (inv != null)
                 {
@@ -334,16 +343,43 @@ namespace CubicTycoon
                 }
             }
 
-            // 4. Deliver the building itself (preserving upgraded Chest tier!)
-            bool buildingAdded = inv != null && inv.TryAddResource(buildingItem, 1);
-            if (!buildingAdded && miner != null)
+            // 4. Deliver the building itself (preserving upgraded Chest tier & Sealed StorageDrawer contents with ZERO ground item drops!)
+            var sealedDrawer = GetComponent<StorageDrawer>();
+            if (sealedDrawer != null)
             {
-                miner.SpawnStackDropAt(origin, buildingItem, 1, null);
-            }
+                string sealedUuid = SealedDrawerRegistry.RegisterFromDrawer(sealedDrawer);
+                sealedDrawer.RestoreState(false, ResourceType.Wood, 0, false, ResourceType.DrawerCardCopper, false, ResourceType.Stone, false, ResourceType.Stone);
 
-            if (miner != null)
+                bool drawerAdded = !string.IsNullOrEmpty(sealedUuid)
+                    ? (inv != null && inv.TryAddSealedItem(buildingItem, sealedUuid))
+                    : (inv != null && inv.TryAddResource(buildingItem, 1));
+
+                if (!drawerAdded && miner != null)
+                {
+                    // Only 1 single sealed Drawer pickup if inventory is completely full (NEVER drops 80..100,000 items!)
+                    miner.SpawnStackDropAt(origin, buildingItem, 1, sealedUuid);
+                }
+
+                if (miner != null)
+                {
+                    string sealedLabel = !string.IsNullOrEmpty(sealedUuid)
+                        ? SealedDrawerRegistry.FormatInventoryLabel(sealedUuid, sealedDrawer.isFramed)
+                        : buildingName;
+                    miner.ShowExternalToast($"+1 {sealedLabel}", new Color(0.42f, 1.0f, 0.72f, 1f));
+                }
+            }
+            else
             {
-                miner.ShowExternalToast($"+1 {buildingName}", new Color(0.42f, 1.0f, 0.72f, 1f));
+                bool buildingAdded = inv != null && inv.TryAddResource(buildingItem, 1);
+                if (!buildingAdded && miner != null)
+                {
+                    miner.SpawnStackDropAt(origin, buildingItem, 1, null);
+                }
+
+                if (miner != null)
+                {
+                    miner.ShowExternalToast($"+1 {buildingName}", new Color(0.42f, 1.0f, 0.72f, 1f));
+                }
             }
 
             // 5. Destroy cleanly & refresh physics/logistics links + auto-save
@@ -359,7 +395,7 @@ namespace CubicTycoon
             List<StorageCellData> cellsOut,
             AEDriveBay aeBay)
         {
-            // StorageChest (all 6..15 slots, including AE2 disks with UUIDs!)
+            // StorageChest (all 6..15 slots, including AE2 disks & sealed Drawers with UUIDs!)
             if (GetComponent<StorageChest>() is StorageChest chest)
             {
                 int cap = chest.SlotCapacity;
@@ -374,19 +410,8 @@ namespace CubicTycoon
                 chest.RestoreFromSave(chest.CurrentTier, null);
             }
 
-            // StorageDrawer (refund upgrade card, front/side cosmetic blocks & stored items cleanly!)
-            if (GetComponent<StorageDrawer>() is StorageDrawer drawer)
-            {
-                if (drawer.HasUpgradeCard)
-                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = drawer.EquippedCardType, count = 1 });
-                if (drawer.isFramed && drawer.HasFrontTexture)
-                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = drawer.FrontTextureResource, count = 1 });
-                if (drawer.isFramed && drawer.HasSideTexture)
-                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = drawer.SideTextureResource, count = 1 });
-                if (drawer.HasLockedItem && drawer.StoredCount > 0)
-                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = drawer.LockedItemType, count = drawer.StoredCount });
-                drawer.RestoreState(false, ResourceType.Wood, 0, false, ResourceType.DrawerCardCopper, false, ResourceType.Stone, false, ResourceType.Stone);
-            }
+            // NOTE: StorageDrawer contents are NEVER dumped on the ground or emptied into inventory —
+            // they remain sealed inside the single returned Drawer block via SealedDrawerRegistry!
 
             // AEDriveBay (unplug all 8 physical disks cleanly with ZERO data loss!)
             if (aeBay != null)

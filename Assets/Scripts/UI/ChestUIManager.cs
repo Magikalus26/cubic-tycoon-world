@@ -157,7 +157,7 @@ namespace CubicTycoon
             var stack = inventory.GetResourceSlot(playerResourceSlotIndex);
             if (!stack.hasItem || stack.count <= 0) return false;
 
-            if (ResourceNode.IsAEDisk(stack.resourceType, out _, out _))
+            if (ResourceNode.IsAEDisk(stack.resourceType, out _, out _) || SealedDrawerRegistry.IsSealedDrawerUuid(stack.cellUuid))
             {
                 if (!ActiveChest.TryAddDiskToChest(stack.resourceType, stack.cellUuid)) return false;
                 inventory.TryRemoveFromResourceSlot(playerResourceSlotIndex, 1, out _, out _);
@@ -190,6 +190,15 @@ namespace CubicTycoon
             {
                 var cell = AENetworkManager.EnsureInstance().GetOrCreateCell(stack.cellUuid, cat, tier);
                 if (!inventory.TryAddDiskWithCell(cell)) return false;
+                ActiveChest.TryRemoveFromSlot(chestSlotIndex, 1, out _, out _);
+                SaveSystem.RequestImmediateSave();
+                RefreshUI();
+                return true;
+            }
+
+            if (SealedDrawerRegistry.IsSealedDrawerUuid(stack.cellUuid))
+            {
+                if (!inventory.TryAddSealedItem(stack.resourceType, stack.cellUuid)) return false;
                 ActiveChest.TryRemoveFromSlot(chestSlotIndex, 1, out _, out _);
                 SaveSystem.RequestImmediateSave();
                 RefreshUI();
@@ -269,7 +278,16 @@ namespace CubicTycoon
             }
             if (countText != null)
             {
-                countText.text = filled ? $"x{stack.count}" : string.Empty;
+                if (filled && SealedDrawerRegistry.IsSealedDrawerUuid(stack.cellUuid))
+                {
+                    countText.text = SealedDrawerRegistry.FormatSlotBadge(stack.cellUuid);
+                    countText.color = new Color(0.38f, 0.96f, 1.00f, 1f);
+                }
+                else
+                {
+                    countText.text = filled ? $"x{stack.count}" : string.Empty;
+                    countText.color = Color.white;
+                }
             }
         }
     }

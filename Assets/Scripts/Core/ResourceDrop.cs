@@ -216,6 +216,11 @@ namespace CubicTycoon
                     added = _inventory.TryAddDiskWithCell(cell);
                     qty = 1;
                 }
+                else if (SealedDrawerRegistry.IsSealedDrawerUuid(cellUuid))
+                {
+                    added = _inventory.TryAddSealedItem(resourceType, cellUuid);
+                    qty = 1;
+                }
                 else
                 {
                     added = _inventory.TryAddResource(resourceType, qty);
