@@ -33,6 +33,7 @@ namespace CubicTycoon
 
         [Header("Skill Tree Overlay Panel")]
         public GameObject skillTreePanel;
+        public ScrollRect skillScrollRect;
         public Button closeSkillsButton;
         public Text capacitySummaryText;
         public SkillCardUI[] skillCards; // Length = 6
@@ -180,7 +181,12 @@ namespace CubicTycoon
             // Restore saved progression cleanly
             LoadProgress();
 
-            if (skillTreePanel != null) skillTreePanel.SetActive(false);
+            if (skillTreePanel != null)
+            {
+                if (skillScrollRect == null) skillScrollRect = skillTreePanel.GetComponentInChildren<ScrollRect>(true);
+                if (skillScrollRect != null) MobileScrollRectFixer.EnsureOn(skillScrollRect);
+                skillTreePanel.SetActive(false);
+            }
             RefreshGlobalMenuState();
             RefreshUI();
         }
@@ -261,7 +267,51 @@ namespace CubicTycoon
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
 
             RefreshUI();
+            SnapSkillsScrollToTop();
+            StartCoroutine(ResetSkillsScrollTopNextFrame());
             RefreshGlobalMenuState();
+        }
+
+        public void SnapSkillsScrollToTop()
+        {
+            if (skillTreePanel == null) return;
+            if (skillScrollRect == null) skillScrollRect = skillTreePanel.GetComponentInChildren<ScrollRect>(true);
+            if (skillScrollRect == null) return;
+
+            MobileScrollRectFixer.EnsureOn(skillScrollRect);
+
+            // Enforce strict top-anchored Content pivot=(0.5, 1) so Palier 1 is ALWAYS at the very top!
+            RectTransform content = skillScrollRect.content;
+            if (content != null)
+            {
+                content.anchorMin = new Vector2(0f, 1f);
+                content.anchorMax = new Vector2(1f, 1f);
+                content.pivot = new Vector2(0.5f, 1f);
+                content.anchoredPosition = Vector2.zero;
+            }
+
+            UIScaleManager.Instance?.ApplyScaleNow(force: true);
+            Canvas.ForceUpdateCanvases();
+            if (content != null) LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            skillScrollRect.velocity = Vector2.zero;
+            skillScrollRect.verticalNormalizedPosition = 1f;
+            if (content != null) content.anchoredPosition = Vector2.zero;
+        }
+
+        private System.Collections.IEnumerator ResetSkillsScrollTopNextFrame()
+        {
+            yield return null;
+            if (IsSkillTreeOpen && skillScrollRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                if (skillScrollRect.content != null)
+                {
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(skillScrollRect.content);
+                    skillScrollRect.content.anchoredPosition = Vector2.zero;
+                }
+                skillScrollRect.velocity = Vector2.zero;
+                skillScrollRect.verticalNormalizedPosition = 1f;
+            }
         }
 
         public void CloseSkillTree()

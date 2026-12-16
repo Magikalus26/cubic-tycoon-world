@@ -39,13 +39,16 @@ namespace CubicTycoon
                 ScalableBufferManager.ResizeBuffers(scale, scale);
             }
 
-            // Retina-friendly drag threshold so finger taps on buttons & hotbar slots never cancel
+            // Crisp mobile drag threshold (12px) so vertical touch scrolling on iPhone Safari WebGL starts effortlessly
+            // while normal finger taps on buttons & hotbar slots never get canceled
             EventSystem es = EventSystem.current != null ? EventSystem.current : FindAnyObjectByType<EventSystem>();
             if (es != null)
             {
-                int threshold = Screen.dpi > 120f ? Mathf.Clamp(Mathf.RoundToInt(Screen.dpi * 0.08f), 20, 42) : 20;
-                if (es.pixelDragThreshold < threshold) es.pixelDragThreshold = threshold;
+                es.pixelDragThreshold = 12;
             }
+
+            // Ensure every ScrollRect in the scene (including inactive modals) has raycastable Images & touch drag forwarding
+            MobileScrollRectFixer.EnsureOnAllInScene();
         }
     }
 }

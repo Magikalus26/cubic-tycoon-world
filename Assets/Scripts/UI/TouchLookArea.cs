@@ -58,6 +58,12 @@ namespace CubicTycoon
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            // Never capture or interfere with touches while any UI menu / ScrollRect modal is open!
+            if (MainMenuController.IsBlockingGameplay ||
+                SkillTreeManager.IsAnyMenuOpen ||
+                (BuildMenuManager.Instance != null && BuildMenuManager.Instance.IsBuildMenuOpen))
+                return;
+
             // Reserve PC Left-Mouse for Mining & UI clicks; accept Touch pointers (and right-mouse if routed)
             if (TouchPointerTracker.IsLeftMouseClick(eventData))
                 return;

@@ -1923,6 +1923,7 @@ GameObject:
   - component: {fileID: 22885030}
   - component: {fileID: 22885034}
   - component: {fileID: 22885035}
+  - component: {fileID: 22885036}
   m_Layer: 0
   m_Name: "Card_BAIE \xC0 DISQUES AE2"
   m_TagString: Untagged
@@ -2054,6 +2055,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &22885036
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 22885028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &26079341
 GameObject:
   m_ObjectHideFlags: 0
@@ -2451,11 +2465,11 @@ RectTransform:
   - {fileID: 2130353988}
   m_Father: {fileID: 2048510268}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.55, y: 1}
-  m_AnchorMax: {x: 0.9, y: 1}
-  m_AnchoredPosition: {x: 0, y: -20}
-  m_SizeDelta: {x: 0, y: 52}
-  m_Pivot: {x: 0.5, y: 1}
+  m_AnchorMin: {x: 0.58, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -16, y: -84}
+  m_SizeDelta: {x: -24, y: 44}
+  m_Pivot: {x: 1, y: 1}
 --- !u!1 &32773352
 GameObject:
   m_ObjectHideFlags: 0
@@ -5119,6 +5133,8 @@ GameObject:
   - component: {fileID: 87648183}
   - component: {fileID: 87648182}
   - component: {fileID: 87648181}
+  - component: {fileID: 87648185}
+  - component: {fileID: 87648184}
   m_Layer: 0
   m_Name: SkillCard_4
   m_TagString: Untagged
@@ -5147,10 +5163,10 @@ RectTransform:
   - {fileID: 1231160474}
   m_Father: {fileID: 2063693565}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 1}
-  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 235, y: -535}
-  m_SizeDelta: {x: 440, y: 315}
+  m_SizeDelta: {x: 0, y: 298}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &87648181
 MonoBehaviour:
@@ -5216,6 +5232,41 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 87648179}
   m_CullTransparentMesh: 1
+--- !u!114 &87648184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 87648179}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
+--- !u!114 &87648185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 87648179}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 0
+  m_MinWidth: -1
+  m_MinHeight: 292
+  m_PreferredWidth: -1
+  m_PreferredHeight: 298
+  m_FlexibleWidth: 1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1001 &89369992
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6410,7 +6461,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &106037725
 RectTransform:
   m_ObjectHideFlags: 0
@@ -8668,6 +8719,7 @@ GameObject:
   - component: {fileID: 141010031}
   - component: {fileID: 141010030}
   - component: {fileID: 141010029}
+  - component: {fileID: 141010033}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -8771,6 +8823,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 141010027}
   m_CullTransparentMesh: 1
+--- !u!114 &141010033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 141010027}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &141237204
 GameObject:
   m_ObjectHideFlags: 0
@@ -9191,6 +9256,7 @@ GameObject:
   - component: {fileID: 143439480}
   - component: {fileID: 143439484}
   - component: {fileID: 143439485}
+  - component: {fileID: 143439486}
   m_Layer: 0
   m_Name: Tile_WaterWheel
   m_TagString: Untagged
@@ -9322,6 +9388,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &143439486
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 143439478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &144646402
 GameObject:
   m_ObjectHideFlags: 0
@@ -9548,6 +9627,7 @@ GameObject:
   - component: {fileID: 150858271}
   - component: {fileID: 150858272}
   - component: {fileID: 150858273}
+  - component: {fileID: 150858274}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -9721,6 +9801,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &150858274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 150858265}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &150920567
 GameObject:
   m_ObjectHideFlags: 0
@@ -10269,6 +10362,7 @@ GameObject:
   - component: {fileID: 156791607}
   - component: {fileID: 156791606}
   - component: {fileID: 156791605}
+  - component: {fileID: 156791609}
   m_Layer: 0
   m_Name: ScrollView
   m_TagString: Untagged
@@ -10378,6 +10472,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &156791609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 156791603}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &157491122
 GameObject:
   m_ObjectHideFlags: 0
@@ -10668,6 +10774,7 @@ GameObject:
   - component: {fileID: 162564561}
   - component: {fileID: 162564560}
   - component: {fileID: 162564559}
+  - component: {fileID: 162564563}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -10771,6 +10878,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 162564557}
   m_CullTransparentMesh: 1
+--- !u!114 &162564563
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 162564557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &164169407
 GameObject:
   m_ObjectHideFlags: 0
@@ -12986,6 +13106,7 @@ GameObject:
   - component: {fileID: 201458693}
   - component: {fileID: 201458694}
   - component: {fileID: 201458695}
+  - component: {fileID: 201458696}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -13159,6 +13280,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &201458696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 201458687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &202200954
 GameObject:
   m_ObjectHideFlags: 0
@@ -13172,6 +13306,7 @@ GameObject:
   - component: {fileID: 202200958}
   - component: {fileID: 202200957}
   - component: {fileID: 202200956}
+  - component: {fileID: 202200960}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -13275,6 +13410,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 202200954}
   m_CullTransparentMesh: 1
+--- !u!114 &202200960
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 202200954}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &202823235
 GameObject:
   m_ObjectHideFlags: 0
@@ -14312,8 +14460,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 0, y: 18}
-  m_SizeDelta: {x: -48, y: 78}
+  m_AnchoredPosition: {x: 0, y: 16}
+  m_SizeDelta: {x: -40, y: 76}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &218825739
 MonoBehaviour:
@@ -16842,6 +16990,9 @@ GameObject:
   - component: {fileID: 262527573}
   - component: {fileID: 262527575}
   - component: {fileID: 262527574}
+  - component: {fileID: 262527578}
+  - component: {fileID: 262527577}
+  - component: {fileID: 262527576}
   m_Layer: 0
   m_Name: ScrollView
   m_TagString: Untagged
@@ -16867,8 +17018,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -13}
-  m_SizeDelta: {x: -48, y: -242}
+  m_AnchoredPosition: {x: 0, y: -17}
+  m_SizeDelta: {x: -40, y: -242}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &262527574
 MonoBehaviour:
@@ -16903,7 +17054,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 36
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 262527573}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -16914,6 +17065,56 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &262527576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 262527572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
+--- !u!114 &262527577
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 262527572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.03, g: 0.05, b: 0.09, a: 0.25}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &262527578
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 262527572}
+  m_CullTransparentMesh: 1
 --- !u!1 &263161409
 GameObject:
   m_ObjectHideFlags: 0
@@ -19016,6 +19217,7 @@ GameObject:
   - component: {fileID: 306412416}
   - component: {fileID: 306412415}
   - component: {fileID: 306412414}
+  - component: {fileID: 306412418}
   m_Layer: 0
   m_Name: ScrollList
   m_TagString: Untagged
@@ -19114,7 +19316,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 30
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 306412413}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -19125,6 +19327,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &306412418
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 306412412}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &306728937
 GameObject:
   m_ObjectHideFlags: 0
@@ -20678,6 +20892,7 @@ GameObject:
   - component: {fileID: 340536775}
   - component: {fileID: 340536774}
   - component: {fileID: 340536778}
+  - component: {fileID: 340536779}
   m_Layer: 0
   m_Name: Craft
   m_TagString: Untagged
@@ -20816,6 +21031,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &340536779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 340536772}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &343312107
 GameObject:
   m_ObjectHideFlags: 0
@@ -21835,6 +22063,7 @@ GameObject:
   - component: {fileID: 360082152}
   - component: {fileID: 360082156}
   - component: {fileID: 360082157}
+  - component: {fileID: 360082158}
   m_Layer: 0
   m_Name: Tile_GenSolar
   m_TagString: Untagged
@@ -21966,6 +22195,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &360082158
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 360082150}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &361824070
 GameObject:
   m_ObjectHideFlags: 0
@@ -21982,6 +22224,7 @@ GameObject:
   - component: {fileID: 361824076}
   - component: {fileID: 361824077}
   - component: {fileID: 361824078}
+  - component: {fileID: 361824079}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -22155,6 +22398,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &361824079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 361824070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &362224141
 GameObject:
   m_ObjectHideFlags: 0
@@ -22166,6 +22422,7 @@ GameObject:
   - component: {fileID: 362224142}
   - component: {fileID: 362224144}
   - component: {fileID: 362224143}
+  - component: {fileID: 362224145}
   m_Layer: 0
   m_Name: Icon
   m_TagString: Untagged
@@ -22231,6 +22488,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 362224141}
   m_CullTransparentMesh: 1
+--- !u!114 &362224145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 362224141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &362801753
 GameObject:
   m_ObjectHideFlags: 0
@@ -22277,6 +22547,7 @@ GameObject:
   - component: {fileID: 363333588}
   - component: {fileID: 363333592}
   - component: {fileID: 363333593}
+  - component: {fileID: 363333594}
   m_Layer: 0
   m_Name: Card_FLUX POINT (RELAIS)
   m_TagString: Untagged
@@ -22408,6 +22679,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &363333594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 363333586}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &367608922
 GameObject:
   m_ObjectHideFlags: 0
@@ -24465,6 +24749,7 @@ GameObject:
   - component: {fileID: 394809285}
   - component: {fileID: 394809284}
   - component: {fileID: 394809283}
+  - component: {fileID: 394809287}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -24568,6 +24853,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 394809281}
   m_CullTransparentMesh: 1
+--- !u!114 &394809287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 394809281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &397203224
 GameObject:
   m_ObjectHideFlags: 0
@@ -24816,6 +25114,7 @@ GameObject:
   - component: {fileID: 403345710}
   - component: {fileID: 403345711}
   - component: {fileID: 403345712}
+  - component: {fileID: 403345713}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -24989,6 +25288,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &403345713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 403345704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &403872506
 GameObject:
   m_ObjectHideFlags: 0
@@ -25002,6 +25314,7 @@ GameObject:
   - component: {fileID: 403872510}
   - component: {fileID: 403872509}
   - component: {fileID: 403872508}
+  - component: {fileID: 403872512}
   m_Layer: 0
   m_Name: DiskRow_8K
   m_TagString: Untagged
@@ -25108,6 +25421,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 403872506}
   m_CullTransparentMesh: 1
+--- !u!114 &403872512
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 403872506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &404622220
 GameObject:
   m_ObjectHideFlags: 0
@@ -25883,6 +26209,8 @@ GameObject:
   - component: {fileID: 418689850}
   - component: {fileID: 418689849}
   - component: {fileID: 418689848}
+  - component: {fileID: 418689852}
+  - component: {fileID: 418689851}
   m_Layer: 0
   m_Name: SkillCard_5
   m_TagString: Untagged
@@ -25911,10 +26239,10 @@ RectTransform:
   - {fileID: 1340014931}
   m_Father: {fileID: 2063693565}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 1}
-  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -235, y: -890}
-  m_SizeDelta: {x: 440, y: 315}
+  m_SizeDelta: {x: 0, y: 298}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &418689848
 MonoBehaviour:
@@ -25980,6 +26308,41 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 418689846}
   m_CullTransparentMesh: 1
+--- !u!114 &418689851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418689846}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
+--- !u!114 &418689852
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418689846}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 0
+  m_MinWidth: -1
+  m_MinHeight: 292
+  m_PreferredWidth: -1
+  m_PreferredHeight: 298
+  m_FlexibleWidth: 1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &418954529
 GameObject:
   m_ObjectHideFlags: 0
@@ -26443,6 +26806,7 @@ GameObject:
   - component: {fileID: 426807553}
   - component: {fileID: 426807552}
   - component: {fileID: 426807551}
+  - component: {fileID: 426807555}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -26546,6 +26910,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 426807549}
   m_CullTransparentMesh: 1
+--- !u!114 &426807555
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 426807549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &426815182
 GameObject:
   m_ObjectHideFlags: 0
@@ -27248,6 +27625,7 @@ GameObject:
   - component: {fileID: 434034048}
   - component: {fileID: 434034047}
   - component: {fileID: 434034046}
+  - component: {fileID: 434034049}
   m_Layer: 0
   m_Name: ActionButton
   m_TagString: Untagged
@@ -27358,6 +27736,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 434034044}
   m_CullTransparentMesh: 1
+--- !u!114 &434034049
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 434034044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &436496822
 GameObject:
   m_ObjectHideFlags: 0
@@ -27541,6 +27932,7 @@ GameObject:
   - component: {fileID: 436746152}
   - component: {fileID: 436746151}
   - component: {fileID: 436746150}
+  - component: {fileID: 436746154}
   m_Layer: 0
   m_Name: ScrollList
   m_TagString: Untagged
@@ -27639,7 +28031,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 30
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 436746149}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -27650,6 +28042,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &436746154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 436746148}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &437254658
 GameObject:
   m_ObjectHideFlags: 0
@@ -28936,6 +29340,7 @@ GameObject:
   - component: {fileID: 457999463}
   - component: {fileID: 457999467}
   - component: {fileID: 457999468}
+  - component: {fileID: 457999469}
   m_Layer: 0
   m_Name: "Card_\xC9LEVEUR (COUVEUSE)"
   m_TagString: Untagged
@@ -29067,6 +29472,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &457999469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 457999461}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &458050959
 GameObject:
   m_ObjectHideFlags: 0
@@ -30053,6 +30471,7 @@ GameObject:
   - component: {fileID: 478912199}
   - component: {fileID: 478912203}
   - component: {fileID: 478912204}
+  - component: {fileID: 478912205}
   m_Layer: 0
   m_Name: Card_SCIE AUTO (CREATE)
   m_TagString: Untagged
@@ -30184,6 +30603,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &478912205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 478912197}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &479560844
 GameObject:
   m_ObjectHideFlags: 0
@@ -30198,6 +30630,7 @@ GameObject:
   - component: {fileID: 479560846}
   - component: {fileID: 479560850}
   - component: {fileID: 479560851}
+  - component: {fileID: 479560852}
   m_Layer: 0
   m_Name: Card_POULAILLER (ROOST)
   m_TagString: Untagged
@@ -30329,6 +30762,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &479560852
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479560844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &482823516
 GameObject:
   m_ObjectHideFlags: 0
@@ -30949,9 +31395,9 @@ RectTransform:
   m_Father: {fileID: 2048510268}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0.54, y: 1}
-  m_AnchoredPosition: {x: 28, y: -18}
-  m_SizeDelta: {x: -12, y: 52}
+  m_AnchorMax: {x: 0.76, y: 1}
+  m_AnchoredPosition: {x: 24, y: -18}
+  m_SizeDelta: {x: -16, y: 48}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &489326513
 MonoBehaviour:
@@ -30993,8 +31439,8 @@ MonoBehaviour:
     m_FontSize: 26
     m_FontStyle: 1
     m_BestFit: 1
-    m_MinSize: 16
-    m_MaxSize: 26
+    m_MinSize: 18
+    m_MaxSize: 32
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -32012,6 +32458,7 @@ GameObject:
   - component: {fileID: 504937146}
   - component: {fileID: 504937148}
   - component: {fileID: 504937147}
+  - component: {fileID: 504937149}
   m_Layer: 0
   m_Name: Icon
   m_TagString: Untagged
@@ -32077,6 +32524,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 504937145}
   m_CullTransparentMesh: 1
+--- !u!114 &504937149
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 504937145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &507461432
 GameObject:
   m_ObjectHideFlags: 0
@@ -32625,6 +33085,7 @@ GameObject:
   - component: {fileID: 514106819}
   - component: {fileID: 514106820}
   - component: {fileID: 514106821}
+  - component: {fileID: 514106822}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -32798,6 +33259,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &514106822
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 514106813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &515768812
 GameObject:
   m_ObjectHideFlags: 0
@@ -35410,6 +35884,7 @@ GameObject:
   - component: {fileID: 555972025}
   - component: {fileID: 555972027}
   - component: {fileID: 555972026}
+  - component: {fileID: 555972028}
   m_Layer: 0
   m_Name: Icon
   m_TagString: Untagged
@@ -35475,6 +35950,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 555972024}
   m_CullTransparentMesh: 1
+--- !u!114 &555972028
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 555972024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &556272473
 GameObject:
   m_ObjectHideFlags: 0
@@ -35645,6 +36133,7 @@ GameObject:
   - component: {fileID: 558564643}
   - component: {fileID: 558564642}
   - component: {fileID: 558564641}
+  - component: {fileID: 558564645}
   m_Layer: 0
   m_Name: DiskRow_16K
   m_TagString: Untagged
@@ -35751,6 +36240,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 558564639}
   m_CullTransparentMesh: 1
+--- !u!114 &558564645
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 558564639}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &558960119
 GameObject:
   m_ObjectHideFlags: 0
@@ -38056,6 +38558,7 @@ GameObject:
   - component: {fileID: 601506362}
   - component: {fileID: 601506361}
   - component: {fileID: 601506360}
+  - component: {fileID: 601506364}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -38159,6 +38662,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 601506358}
   m_CullTransparentMesh: 1
+--- !u!114 &601506364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 601506358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &603647291
 GameObject:
   m_ObjectHideFlags: 0
@@ -39201,6 +39717,7 @@ GameObject:
   - component: {fileID: 623534857}
   - component: {fileID: 623534858}
   - component: {fileID: 623534859}
+  - component: {fileID: 623534860}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -39374,6 +39891,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &623534860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 623534851}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &623827259
 GameObject:
   m_ObjectHideFlags: 0
@@ -39717,6 +40247,8 @@ GameObject:
   - component: {fileID: 625145188}
   - component: {fileID: 625145187}
   - component: {fileID: 625145186}
+  - component: {fileID: 625145190}
+  - component: {fileID: 625145189}
   m_Layer: 0
   m_Name: SkillCard_3
   m_TagString: Untagged
@@ -39745,10 +40277,10 @@ RectTransform:
   - {fileID: 1110462489}
   m_Father: {fileID: 2063693565}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 1}
-  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -235, y: -535}
-  m_SizeDelta: {x: 440, y: 315}
+  m_SizeDelta: {x: 0, y: 298}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &625145186
 MonoBehaviour:
@@ -39814,6 +40346,41 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 625145184}
   m_CullTransparentMesh: 1
+--- !u!114 &625145189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 625145184}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
+--- !u!114 &625145190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 625145184}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 0
+  m_MinWidth: -1
+  m_MinHeight: 292
+  m_PreferredWidth: -1
+  m_PreferredHeight: 298
+  m_FlexibleWidth: 1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &626170498
 GameObject:
   m_ObjectHideFlags: 0
@@ -41091,6 +41658,7 @@ GameObject:
   - component: {fileID: 643513184}
   - component: {fileID: 643513183}
   - component: {fileID: 643513182}
+  - component: {fileID: 643513186}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -41194,6 +41762,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 643513180}
   m_CullTransparentMesh: 1
+--- !u!114 &643513186
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 643513180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &644464489
 GameObject:
   m_ObjectHideFlags: 0
@@ -42835,6 +43416,7 @@ GameObject:
   - component: {fileID: 667175287}
   - component: {fileID: 667175286}
   - component: {fileID: 667175290}
+  - component: {fileID: 667175291}
   m_Layer: 0
   m_Name: Tile_WoodCutter
   m_TagString: Untagged
@@ -42966,6 +43548,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &667175291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 667175284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &667200500
 GameObject:
   m_ObjectHideFlags: 0
@@ -44202,6 +44797,7 @@ GameObject:
   - component: {fileID: 684308698}
   - component: {fileID: 684308699}
   - component: {fileID: 684308700}
+  - component: {fileID: 684308701}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -44375,6 +44971,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &684308701
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 684308692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &686218098
 GameObject:
   m_ObjectHideFlags: 0
@@ -44547,6 +45156,8 @@ GameObject:
   - component: {fileID: 687604904}
   - component: {fileID: 687604903}
   - component: {fileID: 687604902}
+  - component: {fileID: 687604906}
+  - component: {fileID: 687604905}
   m_Layer: 0
   m_Name: SkillCard_2
   m_TagString: Untagged
@@ -44575,10 +45186,10 @@ RectTransform:
   - {fileID: 1171017148}
   m_Father: {fileID: 2063693565}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 1}
-  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 235, y: -180}
-  m_SizeDelta: {x: 440, y: 315}
+  m_SizeDelta: {x: 0, y: 298}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &687604902
 MonoBehaviour:
@@ -44644,6 +45255,41 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 687604900}
   m_CullTransparentMesh: 1
+--- !u!114 &687604905
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 687604900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
+--- !u!114 &687604906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 687604900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 0
+  m_MinWidth: -1
+  m_MinHeight: 292
+  m_PreferredWidth: -1
+  m_PreferredHeight: 298
+  m_FlexibleWidth: 1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &689350182
 GameObject:
   m_ObjectHideFlags: 0
@@ -47869,6 +48515,7 @@ GameObject:
   - component: {fileID: 751225586}
   - component: {fileID: 751225588}
   - component: {fileID: 751225587}
+  - component: {fileID: 751225589}
   m_Layer: 0
   m_Name: Icon
   m_TagString: Untagged
@@ -47934,6 +48581,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 751225585}
   m_CullTransparentMesh: 1
+--- !u!114 &751225589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 751225585}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &754246891
 GameObject:
   m_ObjectHideFlags: 0
@@ -48145,6 +48805,7 @@ GameObject:
   - component: {fileID: 755601562}
   - component: {fileID: 755601563}
   - component: {fileID: 755601564}
+  - component: {fileID: 755601565}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -48318,6 +48979,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &755601565
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 755601556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &755712318
 GameObject:
   m_ObjectHideFlags: 0
@@ -49598,6 +50272,7 @@ GameObject:
   - component: {fileID: 776860638}
   - component: {fileID: 776860637}
   - component: {fileID: 776860636}
+  - component: {fileID: 776860640}
   m_Layer: 0
   m_Name: ScrollGrid
   m_TagString: Untagged
@@ -49696,7 +50371,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 30
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 776860635}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -49707,6 +50382,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &776860640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 776860634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &777819065
 GameObject:
   m_ObjectHideFlags: 0
@@ -49723,6 +50410,7 @@ GameObject:
   - component: {fileID: 777819071}
   - component: {fileID: 777819072}
   - component: {fileID: 777819073}
+  - component: {fileID: 777819074}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -49896,6 +50584,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &777819074
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 777819065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &780649472
 GameObject:
   m_ObjectHideFlags: 0
@@ -51584,6 +52285,7 @@ GameObject:
   - component: {fileID: 794468094}
   - component: {fileID: 794468098}
   - component: {fileID: 794468099}
+  - component: {fileID: 794468100}
   m_Layer: 0
   m_Name: Card_FLUX PLUG (RELAIS)
   m_TagString: Untagged
@@ -51715,6 +52417,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &794468100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 794468092}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &795416688
 GameObject:
   m_ObjectHideFlags: 0
@@ -52569,6 +53284,7 @@ GameObject:
   - component: {fileID: 808736851}
   - component: {fileID: 808736852}
   - component: {fileID: 808736853}
+  - component: {fileID: 808736854}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -52742,6 +53458,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &808736854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 808736845}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &811560490
 GameObject:
   m_ObjectHideFlags: 0
@@ -53063,6 +53792,7 @@ GameObject:
   - component: {fileID: 815055888}
   - component: {fileID: 815055887}
   - component: {fileID: 815055886}
+  - component: {fileID: 815055890}
   m_Layer: 0
   m_Name: Page_Machine
   m_TagString: Untagged
@@ -53158,11 +53888,11 @@ MonoBehaviour:
   m_Content: {fileID: 245418696}
   m_Horizontal: 0
   m_Vertical: 1
-  m_MovementType: 2
+  m_MovementType: 1
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 32
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 815055885}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -53173,6 +53903,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &815055890
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 815055884}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &816486551
 GameObject:
   m_ObjectHideFlags: 0
@@ -53262,6 +54004,7 @@ GameObject:
   - component: {fileID: 817598964}
   - component: {fileID: 817598963}
   - component: {fileID: 817598962}
+  - component: {fileID: 817598966}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -53365,6 +54108,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 817598960}
   m_CullTransparentMesh: 1
+--- !u!114 &817598966
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 817598960}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &818453637
 GameObject:
   m_ObjectHideFlags: 0
@@ -55001,6 +55757,7 @@ GameObject:
   - component: {fileID: 834310048}
   - component: {fileID: 834310047}
   - component: {fileID: 834310046}
+  - component: {fileID: 834310050}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -55104,6 +55861,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 834310044}
   m_CullTransparentMesh: 1
+--- !u!114 &834310050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 834310044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &834697179
 GameObject:
   m_ObjectHideFlags: 0
@@ -55118,6 +55888,7 @@ GameObject:
   - component: {fileID: 834697181}
   - component: {fileID: 834697185}
   - component: {fileID: 834697186}
+  - component: {fileID: 834697187}
   m_Layer: 0
   m_Name: Card_COLLECTEUR (12m)
   m_TagString: Untagged
@@ -55249,6 +56020,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &834697187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 834697179}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &836484881
 GameObject:
   m_ObjectHideFlags: 0
@@ -55576,6 +56360,7 @@ GameObject:
   - component: {fileID: 839399988}
   - component: {fileID: 839399987}
   - component: {fileID: 839399986}
+  - component: {fileID: 839399990}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -55679,6 +56464,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 839399984}
   m_CullTransparentMesh: 1
+--- !u!114 &839399990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 839399984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &841091719
 GameObject:
   m_ObjectHideFlags: 0
@@ -55769,6 +56567,7 @@ GameObject:
   - component: {fileID: 841855939}
   - component: {fileID: 841855938}
   - component: {fileID: 841855937}
+  - component: {fileID: 841855942}
   m_Layer: 0
   m_Name: Card_LaserNode
   m_TagString: Untagged
@@ -55900,6 +56699,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 841855935}
   m_CullTransparentMesh: 1
+--- !u!114 &841855942
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 841855935}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &842427740
 GameObject:
   m_ObjectHideFlags: 0
@@ -56635,6 +57447,7 @@ GameObject:
   - component: {fileID: 853474376}
   - component: {fileID: 853474380}
   - component: {fileID: 853474381}
+  - component: {fileID: 853474382}
   m_Layer: 0
   m_Name: Card_TERMINAL AE2
   m_TagString: Untagged
@@ -56766,6 +57579,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &853474382
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 853474374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &855569610
 GameObject:
   m_ObjectHideFlags: 0
@@ -57947,6 +58773,7 @@ GameObject:
   - component: {fileID: 877158476}
   - component: {fileID: 877158475}
   - component: {fileID: 877158479}
+  - component: {fileID: 877158480}
   m_Layer: 0
   m_Name: Craft
   m_TagString: Untagged
@@ -58085,6 +58912,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &877158480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 877158473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &877220112
 GameObject:
   m_ObjectHideFlags: 0
@@ -58578,6 +59418,7 @@ GameObject:
   - component: {fileID: 885016098}
   - component: {fileID: 885016102}
   - component: {fileID: 885016103}
+  - component: {fileID: 885016104}
   m_Layer: 0
   m_Name: Card_BUS D'EXPORT AE2
   m_TagString: Untagged
@@ -58709,6 +59550,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &885016104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 885016096}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &887191015
 GameObject:
   m_ObjectHideFlags: 0
@@ -59377,6 +60231,7 @@ GameObject:
   - component: {fileID: 897614609}
   - component: {fileID: 897614612}
   - component: {fileID: 897614613}
+  - component: {fileID: 897614614}
   m_Layer: 0
   m_Name: Tile_Furnace
   m_TagString: Untagged
@@ -59508,6 +60363,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &897614614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 897614607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &902792600
 GameObject:
   m_ObjectHideFlags: 0
@@ -61725,6 +62593,7 @@ GameObject:
   - component: {fileID: 943206212}
   - component: {fileID: 943206211}
   - component: {fileID: 943206210}
+  - component: {fileID: 943206214}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -61828,6 +62697,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 943206208}
   m_CullTransparentMesh: 1
+--- !u!114 &943206214
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 943206208}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &948026003
 GameObject:
   m_ObjectHideFlags: 0
@@ -62707,7 +63589,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &965327660
 RectTransform:
   m_ObjectHideFlags: 0
@@ -63042,6 +63924,7 @@ GameObject:
   - component: {fileID: 972545343}
   - component: {fileID: 972545342}
   - component: {fileID: 972545341}
+  - component: {fileID: 972545345}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -63145,6 +64028,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 972545339}
   m_CullTransparentMesh: 1
+--- !u!114 &972545345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 972545339}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &972669147
 GameObject:
   m_ObjectHideFlags: 0
@@ -63671,6 +64567,7 @@ GameObject:
   - component: {fileID: 980343461}
   - component: {fileID: 980343460}
   - component: {fileID: 980343459}
+  - component: {fileID: 980343463}
   m_Layer: 0
   m_Name: DiskRow_4K
   m_TagString: Untagged
@@ -63777,6 +64674,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 980343457}
   m_CullTransparentMesh: 1
+--- !u!114 &980343463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 980343457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &981829975
 GameObject:
   m_ObjectHideFlags: 0
@@ -63978,6 +64888,7 @@ GameObject:
   - component: {fileID: 985180612}
   - component: {fileID: 985180611}
   - component: {fileID: 985180610}
+  - component: {fileID: 985180616}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -64138,6 +65049,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 985180608}
   m_CullTransparentMesh: 1
+--- !u!114 &985180616
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985180608}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &985940822
 GameObject:
   m_ObjectHideFlags: 0
@@ -65748,6 +66672,7 @@ GameObject:
   - component: {fileID: 1007303105}
   - component: {fileID: 1007303104}
   - component: {fileID: 1007303103}
+  - component: {fileID: 1007303107}
   m_Layer: 0
   m_Name: ScrollGrid
   m_TagString: Untagged
@@ -65846,7 +66771,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 30
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 1007303102}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -65857,6 +66782,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1007303107
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1007303101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &1010365718
 GameObject:
   m_ObjectHideFlags: 0
@@ -66075,10 +67012,10 @@ RectTransform:
   m_Father: {fileID: 2048510268}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -40, y: -102}
-  m_SizeDelta: {x: -152, y: 44}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.58, y: 1}
+  m_AnchoredPosition: {x: 24, y: -76}
+  m_SizeDelta: {x: 0, y: 40}
+  m_Pivot: {x: 0, y: 1}
 --- !u!114 &1014795536
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -66118,9 +67055,9 @@ MonoBehaviour:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
     m_FontSize: 24
     m_FontStyle: 1
-    m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 40
+    m_BestFit: 1
+    m_MinSize: 13
+    m_MaxSize: 22
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -67954,6 +68891,7 @@ GameObject:
   - component: {fileID: 1046561029}
   - component: {fileID: 1046561030}
   - component: {fileID: 1046561031}
+  - component: {fileID: 1046561032}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -68127,6 +69065,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1046561032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046561023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1047410951
 GameObject:
   m_ObjectHideFlags: 0
@@ -70807,6 +71758,7 @@ GameObject:
   - component: {fileID: 1110462492}
   - component: {fileID: 1110462491}
   - component: {fileID: 1110462490}
+  - component: {fileID: 1110462493}
   m_Layer: 0
   m_Name: ActionButton
   m_TagString: Untagged
@@ -70917,6 +71869,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1110462488}
   m_CullTransparentMesh: 1
+--- !u!114 &1110462493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1110462488}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1111110244
 GameObject:
   m_ObjectHideFlags: 0
@@ -74650,6 +75615,7 @@ GameObject:
   - component: {fileID: 1166881078}
   - component: {fileID: 1166881077}
   - component: {fileID: 1166881076}
+  - component: {fileID: 1166881080}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -74753,6 +75719,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1166881074}
   m_CullTransparentMesh: 1
+--- !u!114 &1166881080
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1166881074}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1167451639
 GameObject:
   m_ObjectHideFlags: 0
@@ -75031,6 +76010,7 @@ GameObject:
   - component: {fileID: 1170266304}
   - component: {fileID: 1170266303}
   - component: {fileID: 1170266302}
+  - component: {fileID: 1170266306}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -75134,6 +76114,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1170266300}
   m_CullTransparentMesh: 1
+--- !u!114 &1170266306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1170266300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1171017147
 GameObject:
   m_ObjectHideFlags: 0
@@ -75146,6 +76139,7 @@ GameObject:
   - component: {fileID: 1171017151}
   - component: {fileID: 1171017150}
   - component: {fileID: 1171017149}
+  - component: {fileID: 1171017152}
   m_Layer: 0
   m_Name: ActionButton
   m_TagString: Untagged
@@ -75256,6 +76250,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1171017147}
   m_CullTransparentMesh: 1
+--- !u!114 &1171017152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1171017147}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1174503725
 GameObject:
   m_ObjectHideFlags: 0
@@ -77878,6 +78885,7 @@ GameObject:
   - component: {fileID: 1207494358}
   - component: {fileID: 1207494357}
   - component: {fileID: 1207494356}
+  - component: {fileID: 1207494360}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -77981,6 +78989,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1207494354}
   m_CullTransparentMesh: 1
+--- !u!114 &1207494360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1207494354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1207558675
 GameObject:
   m_ObjectHideFlags: 0
@@ -78870,6 +79891,7 @@ GameObject:
   - component: {fileID: 1216317519}
   - component: {fileID: 1216317520}
   - component: {fileID: 1216317521}
+  - component: {fileID: 1216317522}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -79043,6 +80065,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1216317522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1216317513}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1217912875
 GameObject:
   m_ObjectHideFlags: 0
@@ -79890,6 +80925,7 @@ GameObject:
   - component: {fileID: 1231160477}
   - component: {fileID: 1231160476}
   - component: {fileID: 1231160475}
+  - component: {fileID: 1231160478}
   m_Layer: 0
   m_Name: ActionButton
   m_TagString: Untagged
@@ -80000,6 +81036,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1231160473}
   m_CullTransparentMesh: 1
+--- !u!114 &1231160478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1231160473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1237728626
 GameObject:
   m_ObjectHideFlags: 0
@@ -80988,6 +82037,7 @@ GameObject:
   - component: {fileID: 1247804222}
   - component: {fileID: 1247804224}
   - component: {fileID: 1247804223}
+  - component: {fileID: 1247804225}
   m_Layer: 0
   m_Name: Icon
   m_TagString: Untagged
@@ -81053,6 +82103,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1247804221}
   m_CullTransparentMesh: 1
+--- !u!114 &1247804225
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1247804221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1247946892
 GameObject:
   m_ObjectHideFlags: 0
@@ -81142,6 +82205,7 @@ GameObject:
   - component: {fileID: 1248781057}
   - component: {fileID: 1248781056}
   - component: {fileID: 1248781055}
+  - component: {fileID: 1248781059}
   m_Layer: 0
   m_Name: ScrollView
   m_TagString: Untagged
@@ -81251,6 +82315,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1248781059
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1248781053}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &1250743406
 GameObject:
   m_ObjectHideFlags: 0
@@ -83464,7 +84540,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -18, y: -16}
+  m_AnchoredPosition: {x: -16, y: -14}
   m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 1, y: 1}
 --- !u!114 &1278915813
@@ -83902,7 +84978,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
   m_FirstSelected: {fileID: 0}
   m_sendNavigationEvents: 1
-  m_DragThreshold: 24
+  m_DragThreshold: 12
 --- !u!4 &1287922181
 Transform:
   m_ObjectHideFlags: 0
@@ -85303,6 +86379,7 @@ GameObject:
   - component: {fileID: 1308043553}
   - component: {fileID: 1308043557}
   - component: {fileID: 1308043558}
+  - component: {fileID: 1308043559}
   m_Layer: 0
   m_Name: Tile_GenCoal
   m_TagString: Untagged
@@ -85434,6 +86511,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1308043559
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1308043551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1308662326
 GameObject:
   m_ObjectHideFlags: 0
@@ -85950,6 +87040,7 @@ GameObject:
   - component: {fileID: 1314513482}
   - component: {fileID: 1314513486}
   - component: {fileID: 1314513487}
+  - component: {fileID: 1314513488}
   m_Layer: 0
   m_Name: Card_FLUX CONTROLLER
   m_TagString: Untagged
@@ -86081,6 +87172,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1314513488
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1314513480}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1314545488
 GameObject:
   m_ObjectHideFlags: 0
@@ -86095,6 +87199,7 @@ GameObject:
   - component: {fileID: 1314545490}
   - component: {fileID: 1314545493}
   - component: {fileID: 1314545494}
+  - component: {fileID: 1314545495}
   m_Layer: 0
   m_Name: Tile_Crusher
   m_TagString: Untagged
@@ -86226,6 +87331,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1314545495
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1314545488}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!115 &1318761708
 MonoScript:
   m_ObjectHideFlags: 0
@@ -87930,6 +89048,7 @@ GameObject:
   - component: {fileID: 1340014934}
   - component: {fileID: 1340014933}
   - component: {fileID: 1340014932}
+  - component: {fileID: 1340014935}
   m_Layer: 0
   m_Name: ActionButton
   m_TagString: Untagged
@@ -88040,6 +89159,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1340014930}
   m_CullTransparentMesh: 1
+--- !u!114 &1340014935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1340014930}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1341085160
 GameObject:
   m_ObjectHideFlags: 0
@@ -88357,6 +89489,9 @@ GameObject:
   - component: {fileID: 1349834683}
   - component: {fileID: 1349834685}
   - component: {fileID: 1349834684}
+  - component: {fileID: 1349834688}
+  - component: {fileID: 1349834687}
+  - component: {fileID: 1349834686}
   m_Layer: 0
   m_Name: ScrollView
   m_TagString: Untagged
@@ -88418,7 +89553,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 32
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 1349834683}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -88429,6 +89564,56 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1349834686
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1349834682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.01}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1349834687
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1349834682}
+  m_CullTransparentMesh: 1
+--- !u!114 &1349834688
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1349834682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &1350577921
 GameObject:
   m_ObjectHideFlags: 0
@@ -89958,6 +91143,7 @@ MonoBehaviour:
   openSkillsButton: {fileID: 812624514}
   affordableBadge: {fileID: 1488229567}
   skillTreePanel: {fileID: 1671296823}
+  skillScrollRect: {fileID: 262527575}
   closeSkillsButton: {fileID: 1278915813}
   capacitySummaryText: {fileID: 1014795537}
   skillCards:
@@ -91065,6 +92251,7 @@ GameObject:
   - component: {fileID: 1380330797}
   - component: {fileID: 1380330796}
   - component: {fileID: 1380330800}
+  - component: {fileID: 1380330801}
   m_Layer: 0
   m_Name: Tile_CoalFurnace
   m_TagString: Untagged
@@ -91196,6 +92383,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1380330801
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1380330794}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1380766451
 GameObject:
   m_ObjectHideFlags: 0
@@ -91210,6 +92410,7 @@ GameObject:
   - component: {fileID: 1380766454}
   - component: {fileID: 1380766453}
   - component: {fileID: 1380766457}
+  - component: {fileID: 1380766458}
   m_Layer: 0
   m_Name: Craft
   m_TagString: Untagged
@@ -91348,6 +92549,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1380766458
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1380766451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1382367664
 GameObject:
   m_ObjectHideFlags: 0
@@ -92974,6 +94188,7 @@ GameObject:
   - component: {fileID: 1408209698}
   - component: {fileID: 1408209697}
   - component: {fileID: 1408209696}
+  - component: {fileID: 1408209700}
   m_Layer: 0
   m_Name: DiskRow_12K
   m_TagString: Untagged
@@ -93080,6 +94295,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1408209694}
   m_CullTransparentMesh: 1
+--- !u!114 &1408209700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1408209694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1410717145
 GameObject:
   m_ObjectHideFlags: 0
@@ -93302,6 +94530,7 @@ GameObject:
   - component: {fileID: 1416912473}
   - component: {fileID: 1416912472}
   - component: {fileID: 1416912471}
+  - component: {fileID: 1416912475}
   m_Layer: 0
   m_Name: DiskRow_32K
   m_TagString: Untagged
@@ -93408,6 +94637,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1416912469}
   m_CullTransparentMesh: 1
+--- !u!114 &1416912475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1416912469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1417519998
 GameObject:
   m_ObjectHideFlags: 0
@@ -93866,6 +95108,7 @@ GameObject:
   - component: {fileID: 1422226032}
   - component: {fileID: 1422226031}
   - component: {fileID: 1422226035}
+  - component: {fileID: 1422226036}
   m_Layer: 0
   m_Name: Craft
   m_TagString: Untagged
@@ -94004,6 +95247,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1422226036
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1422226029}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1423068875
 GameObject:
   m_ObjectHideFlags: 0
@@ -95868,6 +97124,7 @@ GameObject:
   - component: {fileID: 1450601905}
   - component: {fileID: 1450601907}
   - component: {fileID: 1450601906}
+  - component: {fileID: 1450601908}
   m_Layer: 0
   m_Name: Icon
   m_TagString: Untagged
@@ -95933,6 +97190,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1450601904}
   m_CullTransparentMesh: 1
+--- !u!114 &1450601908
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1450601904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1452743781
 GameObject:
   m_ObjectHideFlags: 0
@@ -96258,6 +97528,7 @@ GameObject:
   - component: {fileID: 1455999776}
   - component: {fileID: 1455999775}
   - component: {fileID: 1455999774}
+  - component: {fileID: 1455999778}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -96361,6 +97632,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1455999772}
   m_CullTransparentMesh: 1
+--- !u!114 &1455999778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1455999772}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1456784358
 GameObject:
   m_ObjectHideFlags: 0
@@ -98160,6 +99444,7 @@ GameObject:
   - component: {fileID: 1483097089}
   - component: {fileID: 1483097088}
   - component: {fileID: 1483097087}
+  - component: {fileID: 1483097091}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -98263,6 +99548,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1483097085}
   m_CullTransparentMesh: 1
+--- !u!114 &1483097091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1483097085}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1483780464
 GameObject:
   m_ObjectHideFlags: 0
@@ -100218,6 +101516,7 @@ GameObject:
   - component: {fileID: 1507994209}
   - component: {fileID: 1507994213}
   - component: {fileID: 1507994214}
+  - component: {fileID: 1507994215}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -100378,6 +101677,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1507994215
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1507994207}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1510615516
 GameObject:
   m_ObjectHideFlags: 0
@@ -100389,6 +101701,7 @@ GameObject:
   - component: {fileID: 1510615517}
   - component: {fileID: 1510615519}
   - component: {fileID: 1510615518}
+  - component: {fileID: 1510615520}
   m_Layer: 0
   m_Name: Icon
   m_TagString: Untagged
@@ -100454,6 +101767,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1510615516}
   m_CullTransparentMesh: 1
+--- !u!114 &1510615520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1510615516}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1515094986
 GameObject:
   m_ObjectHideFlags: 0
@@ -101039,6 +102365,7 @@ GameObject:
   - component: {fileID: 1520695087}
   - component: {fileID: 1520695091}
   - component: {fileID: 1520695092}
+  - component: {fileID: 1520695093}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -101199,6 +102526,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1520695093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1520695085}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1520723318
 GameObject:
   m_ObjectHideFlags: 0
@@ -101214,6 +102554,7 @@ GameObject:
   - component: {fileID: 1520723320}
   - component: {fileID: 1520723324}
   - component: {fileID: 1520723325}
+  - component: {fileID: 1520723326}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -101374,6 +102715,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1520723326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1520723318}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1522329862
 GameObject:
   m_ObjectHideFlags: 0
@@ -101477,6 +102831,7 @@ GameObject:
   - component: {fileID: 1522579775}
   - component: {fileID: 1522579774}
   - component: {fileID: 1522579773}
+  - component: {fileID: 1522579777}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -101580,6 +102935,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1522579771}
   m_CullTransparentMesh: 1
+--- !u!114 &1522579777
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1522579771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1524078456
 GameObject:
   m_ObjectHideFlags: 0
@@ -101594,6 +102962,7 @@ GameObject:
   - component: {fileID: 1524078460}
   - component: {fileID: 1524078459}
   - component: {fileID: 1524078458}
+  - component: {fileID: 1524078463}
   m_Layer: 0
   m_Name: Card_LaserWrench
   m_TagString: Untagged
@@ -101725,6 +103094,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1524078456}
   m_CullTransparentMesh: 1
+--- !u!114 &1524078463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1524078456}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1525377239
 GameObject:
   m_ObjectHideFlags: 0
@@ -102136,6 +103518,7 @@ GameObject:
   - component: {fileID: 1533516541}
   - component: {fileID: 1533516545}
   - component: {fileID: 1533516546}
+  - component: {fileID: 1533516547}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -102296,6 +103679,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1533516547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1533516539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1533679391
 GameObject:
   m_ObjectHideFlags: 0
@@ -103310,6 +104706,8 @@ GameObject:
   - component: {fileID: 1545951367}
   - component: {fileID: 1545951366}
   - component: {fileID: 1545951365}
+  - component: {fileID: 1545951369}
+  - component: {fileID: 1545951368}
   m_Layer: 0
   m_Name: SkillCard_6
   m_TagString: Untagged
@@ -103338,10 +104736,10 @@ RectTransform:
   - {fileID: 1706388869}
   m_Father: {fileID: 2063693565}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 1}
-  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 235, y: -890}
-  m_SizeDelta: {x: 440, y: 315}
+  m_SizeDelta: {x: 0, y: 298}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1545951365
 MonoBehaviour:
@@ -103407,6 +104805,41 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1545951363}
   m_CullTransparentMesh: 1
+--- !u!114 &1545951368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1545951363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
+--- !u!114 &1545951369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1545951363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 0
+  m_MinWidth: -1
+  m_MinHeight: 292
+  m_PreferredWidth: -1
+  m_PreferredHeight: 298
+  m_FlexibleWidth: 1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &1545971274
 GameObject:
   m_ObjectHideFlags: 0
@@ -104379,6 +105812,7 @@ GameObject:
   - component: {fileID: 1560758134}
   - component: {fileID: 1560758133}
   - component: {fileID: 1560758132}
+  - component: {fileID: 1560758136}
   m_Layer: 0
   m_Name: ScrollView
   m_TagString: Untagged
@@ -104488,6 +105922,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1560758136
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1560758130}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &1562926155
 GameObject:
   m_ObjectHideFlags: 0
@@ -104502,6 +105948,7 @@ GameObject:
   - component: {fileID: 1562926157}
   - component: {fileID: 1562926160}
   - component: {fileID: 1562926161}
+  - component: {fileID: 1562926162}
   m_Layer: 0
   m_Name: Tile_Station
   m_TagString: Untagged
@@ -104633,6 +106080,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1562926162
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1562926155}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1563036199
 GameObject:
   m_ObjectHideFlags: 0
@@ -105237,6 +106697,7 @@ GameObject:
   - component: {fileID: 1573657901}
   - component: {fileID: 1573657905}
   - component: {fileID: 1573657906}
+  - component: {fileID: 1573657907}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -105397,6 +106858,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1573657907
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1573657899}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1573760719
 GameObject:
   m_ObjectHideFlags: 0
@@ -106185,6 +107659,7 @@ GameObject:
   - component: {fileID: 1587120200}
   - component: {fileID: 1587120204}
   - component: {fileID: 1587120205}
+  - component: {fileID: 1587120206}
   m_Layer: 0
   m_Name: "Card_CONTR\xD4LEUR AE2"
   m_TagString: Untagged
@@ -106316,6 +107791,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1587120206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1587120198}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1587918457
 GameObject:
   m_ObjectHideFlags: 0
@@ -109261,6 +110749,7 @@ GameObject:
   - component: {fileID: 1630096986}
   - component: {fileID: 1630096990}
   - component: {fileID: 1630096991}
+  - component: {fileID: 1630096992}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -109421,6 +110910,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1630096992
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1630096984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1631492275
 GameObject:
   m_ObjectHideFlags: 0
@@ -109574,6 +111076,7 @@ GameObject:
   - component: {fileID: 1631726902}
   - component: {fileID: 1631726901}
   - component: {fileID: 1631726900}
+  - component: {fileID: 1631726906}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -109734,6 +111237,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1631726898}
   m_CullTransparentMesh: 1
+--- !u!114 &1631726906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1631726898}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1632388299
 GameObject:
   m_ObjectHideFlags: 0
@@ -113793,6 +115309,8 @@ GameObject:
   - component: {fileID: 1687442578}
   - component: {fileID: 1687442577}
   - component: {fileID: 1687442576}
+  - component: {fileID: 1687442580}
+  - component: {fileID: 1687442579}
   m_Layer: 0
   m_Name: SkillCard_1
   m_TagString: Untagged
@@ -113821,10 +115339,10 @@ RectTransform:
   - {fileID: 434034045}
   m_Father: {fileID: 2063693565}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 1}
-  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -235, y: -180}
-  m_SizeDelta: {x: 440, y: 315}
+  m_SizeDelta: {x: 0, y: 298}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1687442576
 MonoBehaviour:
@@ -113890,6 +115408,41 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1687442574}
   m_CullTransparentMesh: 1
+--- !u!114 &1687442579
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687442574}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
+--- !u!114 &1687442580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687442574}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
+  m_IgnoreLayout: 0
+  m_MinWidth: -1
+  m_MinHeight: 292
+  m_PreferredWidth: -1
+  m_PreferredHeight: 298
+  m_FlexibleWidth: 1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &1688065667
 GameObject:
   m_ObjectHideFlags: 0
@@ -114633,6 +116186,7 @@ GameObject:
   - component: {fileID: 1706388872}
   - component: {fileID: 1706388871}
   - component: {fileID: 1706388870}
+  - component: {fileID: 1706388873}
   m_Layer: 0
   m_Name: ActionButton
   m_TagString: Untagged
@@ -114743,6 +116297,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1706388868}
   m_CullTransparentMesh: 1
+--- !u!114 &1706388873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1706388868}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1707210856
 GameObject:
   m_ObjectHideFlags: 0
@@ -115159,6 +116726,7 @@ GameObject:
   - component: {fileID: 1710833876}
   - component: {fileID: 1710833875}
   - component: {fileID: 1710833874}
+  - component: {fileID: 1710833878}
   m_Layer: 0
   m_Name: DiskRow_1K
   m_TagString: Untagged
@@ -115265,6 +116833,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1710833872}
   m_CullTransparentMesh: 1
+--- !u!114 &1710833878
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1710833872}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1713168042
 GameObject:
   m_ObjectHideFlags: 0
@@ -116419,6 +118000,7 @@ GameObject:
   - component: {fileID: 1731410869}
   - component: {fileID: 1731410873}
   - component: {fileID: 1731410874}
+  - component: {fileID: 1731410875}
   m_Layer: 0
   m_Name: Tile_GenWind
   m_TagString: Untagged
@@ -116550,6 +118132,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1731410875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1731410867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1732815876
 GameObject:
   m_ObjectHideFlags: 0
@@ -117080,6 +118675,7 @@ GameObject:
   - component: {fileID: 1738848722}
   - component: {fileID: 1738848721}
   - component: {fileID: 1738848725}
+  - component: {fileID: 1738848726}
   m_Layer: 0
   m_Name: Tile_StoneCutter
   m_TagString: Untagged
@@ -117211,6 +118807,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1738848726
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1738848719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1740266610
 GameObject:
   m_ObjectHideFlags: 0
@@ -119123,6 +120732,7 @@ GameObject:
   - component: {fileID: 1759365414}
   - component: {fileID: 1759365413}
   - component: {fileID: 1759365412}
+  - component: {fileID: 1759365416}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -119226,6 +120836,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1759365410}
   m_CullTransparentMesh: 1
+--- !u!114 &1759365416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1759365410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1760799058
 GameObject:
   m_ObjectHideFlags: 0
@@ -120473,7 +122096,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1773472355
 RectTransform:
   m_ObjectHideFlags: 0
@@ -126620,6 +128243,7 @@ GameObject:
   - component: {fileID: 1851206183}
   - component: {fileID: 1851206187}
   - component: {fileID: 1851206188}
+  - component: {fileID: 1851206189}
   m_Layer: 0
   m_Name: Card_INTERFACE STOCK AE
   m_TagString: Untagged
@@ -126751,6 +128375,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1851206189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1851206181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1852028118
 GameObject:
   m_ObjectHideFlags: 0
@@ -126764,6 +128401,7 @@ GameObject:
   - component: {fileID: 1852028122}
   - component: {fileID: 1852028121}
   - component: {fileID: 1852028120}
+  - component: {fileID: 1852028124}
   m_Layer: 0
   m_Name: ScrollGrid
   m_TagString: Untagged
@@ -126862,7 +128500,7 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 30
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 1852028119}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -126873,6 +128511,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1852028124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1852028118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &1852762311
 GameObject:
   m_ObjectHideFlags: 0
@@ -129128,6 +130778,7 @@ GameObject:
   - component: {fileID: 1899227614}
   - component: {fileID: 1899227613}
   - component: {fileID: 1899227612}
+  - component: {fileID: 1899227616}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -129231,6 +130882,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1899227610}
   m_CullTransparentMesh: 1
+--- !u!114 &1899227616
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1899227610}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1900725334
 GameObject:
   m_ObjectHideFlags: 0
@@ -129451,6 +131115,7 @@ GameObject:
   - component: {fileID: 1905406748}
   - component: {fileID: 1905406747}
   - component: {fileID: 1905406746}
+  - component: {fileID: 1905406750}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -129554,6 +131219,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1905406744}
   m_CullTransparentMesh: 1
+--- !u!114 &1905406750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1905406744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1906976506
 GameObject:
   m_ObjectHideFlags: 0
@@ -130698,6 +132376,7 @@ GameObject:
   - component: {fileID: 1921693865}
   - component: {fileID: 1921693869}
   - component: {fileID: 1921693870}
+  - component: {fileID: 1921693871}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -130858,6 +132537,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1921693871
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1921693863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1922279158
 GameObject:
   m_ObjectHideFlags: 0
@@ -132080,6 +133772,7 @@ GameObject:
   - component: {fileID: 1950421572}
   - component: {fileID: 1950421571}
   - component: {fileID: 1950421570}
+  - component: {fileID: 1950421574}
   m_Layer: 0
   m_Name: ScrollGrid
   m_TagString: Untagged
@@ -132174,11 +133867,11 @@ MonoBehaviour:
   m_Content: {fileID: 211469741}
   m_Horizontal: 0
   m_Vertical: 1
-  m_MovementType: 2
+  m_MovementType: 1
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 32
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 1950421569}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -132189,6 +133882,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1950421574
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1950421568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &1951014124
 GameObject:
   m_ObjectHideFlags: 0
@@ -132537,6 +134242,7 @@ GameObject:
   - component: {fileID: 1954107712}
   - component: {fileID: 1954107716}
   - component: {fileID: 1954107717}
+  - component: {fileID: 1954107718}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -132697,6 +134403,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1954107718
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1954107710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1954169399
 GameObject:
   m_ObjectHideFlags: 0
@@ -132874,6 +134593,7 @@ GameObject:
   - component: {fileID: 1955049105}
   - component: {fileID: 1955049109}
   - component: {fileID: 1955049110}
+  - component: {fileID: 1955049111}
   m_Layer: 0
   m_Name: Card_BUS D'IMPORT AE2
   m_TagString: Untagged
@@ -133005,6 +134725,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1955049111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1955049103}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1956714948
 GameObject:
   m_ObjectHideFlags: 0
@@ -133018,6 +134751,7 @@ GameObject:
   - component: {fileID: 1956714952}
   - component: {fileID: 1956714951}
   - component: {fileID: 1956714950}
+  - component: {fileID: 1956714954}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -133121,6 +134855,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1956714948}
   m_CullTransparentMesh: 1
+--- !u!114 &1956714954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1956714948}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1957156218
 GameObject:
   m_ObjectHideFlags: 0
@@ -133592,6 +135339,7 @@ GameObject:
   - component: {fileID: 1963639657}
   - component: {fileID: 1963639656}
   - component: {fileID: 1963639655}
+  - component: {fileID: 1963639659}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -133695,6 +135443,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1963639653}
   m_CullTransparentMesh: 1
+--- !u!114 &1963639659
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1963639653}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1965539471
 GameObject:
   m_ObjectHideFlags: 0
@@ -133846,6 +135607,7 @@ GameObject:
   - component: {fileID: 1966092250}
   - component: {fileID: 1966092249}
   - component: {fileID: 1966092248}
+  - component: {fileID: 1966092252}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -133949,6 +135711,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1966092246}
   m_CullTransparentMesh: 1
+--- !u!114 &1966092252
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1966092246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1967480037
 GameObject:
   m_ObjectHideFlags: 0
@@ -135100,6 +136875,7 @@ GameObject:
   - component: {fileID: 1989960652}
   - component: {fileID: 1989960656}
   - component: {fileID: 1989960657}
+  - component: {fileID: 1989960658}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -135260,6 +137036,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &1989960658
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1989960650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1992600033
 GameObject:
   m_ObjectHideFlags: 0
@@ -135273,6 +137062,7 @@ GameObject:
   - component: {fileID: 1992600037}
   - component: {fileID: 1992600036}
   - component: {fileID: 1992600035}
+  - component: {fileID: 1992600039}
   m_Layer: 0
   m_Name: IconBadge
   m_TagString: Untagged
@@ -135376,6 +137166,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1992600033}
   m_CullTransparentMesh: 1
+--- !u!114 &1992600039
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1992600033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &1993377309
 GameObject:
   m_ObjectHideFlags: 0
@@ -135791,6 +137594,7 @@ GameObject:
   - component: {fileID: 1998923816}
   - component: {fileID: 1998923815}
   - component: {fileID: 1998923814}
+  - component: {fileID: 1998923818}
   m_Layer: 0
   m_Name: "Page_\xC9nergie"
   m_TagString: Untagged
@@ -135886,11 +137690,11 @@ MonoBehaviour:
   m_Content: {fileID: 1423640953}
   m_Horizontal: 0
   m_Vertical: 1
-  m_MovementType: 2
+  m_MovementType: 1
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 32
+  m_ScrollSensitivity: 25
   m_Viewport: {fileID: 1998923813}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -135901,6 +137705,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1998923818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1998923812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a100e2b1d02ac8f4a907ea16da70891d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.MobileScrollRectFixer
 --- !u!1 &2000129493
 GameObject:
   m_ObjectHideFlags: 0
@@ -136361,6 +138177,7 @@ GameObject:
   - component: {fileID: 2011364547}
   - component: {fileID: 2011364546}
   - component: {fileID: 2011364550}
+  - component: {fileID: 2011364551}
   m_Layer: 0
   m_Name: Craft
   m_TagString: Untagged
@@ -136499,6 +138316,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &2011364551
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2011364544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &2014563217
 GameObject:
   m_ObjectHideFlags: 0
@@ -138955,16 +140785,16 @@ RectTransform:
   m_Children:
   - {fileID: 489326512}
   - {fileID: 1014795535}
-  - {fileID: 1278915812}
   - {fileID: 262527573}
   - {fileID: 31899527}
   - {fileID: 218825738}
+  - {fileID: 1278915812}
   m_Father: {fileID: 1671296824}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.05}
-  m_AnchorMax: {x: 0.5, y: 0.95}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1020, y: 0}
+  m_SizeDelta: {x: 940, y: 1280}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2048510269
 MonoBehaviour:
@@ -139887,6 +141717,7 @@ GameObject:
   - component: {fileID: 2059418460}
   - component: {fileID: 2059418459}
   - component: {fileID: 2059418463}
+  - component: {fileID: 2059418464}
   m_Layer: 0
   m_Name: Craft
   m_TagString: Untagged
@@ -140025,6 +141856,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &2059418464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2059418457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &2059518219
 GameObject:
   m_ObjectHideFlags: 0
@@ -140307,6 +142151,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2063693565}
+  - component: {fileID: 2063693567}
+  - component: {fileID: 2063693566}
   m_Layer: 0
   m_Name: TreeContent
   m_TagString: Untagged
@@ -140327,24 +142173,64 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1773472355}
-  - {fileID: 2139076785}
-  - {fileID: 965327660}
-  - {fileID: 2136850288}
-  - {fileID: 106037725}
   - {fileID: 1687442575}
   - {fileID: 687604901}
   - {fileID: 625145185}
   - {fileID: 87648180}
   - {fileID: 418689847}
   - {fileID: 1545951364}
+  - {fileID: 1773472355}
+  - {fileID: 2139076785}
+  - {fileID: 965327660}
+  - {fileID: 2136850288}
+  - {fileID: 106037725}
   m_Father: {fileID: 262527573}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 1}
-  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 960, y: 1080}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 1}
+--- !u!114 &2063693566
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2063693564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3245ec927659c4140ac4f8d17403cc18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.ContentSizeFitter
+  m_HorizontalFit: 0
+  m_VerticalFit: 2
+--- !u!114 &2063693567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2063693564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_Padding:
+    m_Left: 10
+    m_Right: 10
+    m_Top: 12
+    m_Bottom: 24
+  m_ChildAlignment: 1
+  m_Spacing: 14
+  m_ChildForceExpandWidth: 1
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 1
+  m_ChildControlHeight: 1
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
 --- !u!1001 &2064008096
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -142642,6 +144528,7 @@ GameObject:
   - component: {fileID: 2098521046}
   - component: {fileID: 2098521050}
   - component: {fileID: 2098521051}
+  - component: {fileID: 2098521052}
   m_Layer: 0
   m_Name: Btn
   m_TagString: Untagged
@@ -142802,6 +144689,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &2098521052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2098521044}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &2102029557
 GameObject:
   m_ObjectHideFlags: 0
@@ -144087,6 +145987,7 @@ GameObject:
   - component: {fileID: 2115920610}
   - component: {fileID: 2115920609}
   - component: {fileID: 2115920613}
+  - component: {fileID: 2115920614}
   m_Layer: 0
   m_Name: Craft
   m_TagString: Untagged
@@ -144225,6 +146126,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &2115920614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2115920607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &2116352477
 GameObject:
   m_ObjectHideFlags: 0
@@ -144391,6 +146305,7 @@ GameObject:
   - component: {fileID: 2117104595}
   - component: {fileID: 2117104594}
   - component: {fileID: 2117104593}
+  - component: {fileID: 2117104597}
   m_Layer: 0
   m_Name: DiskRow_64K
   m_TagString: Untagged
@@ -144497,6 +146412,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2117104591}
   m_CullTransparentMesh: 1
+--- !u!114 &2117104597
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2117104591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &2118088817
 GameObject:
   m_ObjectHideFlags: 0
@@ -145685,6 +147613,7 @@ GameObject:
   - component: {fileID: 2133964303}
   - component: {fileID: 2133964307}
   - component: {fileID: 2133964308}
+  - component: {fileID: 2133964309}
   m_Layer: 0
   m_Name: ActionBtn
   m_TagString: Untagged
@@ -145845,6 +147774,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.TactileButtonPunch
   pressedScale: 0.9
+--- !u!114 &2133964309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2133964301}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81113beb7eb53734fb1f1b86168a12f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.ForwardDragToScrollRect
+  dragCancelClickThresholdPx: 10
 --- !u!1 &2134253159
 GameObject:
   m_ObjectHideFlags: 0
@@ -145938,7 +147880,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2136850288
 RectTransform:
   m_ObjectHideFlags: 0
@@ -146110,7 +148052,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2139076785
 RectTransform:
   m_ObjectHideFlags: 0

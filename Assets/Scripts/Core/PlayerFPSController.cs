@@ -210,6 +210,8 @@ namespace CubicTycoon
             if (sprintButton != null) sprintButton.ResetToggle();
         }
 
+        private bool _wasMenuOpen;
+
         private void Update()
         {
             bool menuOpen = MainMenuController.IsBlockingGameplay ||
@@ -217,10 +219,15 @@ namespace CubicTycoon
                             (BuildMenuManager.Instance != null && BuildMenuManager.Instance.IsBuildMenuOpen);
             if (menuOpen)
             {
-                // Block ALL player movement, jump, and camera look (arrows/ZQSD/Space/mouse/touch) while ANY UI is open!
-                ResetAllTouchInputs();
+                // Reset gameplay touch state once when entering a menu without interfering with UI touches every frame
+                if (!_wasMenuOpen)
+                {
+                    ResetAllTouchInputs();
+                    _wasMenuOpen = true;
+                }
                 return;
             }
+            _wasMenuOpen = false;
             HandleLook();
             HandleMovement();
         }

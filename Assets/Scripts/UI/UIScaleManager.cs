@@ -313,7 +313,8 @@ namespace CubicTycoon
             float maxW = canvasW * safeRatioW * (IsMobileLayout ? 0.94f : 0.90f);
             float maxH = canvasH * safeRatioH * 0.90f;
 
-            // Main big scrollable modal windows: generous tall height in Portrait (68% of screen), balanced in Landscape
+            // Main big scrollable modal windows: strictly clamped inside SafeArea in BOTH Portrait and Landscape!
+            // CRITICAL: Normalize anchorMin/anchorMax to (0.5, 0.5) so sizeDelta NEVER adds onto stretched Y anchors!
             string[] bigModalNames =
             {
                 "BuildWindow", "SkillWindow", "NetworkWindow", "UpgradeWindow", "ChestWindow",
@@ -324,19 +325,32 @@ namespace CubicTycoon
                 var go = FindInactiveOrActiveByName(rootCanvas, bigModalNames[i]);
                 if (go == null) continue;
                 var rt = go.GetComponent<RectTransform>();
-                if (rt == null || !Mathf.Approximately(rt.anchorMin.x, rt.anchorMax.x)) continue;
+                if (rt == null) continue;
+
+                bool isSkillWindow = string.Equals(bigModalNames[i], "SkillWindow", StringComparison.Ordinal);
+                bool isCenterAnchoredX = Mathf.Approximately(rt.anchorMin.x, rt.anchorMax.x);
+                bool isCenterAnchoredY = Mathf.Approximately(rt.anchorMin.y, rt.anchorMax.y);
+                if (!isSkillWindow && (!isCenterAnchoredX || !isCenterAnchoredY)) continue;
+
+                // Ensure clean centered anchor inside SafeAreaRoot so top header & X button are NEVER pushed off-screen!
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = Vector2.zero;
 
                 if (IsPortrait)
                 {
                     float targetW = Mathf.Clamp(maxW, 340f, 1060f);
-                    float targetH = Mathf.Clamp(canvasH * 0.66f, 640f, maxH);
+                    float targetH = isSkillWindow
+                        ? Mathf.Clamp(canvasH * safeRatioH * 0.84f, 520f, maxH)
+                        : Mathf.Clamp(canvasH * safeRatioH * 0.72f, 520f, maxH);
                     rt.sizeDelta = new Vector2(targetW, targetH);
                 }
                 else
                 {
-                    float targetW = Mathf.Min(1180f, maxW);
-                    float targetH = Mathf.Min(800f, maxH);
-                    rt.sizeDelta = new Vector2(Mathf.Max(460f, targetW), Mathf.Max(380f, targetH));
+                    float targetW = Mathf.Min(1140f, maxW);
+                    float targetH = Mathf.Min(isSkillWindow ? 820f : 800f, maxH);
+                    rt.sizeDelta = new Vector2(Mathf.Max(460f, targetW), Mathf.Max(360f, targetH));
                 }
             }
 
