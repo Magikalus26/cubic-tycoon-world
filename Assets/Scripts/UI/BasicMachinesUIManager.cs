@@ -184,7 +184,8 @@ namespace CubicTycoon
             var cardRt = card.GetComponent<RectTransform>();
             cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRt.sizeDelta = new Vector2(720f, 452f);
+            cardRt.anchoredPosition = new Vector2(0f, 58f);
+            cardRt.sizeDelta = new Vector2(720f, 410f);
             _cardFrameImg = card.GetComponent<Image>();
             if (windowFrameSprite != null)
             {
@@ -268,20 +269,22 @@ namespace CubicTycoon
             _modesRow = CreateRow(card.transform, "Modes", 40f, 8f);
 
             // Slots + Animated Nano Banana 3 Gauges Row
-            _slotsRow = CreateRow(card.transform, "Slots", 112f, 12f);
+            _slotsRow = CreateRow(card.transform, "Slots", 122f, 12f);
 
-            // Quick Deposit Actions Row
-            _actionsRow = CreateRow(card.transform, "Actions", 46f, 8f);
+            // Drag & Drop Hint Row (ZERO resource-deposit buttons!)
+            _actionsRow = CreateRow(card.transform, "DragHintRow", 32f, 8f);
+            CreateText(_actionsRow, "Glissez-déposez vos ressources depuis votre inventaire ci-dessous vers les slots", 13, FontStyle.Italic, new Color(0.76f, 0.94f, 1.0f), TextAnchor.MiddleCenter);
 
             _overlayRoot.SetActive(false);
         }
+
+        public void RefreshActiveUI() => RefreshActivePanel();
 
         private void RefreshActivePanel()
         {
             if (!IsOpen) return;
             ClearChildren(_modesRow);
             ClearChildren(_slotsRow);
-            ClearChildren(_actionsRow);
 
             var hud = MachineHUDController.FindOrGet();
 
@@ -305,7 +308,7 @@ namespace CubicTycoon
                 _bar2Label.text = $"CUISSON : {Mathf.RoundToInt(f.SmeltProgressNormalized * 100f)}%";
                 _modesRow.gameObject.SetActive(false);
 
-                CreateSlotCard(_slotsRow, "COMBUSTIBLE", f.HasFuel, f.FuelType, f.FuelCount, () =>
+                CreateSlotCard(_slotsRow, "COMBUSTIBLE", DragSlotKind.CoalFurnaceFuel, f.HasFuel, f.FuelType, f.FuelCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = f.RemoveFuel(10, out ResourceType t);
@@ -316,7 +319,7 @@ namespace CubicTycoon
                     hud.CreateFlameGauge(_slotsRow, new Vector2(56f, 64f), out Image flameFill);
                     flameFill.fillAmount = f.BurnNormalized;
                 }
-                CreateSlotCard(_slotsRow, "ENTRÉE", f.HasInput, f.InputType, f.InputCount, () =>
+                CreateSlotCard(_slotsRow, "ENTRÉE", DragSlotKind.CoalFurnaceInput, f.HasInput, f.InputType, f.InputCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = f.RemoveInput(10, out ResourceType t);
@@ -327,20 +330,12 @@ namespace CubicTycoon
                     hud.CreateArrowGauge(_slotsRow, new Vector2(74f, 54f), out Image arrowFill);
                     arrowFill.fillAmount = f.SmeltProgressNormalized;
                 }
-                CreateSlotCard(_slotsRow, "SORTIE", f.HasOutput, f.OutputType, f.OutputCount, () =>
+                CreateSlotCard(_slotsRow, "SORTIE", DragSlotKind.CoalFurnaceOutput, f.HasOutput, f.OutputType, f.OutputCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = f.CollectOutput(40, out ResourceType t);
                     if (taken > 0) inventory.TryAddResource(t, taken);
                 });
-
-                // Quick Deposit buttons (Fuel + Smeltables)
-                CreateQuickDepositBtn(_actionsRow, "+Charbon (Feu)", ResourceType.Coal, new Color(0.28f, 0.30f, 0.34f), () => DepositCoalFurnaceFuel(ResourceType.Coal));
-                CreateQuickDepositBtn(_actionsRow, "+Ch.Bois (Feu)", ResourceType.Charcoal, new Color(0.32f, 0.28f, 0.24f), () => DepositCoalFurnaceFuel(ResourceType.Charcoal));
-                CreateQuickDepositBtn(_actionsRow, "+Cuivre Brut", ResourceType.RawCopper, new Color(0.84f, 0.44f, 0.16f), () => DepositCoalFurnaceInput(ResourceType.RawCopper));
-                CreateQuickDepositBtn(_actionsRow, "+Fer Brut", ResourceType.RawIron, new Color(0.42f, 0.56f, 0.72f), () => DepositCoalFurnaceInput(ResourceType.RawIron));
-                CreateQuickDepositBtn(_actionsRow, "+Sable", ResourceType.Sand, new Color(0.84f, 0.72f, 0.34f), () => DepositCoalFurnaceInput(ResourceType.Sand));
-                CreateQuickDepositBtn(_actionsRow, "+Bois→Ch.", ResourceType.Wood, new Color(0.55f, 0.36f, 0.18f), () => DepositCoalFurnaceInput(ResourceType.Wood));
             }
             else if (ActiveWoodCutter != null)
             {
@@ -373,7 +368,7 @@ namespace CubicTycoon
                     hud.CreateEnergyGauge(_slotsRow, new Vector2(44f, 102f), out Image enFill);
                     enFill.fillAmount = feNorm;
                 }
-                CreateSlotCard(_slotsRow, "BOIS BRUT", wc.InputWoodCount > 0, ResourceType.Wood, wc.InputWoodCount, () =>
+                CreateSlotCard(_slotsRow, "BOIS BRUT", DragSlotKind.WoodCutterInput, wc.InputWoodCount > 0, ResourceType.Wood, wc.InputWoodCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = wc.RemoveWood(10);
@@ -384,21 +379,18 @@ namespace CubicTycoon
                     hud.CreateArrowGauge(_slotsRow, new Vector2(74f, 54f), out Image arrowFill);
                     arrowFill.fillAmount = wc.CraftProgressNormalized;
                 }
-                CreateSlotCard(_slotsRow, "SORTIE", wc.PrimaryOutputCount > 0, wc.StoredPrimaryType, wc.PrimaryOutputCount, () =>
+                CreateSlotCard(_slotsRow, "SORTIE", DragSlotKind.WoodCutterOutput, wc.PrimaryOutputCount > 0, wc.StoredPrimaryType, wc.PrimaryOutputCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = wc.CollectPrimaryOutput(64, out ResourceType t);
                     if (taken > 0) inventory.TryAddResource(t, taken);
                 });
-                CreateSlotCard(_slotsRow, "SCIURE", wc.SawdustOutputCount > 0, ResourceType.Sawdust, wc.SawdustOutputCount, () =>
+                CreateSlotCard(_slotsRow, "SCIURE", DragSlotKind.WoodCutterSawdust, wc.SawdustOutputCount > 0, ResourceType.Sawdust, wc.SawdustOutputCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = wc.CollectSawdust(64);
                     if (taken > 0) inventory.TryAddResource(ResourceType.Sawdust, taken);
                 });
-
-                CreateQuickDepositBtn(_actionsRow, "+1 Bois", ResourceType.Wood, new Color(0.55f, 0.36f, 0.18f), () => DepositWoodToCutter(1));
-                CreateQuickDepositBtn(_actionsRow, "+10 Bois", ResourceType.Wood, new Color(0.46f, 0.62f, 0.22f), () => DepositWoodToCutter(10));
             }
             else if (ActiveStoneCutter != null)
             {
@@ -431,7 +423,7 @@ namespace CubicTycoon
                     hud.CreateEnergyGauge(_slotsRow, new Vector2(44f, 102f), out Image enFill);
                     enFill.fillAmount = feNorm;
                 }
-                CreateSlotCard(_slotsRow, "ENTRÉE", sc.InputCount > 0, sc.InputType, sc.InputCount, () =>
+                CreateSlotCard(_slotsRow, "ENTRÉE", DragSlotKind.StoneCutterInput, sc.InputCount > 0, sc.InputType, sc.InputCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = sc.RemoveInput(10, out ResourceType t);
@@ -442,15 +434,12 @@ namespace CubicTycoon
                     hud.CreateArrowGauge(_slotsRow, new Vector2(74f, 54f), out Image arrowFill);
                     arrowFill.fillAmount = sc.CutProgressNormalized;
                 }
-                CreateSlotCard(_slotsRow, "SORTIE", sc.OutputCount > 0, sc.OutputType, sc.OutputCount, () =>
+                CreateSlotCard(_slotsRow, "SORTIE", DragSlotKind.StoneCutterOutput, sc.OutputCount > 0, sc.OutputType, sc.OutputCount, () =>
                 {
                     if (inventory == null) return;
                     int taken = sc.CollectOutput(64, out ResourceType t);
                     if (taken > 0) inventory.TryAddResource(t, taken);
                 });
-
-                CreateQuickDepositBtn(_actionsRow, "+10 Pierre", ResourceType.Stone, new Color(0.46f, 0.50f, 0.56f), () => DepositToStoneCutter(ResourceType.Stone, 10));
-                CreateQuickDepositBtn(_actionsRow, "+4 Lingot Acier", ResourceType.SteelIngot, new Color(0.32f, 0.44f, 0.58f), () => DepositToStoneCutter(ResourceType.SteelIngot, 4));
             }
         }
 
@@ -539,16 +528,21 @@ namespace CubicTycoon
             return (fill, lbl);
         }
 
-        private void CreateSlotCard(Transform parent, string header, bool hasItem, ResourceType type, int count, Action onClick)
+        private void CreateSlotCard(Transform parent, string header, DragSlotKind dragKind, bool hasItem, ResourceType type, int count, Action onClick)
         {
             var go = new GameObject("Slot_" + header, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             go.transform.SetParent(parent, false);
             var sle = go.GetComponent<LayoutElement>();
             sle.flexibleWidth = 1f;
-            sle.minHeight = 106f;
-            sle.preferredHeight = 106f;
+            sle.minHeight = 114f;
+            sle.preferredHeight = 114f;
             go.GetComponent<Image>().color = hasItem ? new Color(0.18f, 0.27f, 0.38f) : new Color(0.14f, 0.19f, 0.27f);
-            go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
+            var dragComp = DraggableSlotUI.Bind(go, dragKind, 0);
+            go.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                if (dragComp != null && dragComp.ShouldSuppressClick) return;
+                onClick?.Invoke();
+            });
 
             var slotBg = go.GetComponent<Image>();
             if (slotNormalSprite != null)

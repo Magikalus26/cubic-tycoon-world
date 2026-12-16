@@ -228,37 +228,28 @@ namespace CubicTycoon
             if (roostBreederNetworkButton != null) roostBreederNetworkButton.gameObject.SetActive(false);
             if (roostCollectorNetworkButton != null) roostCollectorNetworkButton.gameObject.SetActive(false);
 
-            // Electric Furnace
+            // Electric Furnace — PURE Drag & Drop (ZERO resource-deposit buttons!)
             if (furnaceInputSlotBtn != null) furnaceInputSlotBtn.onClick.AddListener(WithdrawFurnaceInput);
             if (furnaceCoalSlotBtn != null) furnaceCoalSlotBtn.onClick.AddListener(WithdrawFurnaceCoal);
             if (furnaceOutputSlotBtn != null) furnaceOutputSlotBtn.onClick.AddListener(CollectFurnaceOutput);
-            if (furnaceDepositCopperBtn != null) furnaceDepositCopperBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.RawCopper));
-            if (furnaceDepositIronBtn != null) furnaceDepositIronBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.RawIron));
-            if (furnaceDepositCopperDustBtn != null) furnaceDepositCopperDustBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.CopperDust));
-            if (furnaceDepositIronDustBtn != null) furnaceDepositIronDustBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.IronDust));
-            if (furnaceDepositIronIngotBtn != null) furnaceDepositIronIngotBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.IronIngot));
-            if (furnaceDepositCoalBtn != null) furnaceDepositCoalBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.Coal));
-            if (furnaceDepositSandBtn == null && furnaceDepositCopperBtn != null)
-            {
-                var clone = Instantiate(furnaceDepositCopperBtn.gameObject, furnaceDepositCopperBtn.transform.parent);
-                clone.name = "Btn_DepositSand";
-                furnaceDepositSandBtn = clone.GetComponent<Button>();
-                var img = clone.GetComponent<Image>();
-                if (img != null) img.color = new Color(0.86f, 0.72f, 0.30f, 1f);
-                var txt = clone.GetComponentInChildren<Text>();
-                if (txt != null) txt.text = "+Sable→Verre";
-            }
-            if (furnaceDepositSandBtn != null) furnaceDepositSandBtn.onClick.AddListener(() => DepositToFurnace(ResourceType.Sand));
+            HideLegacyDepositButton(furnaceDepositCopperBtn);
+            HideLegacyDepositButton(furnaceDepositIronBtn);
+            HideLegacyDepositButton(furnaceDepositCopperDustBtn);
+            HideLegacyDepositButton(furnaceDepositIronDustBtn);
+            HideLegacyDepositButton(furnaceDepositIronIngotBtn);
+            HideLegacyDepositButton(furnaceDepositCoalBtn);
+            HideLegacyDepositButton(furnaceDepositSandBtn);
 
-            // Coal Generator
-            if (coalGenDepositBtn != null) coalGenDepositBtn.onClick.AddListener(DepositCoalToGenerator);
-            if (coalGenWithdrawBtn != null) coalGenWithdrawBtn.onClick.AddListener(WithdrawCoalFromGenerator);
+            // Coal Generator — PURE Drag & Drop Fuel Slot (ZERO deposit/withdraw buttons!)
+            HideLegacyDepositButton(coalGenDepositBtn);
+            HideLegacyDepositButton(coalGenWithdrawBtn);
+            EnsureCoalGenDragSlot();
 
-            // Ore Crusher
+            // Ore Crusher — PURE Drag & Drop (ZERO resource-deposit buttons!)
             if (crusherInputSlotBtn != null) crusherInputSlotBtn.onClick.AddListener(WithdrawCrusherInput);
             if (crusherOutputSlotBtn != null) crusherOutputSlotBtn.onClick.AddListener(CollectCrusherOutput);
-            if (crusherDepositCopperBtn != null) crusherDepositCopperBtn.onClick.AddListener(() => DepositToCrusher(ResourceType.RawCopper));
-            if (crusherDepositIronBtn != null) crusherDepositIronBtn.onClick.AddListener(() => DepositToCrusher(ResourceType.RawIron));
+            HideLegacyDepositButton(crusherDepositCopperBtn);
+            HideLegacyDepositButton(crusherDepositIronBtn);
 
             // Auto Sawmill
             if (sawmillCollectBtn != null) sawmillCollectBtn.onClick.AddListener(CollectSawmillWood);
@@ -268,26 +259,18 @@ namespace CubicTycoon
             if (roostSingleOutputSlotBtn != null) roostSingleOutputSlotBtn.onClick.AddListener(CollectRoostOutput);
             if (roostSingleInsertChickenBtns != null)
             {
-                for (int i = 0; i < roostSingleInsertChickenBtns.Length && i < AllChickenTypes.Length; i++)
-                {
-                    ResourceType ct = AllChickenTypes[i];
-                    if (roostSingleInsertChickenBtns[i] != null)
-                        roostSingleInsertChickenBtns[i].onClick.AddListener(() => InsertChickenToRoost(ct));
-                }
+                for (int i = 0; i < roostSingleInsertChickenBtns.Length; i++)
+                    HideLegacyDepositButton(roostSingleInsertChickenBtns[i]);
             }
 
-            // Roost Breeder
+            // Roost Breeder — PURE Drag & Drop (ZERO chicken insert buttons!)
             if (roostBreederParentABtn != null) roostBreederParentABtn.onClick.AddListener(() => WithdrawBreederParent(true));
             if (roostBreederParentBBtn != null) roostBreederParentBBtn.onClick.AddListener(() => WithdrawBreederParent(false));
             if (roostBreederOffspringBtn != null) roostBreederOffspringBtn.onClick.AddListener(CollectBreederOffspring);
             if (roostBreederInsertChickenBtns != null)
             {
-                for (int i = 0; i < roostBreederInsertChickenBtns.Length && i < AllChickenTypes.Length; i++)
-                {
-                    ResourceType ct = AllChickenTypes[i];
-                    if (roostBreederInsertChickenBtns[i] != null)
-                        roostBreederInsertChickenBtns[i].onClick.AddListener(() => InsertChickenToBreeder(ct));
-                }
+                for (int i = 0; i < roostBreederInsertChickenBtns.Length; i++)
+                    HideLegacyDepositButton(roostBreederInsertChickenBtns[i]);
             }
 
             // Roost Collector
@@ -676,12 +659,76 @@ namespace CubicTycoon
             if (coalGenBurnFill != null) coalGenBurnFill.fillAmount = burnPct;
             if (coalGenFlameGaugeFill != null) coalGenFlameGaugeFill.fillAmount = burnPct;
             if (coalGenBurnText != null) coalGenBurnText.text = ActiveCoalGen.BurnTimeRemaining > 0.1f ? $"COMBUSTION : {ActiveCoalGen.BurnTimeRemaining:F1}s restantes" : "EN ATTENTE DE CHARBON";
-            if (coalGenStockText != null) coalGenStockText.text = $"CHARBON EN RÉSERVE : {ActiveCoalGen.CoalStored} / {ActiveCoalGen.maxCoalBuffer}";
-            if (coalGenDepositBtn != null) coalGenDepositBtn.interactable = inventory.GetResourceCount(ResourceType.Coal) > 0;
-            if (coalGenWithdrawBtn != null) coalGenWithdrawBtn.interactable = ActiveCoalGen.CoalStored > 0;
+            if (coalGenStockText != null) coalGenStockText.text = $"CHARBON EN RÉSERVE : {ActiveCoalGen.CoalStored} / {ActiveCoalGen.maxCoalBuffer}  (Glissez du Charbon ici)";
+            if (_coalGenFuelIcon != null && _coalGenFuelCount != null)
+                SetSlot(_coalGenFuelIcon, _coalGenFuelCount, ActiveCoalGen.CoalStored > 0, ResourceType.Coal, ActiveCoalGen.CoalStored);
 
             bool burning = ActiveCoalGen.BurnTimeRemaining > 0.05f;
             MachineHUDController.FindOrGet()?.UpdateStatusBadge(coalGenStatusLed, coalGenStatusText, burning, burning ? "En cours (+40 FE/t)" : "Sans carburant");
+        }
+
+        private Image _coalGenFuelIcon;
+        private Text _coalGenFuelCount;
+
+        private void HideLegacyDepositButton(Button btn)
+        {
+            if (btn == null) return;
+            btn.onClick.RemoveAllListeners();
+            btn.gameObject.SetActive(false);
+            // Also collapse parent row container if ALL sibling buttons in it are now inactive
+            Transform parent = btn.transform.parent;
+            if (parent != null && parent.name.IndexOf("Deposit", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (parent != null && parent.name.IndexOf("Insert", System.StringComparison.OrdinalIgnoreCase) >= 0) ||
+                (parent != null && parent.name.IndexOf("Quick", System.StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                bool anyActive = false;
+                for (int i = 0; i < parent.childCount; i++)
+                    if (parent.GetChild(i).gameObject.activeSelf) { anyActive = true; break; }
+                if (!anyActive) parent.gameObject.SetActive(false);
+            }
+        }
+
+        private void EnsureCoalGenDragSlot()
+        {
+            if (coalGenPanelRoot == null || _coalGenFuelIcon != null) return;
+            Transform host = coalGenDepositBtn != null ? coalGenDepositBtn.transform.parent : coalGenPanelRoot.transform;
+            if (host == null) return;
+            host.gameObject.SetActive(true);
+
+            var slotGo = new GameObject("Slot_CoalGenFuel", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            slotGo.transform.SetParent(host, false);
+            var rt = slotGo.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(110f, 102f);
+            var le = slotGo.GetComponent<LayoutElement>();
+            le.minWidth = 110f; le.preferredWidth = 110f; le.minHeight = 102f; le.preferredHeight = 102f;
+            slotGo.GetComponent<Image>().color = new Color(0.14f, 0.20f, 0.28f, 0.96f);
+
+            var drag = DraggableSlotUI.Bind(slotGo, DragSlotKind.CoalGenFuel, 0);
+            slotGo.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                if (drag != null && drag.ShouldSuppressClick) return;
+                WithdrawCoalFromGenerator();
+            });
+
+            Font f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var icGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            icGo.transform.SetParent(slotGo.transform, false);
+            var icRt = icGo.GetComponent<RectTransform>();
+            icRt.anchorMin = new Vector2(0.18f, 0.26f); icRt.anchorMax = new Vector2(0.82f, 0.88f);
+            icRt.offsetMin = Vector2.zero; icRt.offsetMax = Vector2.zero;
+            _coalGenFuelIcon = icGo.GetComponent<Image>();
+            _coalGenFuelIcon.preserveAspect = true;
+            _coalGenFuelIcon.raycastTarget = false;
+
+            var cntGo = new GameObject("Count", typeof(RectTransform), typeof(Text));
+            cntGo.transform.SetParent(slotGo.transform, false);
+            var cntRt = cntGo.GetComponent<RectTransform>();
+            cntRt.anchorMin = new Vector2(0f, 0.02f); cntRt.anchorMax = new Vector2(1f, 0.28f);
+            cntRt.offsetMin = Vector2.zero; cntRt.offsetMax = Vector2.zero;
+            _coalGenFuelCount = cntGo.GetComponent<Text>();
+            _coalGenFuelCount.font = f; _coalGenFuelCount.fontSize = 14; _coalGenFuelCount.fontStyle = FontStyle.Bold;
+            _coalGenFuelCount.alignment = TextAnchor.MiddleCenter; _coalGenFuelCount.color = Color.white;
+            _coalGenFuelCount.raycastTarget = false;
         }
 
         private void RefreshCrusherUI()
@@ -729,7 +776,7 @@ namespace CubicTycoon
             if (roostSingleArrowGaugeFill != null) roostSingleArrowGaugeFill.fillAmount = ActiveRoostSingle.LayProgressNormalized;
             if (roostSingleProgressText != null) roostSingleProgressText.text = ActiveRoostSingle.HasChicken
                 ? $"PONTE ({ResourceNode.GetMaterialDisplayName(ActiveRoostSingle.OutputResourceType)} / 4s) : {Mathf.RoundToInt(ActiveRoostSingle.LayProgressNormalized * 100f)}%"
-                : "INSÉREZ UNE POULE CI-DESSOUS (0 FE)";
+                : "GLISSEZ UNE POULE DEPUIS L'INVENTAIRE (0 FE)";
 
             bool working = ActiveRoostSingle.HasChicken && ActiveRoostSingle.OutputCount < RoostSingle.MAX_OUTPUT_BUFFER;
             string st = working ? "En cours (Ponte)" : (!ActiveRoostSingle.HasChicken ? "Entrée vide (Poule)" : "Sortie pleine");

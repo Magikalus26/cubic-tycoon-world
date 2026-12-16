@@ -153,7 +153,8 @@ namespace CubicTycoon
             _cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             _cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             _cardRt.pivot = new Vector2(0.5f, 0.5f);
-            _cardRt.sizeDelta = new Vector2(820f, 640f);
+            _cardRt.anchoredPosition = new Vector2(0f, 62f);
+            _cardRt.sizeDelta = new Vector2(820f, 440f);
             _cardFrameImg = card.GetComponent<Image>();
             _cardFrameImg.color = new Color(0.14f, 0.19f, 0.14f, 0.98f);
 
@@ -240,17 +241,22 @@ namespace CubicTycoon
             _overlayRoot.SetActive(false);
         }
 
+        public void RefreshActiveUI() => RefreshPanel();
+
         private void RefreshPanel()
         {
             if (!IsOpen || _contentRoot == null) return;
             if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
             if (playerMining == null) playerMining = FindAnyObjectByType<PlayerMining>();
 
-            // Clamp card cleanly for Portrait vs Landscape
+            // Clamp card cleanly above the bottom Player Inventory Dock in BOTH Portrait & Landscape
             if (_cardRt != null)
             {
                 bool portrait = Screen.height > Screen.width;
-                _cardRt.sizeDelta = portrait ? new Vector2(880f, 1180f) : new Vector2(860f, 640f);
+                _cardRt.anchoredPosition = new Vector2(0f, 62f);
+                _cardRt.sizeDelta = portrait
+                    ? new Vector2(880f, ActiveBreeder != null ? 540f : 720f)
+                    : new Vector2(840f, ActiveBreeder != null ? 430f : 500f);
             }
 
             ClearChildren(_contentRoot);
@@ -367,10 +373,11 @@ namespace CubicTycoon
             blRt.anchorMin = Vector2.zero; blRt.anchorMax = Vector2.one;
             blRt.offsetMin = Vector2.zero; blRt.offsetMax = Vector2.zero;
 
-            // Main Slots Row: [Parent A] + [Heart Gauge] + [Parent B] -> [Output Offspring]
-            var slotsRow = CreateRow(_contentRoot, "BreederSlots", 136f, 10f);
+            // Main Slots Row: [Parent A] + [Heart Gauge] + [Parent B] -> [Output Offspring] + [Litière]
+            // 100% Drag & Drop from Player Inventory Dock (ZERO resource/chicken deposit buttons!)
+            var slotsRow = CreateRow(_contentRoot, "BreederSlots", 140f, 10f);
 
-            CreateSlotBox(slotsRow, "PARENT A", br.HasParentA, br.ParentA, br.HasParentA ? 1 : 0, () =>
+            CreateSlotBox(slotsRow, "PARENT A", DragSlotKind.ChickenBreederParentA, br.HasParentA, br.ParentA, br.HasParentA ? 1 : 0, () =>
             {
                 if (inventory != null && br.HasParentA && inventory.CanAddResource(br.ParentA))
                 {
@@ -381,11 +388,11 @@ namespace CubicTycoon
 
             if (hud != null && hud.heartEmpty != null)
             {
-                hud.CreateHeartGauge(slotsRow, new Vector2(68f, 68f), out Image heartFill);
+                hud.CreateHeartGauge(slotsRow, new Vector2(64f, 64f), out Image heartFill);
                 heartFill.fillAmount = br.BreedProgressNormalized;
             }
 
-            CreateSlotBox(slotsRow, "PARENT B", br.HasParentB, br.ParentB, br.HasParentB ? 1 : 0, () =>
+            CreateSlotBox(slotsRow, "PARENT B", DragSlotKind.ChickenBreederParentB, br.HasParentB, br.ParentB, br.HasParentB ? 1 : 0, () =>
             {
                 if (inventory != null && br.HasParentB && inventory.CanAddResource(br.ParentB))
                 {
@@ -396,11 +403,11 @@ namespace CubicTycoon
 
             if (hud != null && hud.arrowEmpty != null)
             {
-                hud.CreateArrowGauge(slotsRow, new Vector2(64f, 48f), out Image arrowFill);
+                hud.CreateArrowGauge(slotsRow, new Vector2(56f, 44f), out Image arrowFill);
                 arrowFill.fillAmount = br.BreedProgressNormalized;
             }
 
-            CreateSlotBox(slotsRow, "SORTIE", br.HasOutput, br.OffspringType, br.OffspringCount, () =>
+            CreateSlotBox(slotsRow, "SORTIE", DragSlotKind.ChickenBreederOutput, br.HasOutput, br.OffspringType, br.OffspringCount, () =>
             {
                 if (inventory != null && br.HasOutput && inventory.CanAddResource(br.OffspringType))
                 {
@@ -410,68 +417,27 @@ namespace CubicTycoon
                 }
             });
 
-            // Quick Insert Parents Section
-            CreateText(_contentRoot, "Insérer une poule de l'inventaire :", 15, FontStyle.Bold, new Color(0.84f, 0.96f, 0.86f), TextAnchor.MiddleLeft, 24f);
-
-            var gridGo = new GameObject("ChickenButtonsGrid", typeof(RectTransform), typeof(GridLayoutGroup), typeof(ContentSizeFitter));
-            gridGo.transform.SetParent(_contentRoot, false);
-            var glg = gridGo.GetComponent<GridLayoutGroup>();
-            glg.cellSize = new Vector2(240f, 44f);
-            glg.spacing = new Vector2(8f, 8f);
-            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            glg.constraintCount = 3;
-            glg.childAlignment = TextAnchor.UpperLeft;
-            var gCsf = gridGo.GetComponent<ContentSizeFitter>();
-            gCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-            foreach (ResourceType ct in All7Chickens)
+            CreateSlotBox(slotsRow, "LITIÈRE", DragSlotKind.ChickenBreederBedding, br.BeddingCount > 0, ResourceType.Wood, br.BeddingCount, () =>
             {
-                int owned = inventory != null ? inventory.GetResourceCount(ct) : 0;
-                bool canInsert = owned > 0 && (!br.HasParentA || !br.HasParentB);
-                ResourceType captured = ct;
-                var btn = CreateButton(gridGo.transform, $"+{ResourceNode.GetMaterialDisplayName(ct)} ({owned})",
-                    canInsert ? new Color(0.22f, 0.62f, 0.34f) : new Color(0.26f, 0.30f, 0.34f), 210f, 50f,
-                    () =>
-                    {
-                        if (inventory == null || inventory.GetResourceCount(captured) <= 0) return;
-                        if (br.InsertParent(captured)) inventory.ConsumeResource(captured, 1);
-                        RefreshPanel();
-                    });
-                btn.interactable = canInsert;
-            }
-
-            // Optional Bedding Boost Row (+Wood / +Gravel)
-            var bedRow = CreateRow(_contentRoot, "BeddingRow", 50f, 10f);
-            int woodOwned = inventory != null ? inventory.GetResourceCount(ResourceType.Wood) : 0;
-            int gravelOwned = inventory != null ? inventory.GetResourceCount(ResourceType.Gravel) : 0;
-            var bWood = CreateButton(bedRow, $"+4 Bois Litière ({woodOwned})", new Color(0.56f, 0.38f, 0.18f), 220f, 48f, () =>
-            {
-                if (inventory == null) return;
-                int move = Mathf.Min(4, inventory.GetResourceCount(ResourceType.Wood));
-                int added = br.AddBedding(ResourceType.Wood, move);
-                if (added > 0) inventory.ConsumeResource(ResourceType.Wood, added);
-                RefreshPanel();
+                if (inventory != null && br.BeddingCount > 0 && inventory.CanAddResource(ResourceType.Wood))
+                {
+                    int taken = br.RemoveBedding(br.BeddingCount);
+                    if (taken > 0) inventory.TryAddResource(ResourceType.Wood, taken);
+                    RefreshPanel();
+                }
             });
-            bWood.interactable = woodOwned > 0 && br.BeddingCount < ChickenBreederBlock.MAX_BEDDING_STACK;
 
-            var bGravel = CreateButton(bedRow, $"+4 Gravier Litière ({gravelOwned})", new Color(0.50f, 0.46f, 0.40f), 235f, 48f, () =>
-            {
-                if (inventory == null) return;
-                int move = Mathf.Min(4, inventory.GetResourceCount(ResourceType.Gravel));
-                int added = br.AddBedding(ResourceType.Gravel, move);
-                if (added > 0) inventory.ConsumeResource(ResourceType.Gravel, added);
-                RefreshPanel();
-            });
-            bGravel.interactable = gravelOwned > 0 && br.BeddingCount < ChickenBreederBlock.MAX_BEDDING_STACK;
+            CreateText(_contentRoot, "Glissez 2 poules depuis votre inventaire ci-dessous vers Parent A & Parent B (et Bois/Gravier en Litière)",
+                14, FontStyle.Italic, new Color(0.84f, 0.96f, 0.86f), TextAnchor.MiddleCenter, 28f);
         }
 
-        private void CreateSlotBox(Transform parent, string label, bool hasItem, ResourceType type, int count, UnityEngine.Events.UnityAction onClick)
+        private void CreateSlotBox(Transform parent, string label, DragSlotKind dragKind, bool hasItem, ResourceType type, int count, UnityEngine.Events.UnityAction onClick)
         {
             var box = new GameObject($"Slot_{label}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(VerticalLayoutGroup), typeof(LayoutElement));
             box.transform.SetParent(parent, false);
             box.GetComponent<Image>().color = hasItem ? new Color(0.18f, 0.28f, 0.20f, 0.96f) : new Color(0.10f, 0.13f, 0.16f, 0.92f);
             var le = box.GetComponent<LayoutElement>();
-            le.flexibleWidth = 1f; le.minHeight = 128f;
+            le.flexibleWidth = 1f; le.minWidth = 146f; le.preferredWidth = 152f; le.minHeight = 132f;
             var vlg = box.GetComponent<VerticalLayoutGroup>();
             vlg.padding = new RectOffset(6, 6, 6, 6); vlg.spacing = 4f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
@@ -491,7 +457,12 @@ namespace CubicTycoon
             string sub = hasItem ? $"{ResourceNode.GetMaterialDisplayName(type)} x{count}" : "(Vide)";
             CreateText(box.transform, sub, 13, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, 22f);
 
-            box.GetComponent<Button>().onClick.AddListener(onClick);
+            var dragComp = DraggableSlotUI.Bind(box, dragKind, 0);
+            box.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                if (dragComp != null && dragComp.ShouldSuppressClick) return;
+                onClick?.Invoke();
+            });
         }
 
         private Transform CreateRow(Transform parent, string name, float height, float spacing)

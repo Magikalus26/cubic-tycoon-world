@@ -255,23 +255,43 @@ namespace CubicTycoon
         public bool InsertParent(ResourceType chickenType)
         {
             if (!ResourceNode.IsChicken(chickenType)) return false;
-            if (!HasParentA)
-            {
-                HasParentA = true;
-                ParentA = chickenType;
-            }
-            else if (!HasParentB)
-            {
-                HasParentB = true;
-                ParentB = chickenType;
-            }
-            else return false;
+            if (!HasParentA) return SetParentA(chickenType);
+            if (!HasParentB) return SetParentB(chickenType);
+            return false;
+        }
 
+        public bool SetParentA(ResourceType chickenType)
+        {
+            if (!ResourceNode.IsChicken(chickenType)) return false;
+            HasParentA = true;
+            ParentA = chickenType;
             BreedProgress = 0f;
             RefreshParentVisuals();
             OnBreederChanged?.Invoke();
             SaveSystem.RequestImmediateSave();
             return true;
+        }
+
+        public bool SetParentB(ResourceType chickenType)
+        {
+            if (!ResourceNode.IsChicken(chickenType)) return false;
+            HasParentB = true;
+            ParentB = chickenType;
+            BreedProgress = 0f;
+            RefreshParentVisuals();
+            OnBreederChanged?.Invoke();
+            SaveSystem.RequestImmediateSave();
+            return true;
+        }
+
+        public int RemoveBedding(int maxAmount)
+        {
+            if (maxAmount <= 0 || BeddingCount <= 0) return 0;
+            int taken = Mathf.Min(BeddingCount, maxAmount);
+            BeddingCount -= taken;
+            OnBreederChanged?.Invoke();
+            SaveSystem.RequestImmediateSave();
+            return taken;
         }
 
         public bool RemoveParentA(out ResourceType removed)

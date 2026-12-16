@@ -20,7 +20,23 @@ namespace CubicTycoon
         RoostSingleOutput,    // RoostSingle output (drag out only)
         RoostBreederParentA,  // RoostBreeder Parent A slot
         RoostBreederParentB,  // RoostBreeder Parent B slot
-        RoostBreederOffspring // RoostBreeder offspring output (drag out only)
+        RoostBreederOffspring,// RoostBreeder offspring output (drag out only)
+        // Basic Early/Mid-Game Machines
+        CoalFurnaceFuel,
+        CoalFurnaceInput,
+        CoalFurnaceOutput,
+        WoodCutterInput,
+        WoodCutterOutput,
+        WoodCutterSawdust,
+        StoneCutterInput,
+        StoneCutterOutput,
+        // Genetic Chicken Breeder + AutoSawmill + RoostCollector
+        ChickenBreederParentA,
+        ChickenBreederParentB,
+        ChickenBreederBedding,
+        ChickenBreederOutput,
+        AutoSawmillOutput,
+        RoostCollectorSlot
     }
 
     /// <summary>
@@ -39,8 +55,8 @@ namespace CubicTycoon
         public int slotIndex = 0;
 
         [Header("Mobile Scroll Conflict Tuning")]
-        [SerializeField] private float dragThresholdPx = 10f;
-        [SerializeField] private float shortHoldSeconds = 0.15f;
+        [SerializeField] private float dragThresholdPx = 6f;
+        [SerializeField] private float shortHoldSeconds = 0.12f;
 
         public bool IsDraggingItem => _isDraggingItem;
         public bool ShouldSuppressClick => Time.frameCount <= _suppressClickUntilFrame;
@@ -194,11 +210,18 @@ namespace CubicTycoon
             if (mgr == null || !mgr.IsDragging || mgr.ActiveSource == this) return;
             if (slotKind == DragSlotKind.PlayerPickaxeLocked) return;
 
+            bool compatible = true;
+            if (mgr.TryPeekSlot(mgr.ActiveSource, out var draggedStack) && draggedStack.hasItem)
+            {
+                compatible = InventoryToMachineDragDrop.CanDropItemOnSlot(draggedStack.resourceType, mgr.ActiveSource.slotKind, slotKind);
+            }
+
             if (_highlightImage != null && !_isHighlighted)
             {
                 _originalColor = _highlightImage.color;
                 _hasOriginalColor = true;
-                _highlightImage.color = Color.Lerp(_originalColor, new Color(0.35f, 0.96f, 1.0f, 1.0f), 0.45f);
+                Color tint = compatible ? InventoryToMachineDragDrop.CompatibleTint : InventoryToMachineDragDrop.IncompatibleTint;
+                _highlightImage.color = Color.Lerp(_originalColor, tint, 0.50f);
                 _isHighlighted = true;
             }
         }

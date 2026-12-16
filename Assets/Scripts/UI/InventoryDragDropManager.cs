@@ -89,11 +89,17 @@ namespace CubicTycoon
             BuildGhostOverlay();
             BuildMachineInventoryDock();
             BindAllStaticSlots();
+            InventoryToMachineDragDrop.EnsureInstance();
 
             if (inventory != null)
             {
                 inventory.OnInventoryChanged += RefreshMachineDock;
             }
+        }
+
+        private void OnDisable()
+        {
+            FinishGhost();
         }
 
         private void OnDestroy()
@@ -120,9 +126,14 @@ namespace CubicTycoon
 
         private void LateUpdate()
         {
-            // Keep compact Player Inventory Dock visible whenever a Machine or AE DriveBay panel is open!
-            bool needDock = (machineUI != null && machineUI.IsMachineUIOpen) ||
-                            (aeUI != null && aeUI.ActiveDriveBay != null && aeUI.driveBayPanelRoot != null && aeUI.driveBayPanelRoot.activeSelf);
+            // Anti-stuck ghost safety: if drag source disappeared or became inactive, clean up ghost immediately!
+            if (ActiveSource != null && (!ActiveSource || !ActiveSource.gameObject.activeInHierarchy))
+            {
+                FinishGhost();
+            }
+
+            // Show full Player Inventory Dock whenever ANY Machine or AE DriveBay panel is open!
+            bool needDock = InventoryToMachineDragDrop.IsAnyMachineModalOpen();
 
             if (_machineDockRoot != null && needDock != _dockVisible)
             {
@@ -135,6 +146,19 @@ namespace CubicTycoon
                     RefreshMachineDock();
                 }
             }
+            else if (_dockVisible && _machineDockRoot != null)
+            {
+                // Keep Dock above newly opened machine overlays and Ghost above Dock!
+                _machineDockRoot.transform.SetAsLastSibling();
+                if (_ghostRoot != null && _ghostRoot.gameObject.activeSelf)
+                    _ghostRoot.SetAsLastSibling();
+            }
+        }
+
+        public DraggableSlotUI GetDockSlot(int resourceSlotIndex)
+        {
+            if (resourceSlotIndex < 0 || resourceSlotIndex >= _dockSlots.Count) return null;
+            return _dockSlots[resourceSlotIndex].drag;
         }
 
         // ==========================================================
@@ -227,6 +251,19 @@ namespace CubicTycoon
                     DraggableSlotUI.Bind(machineUI.roostBreederParentBBtn.gameObject, DragSlotKind.RoostBreederParentB, 0);
                 if (machineUI.roostBreederOffspringBtn != null)
                     DraggableSlotUI.Bind(machineUI.roostBreederOffspringBtn.gameObject, DragSlotKind.RoostBreederOffspring, 0);
+
+                if (machineUI.sawmillCollectBtn != null)
+                    DraggableSlotUI.Bind(machineUI.sawmillCollectBtn.gameObject, DragSlotKind.AutoSawmillOutput, 0);
+
+                if (machineUI.roostCollectorSlotIcons != null)
+                {
+                    for (int i = 0; i < machineUI.roostCollectorSlotIcons.Length; i++)
+                    {
+                        var ic = machineUI.roostCollectorSlotIcons[i];
+                        if (ic != null && ic.transform.parent != null)
+                            DraggableSlotUI.Bind(ic.transform.parent.gameObject, DragSlotKind.RoostCollectorSlot, i);
+                    }
+                }
             }
         }
 
@@ -260,6 +297,7 @@ namespace CubicTycoon
                 }
                 UpdateDragPosition(eventData);
             }
+            InventoryToMachineDragDrop.NotifyDragStarted(source, stack.resourceType);
             return true;
         }
 
@@ -303,6 +341,7 @@ namespace CubicTycoon
         {
             ActiveSource = null;
             if (_ghostRoot != null) _ghostRoot.gameObject.SetActive(false);
+            InventoryToMachineDragDrop.NotifyDragEnded();
         }
 
         // ==========================================================
@@ -406,6 +445,101 @@ namespace CubicTycoon
                     if (machineUI.ActiveRoostBreeder.OffspringCount > 0)
                         stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = machineUI.ActiveRoostBreeder.OffspringType, count = machineUI.ActiveRoostBreeder.OffspringCount };
                     return true;
+
+                case DragSlotKind.CoalFurnaceFuel:
+                    {
+                        var cf = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveCoalFurnace : null;
+                        if (cf == null) return false;
+                        if (cf.FuelCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = cf.FuelType, count = cf.FuelCount };
+                        return true;
+                    }
+                case DragSlotKind.CoalFurnaceInput:
+                    {
+                        var cf = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveCoalFurnace : null;
+                        if (cf == null) return false;
+                        if (cf.InputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = cf.InputType, count = cf.InputCount };
+                        return true;
+                    }
+                case DragSlotKind.CoalFurnaceOutput:
+                    {
+                        var cf = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveCoalFurnace : null;
+                        if (cf == null) return false;
+                        if (cf.OutputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = cf.OutputType, count = cf.OutputCount };
+                        return true;
+                    }
+                case DragSlotKind.WoodCutterInput:
+                    {
+                        var wc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveWoodCutter : null;
+                        if (wc == null) return false;
+                        if (wc.InputWoodCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Wood, count = wc.InputWoodCount };
+                        return true;
+                    }
+                case DragSlotKind.WoodCutterOutput:
+                    {
+                        var wc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveWoodCutter : null;
+                        if (wc == null) return false;
+                        if (wc.PrimaryOutputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = wc.StoredPrimaryType, count = wc.PrimaryOutputCount };
+                        return true;
+                    }
+                case DragSlotKind.WoodCutterSawdust:
+                    {
+                        var wc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveWoodCutter : null;
+                        if (wc == null) return false;
+                        if (wc.SawdustOutputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Sawdust, count = wc.SawdustOutputCount };
+                        return true;
+                    }
+                case DragSlotKind.StoneCutterInput:
+                    {
+                        var sc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveStoneCutter : null;
+                        if (sc == null) return false;
+                        if (sc.InputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = sc.InputType, count = sc.InputCount };
+                        return true;
+                    }
+                case DragSlotKind.StoneCutterOutput:
+                    {
+                        var sc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveStoneCutter : null;
+                        if (sc == null) return false;
+                        if (sc.OutputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = sc.OutputType, count = sc.OutputCount };
+                        return true;
+                    }
+                case DragSlotKind.ChickenBreederParentA:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null) return false;
+                        if (cb.HasParentA) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = cb.ParentA, count = 1 };
+                        return true;
+                    }
+                case DragSlotKind.ChickenBreederParentB:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null) return false;
+                        if (cb.HasParentB) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = cb.ParentB, count = 1 };
+                        return true;
+                    }
+                case DragSlotKind.ChickenBreederBedding:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null) return false;
+                        if (cb.BeddingCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Wood, count = cb.BeddingCount };
+                        return true;
+                    }
+                case DragSlotKind.ChickenBreederOutput:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null) return false;
+                        if (cb.OffspringCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = cb.OffspringType, count = cb.OffspringCount };
+                        return true;
+                    }
+                case DragSlotKind.AutoSawmillOutput:
+                    if (machineUI == null || machineUI.ActiveSawmill == null) return false;
+                    if (machineUI.ActiveSawmill.WoodStored > 0)
+                        stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Wood, count = machineUI.ActiveSawmill.WoodStored };
+                    return true;
+
+                case DragSlotKind.RoostCollectorSlot:
+                    if (machineUI == null || machineUI.ActiveRoostCollector == null) return false;
+                    stack = machineUI.ActiveRoostCollector.GetSlot(slot.slotIndex);
+                    return true;
             }
             return false;
         }
@@ -440,7 +574,7 @@ namespace CubicTycoon
             }
             else if (IsMachineSlot(src.slotKind) && dst.slotKind == DragSlotKind.PlayerResource)
             {
-                moved = TransferMachineToPlayer(src.slotKind, dst.slotIndex);
+                moved = TransferMachineToPlayer(src.slotKind, src.slotIndex, dst.slotIndex);
             }
 
             if (moved)
@@ -459,7 +593,13 @@ namespace CubicTycoon
             k == DragSlotKind.CrusherInput || k == DragSlotKind.CrusherOutput ||
             k == DragSlotKind.CoalGenFuel ||
             k == DragSlotKind.RoostSingleChicken || k == DragSlotKind.RoostSingleOutput ||
-            k == DragSlotKind.RoostBreederParentA || k == DragSlotKind.RoostBreederParentB || k == DragSlotKind.RoostBreederOffspring;
+            k == DragSlotKind.RoostBreederParentA || k == DragSlotKind.RoostBreederParentB || k == DragSlotKind.RoostBreederOffspring ||
+            k == DragSlotKind.CoalFurnaceFuel || k == DragSlotKind.CoalFurnaceInput || k == DragSlotKind.CoalFurnaceOutput ||
+            k == DragSlotKind.WoodCutterInput || k == DragSlotKind.WoodCutterOutput || k == DragSlotKind.WoodCutterSawdust ||
+            k == DragSlotKind.StoneCutterInput || k == DragSlotKind.StoneCutterOutput ||
+            k == DragSlotKind.ChickenBreederParentA || k == DragSlotKind.ChickenBreederParentB ||
+            k == DragSlotKind.ChickenBreederBedding || k == DragSlotKind.ChickenBreederOutput ||
+            k == DragSlotKind.AutoSawmillOutput || k == DragSlotKind.RoostCollectorSlot;
 
         private bool TransferBetweenGeneralSlots(DraggableSlotUI src, DraggableSlotUI dst)
         {
@@ -610,12 +750,103 @@ namespace CubicTycoon
 
         private bool TransferPlayerToMachine(int playerSlotIdx, InventorySystem.ResourceStack srcStack, DragSlotKind dstKind)
         {
-            if (inventory == null || machineUI == null) return false;
+            if (inventory == null) return false;
+            if (!InventoryToMachineDragDrop.CanDropItemOnSlot(srcStack.resourceType, DragSlotKind.PlayerResource, dstKind))
+                return false;
 
             switch (dstKind)
             {
+                case DragSlotKind.CoalFurnaceFuel:
+                    {
+                        var cf = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveCoalFurnace : null;
+                        if (cf == null || !CoalFurnace.IsFuel(srcStack.resourceType)) return false;
+                        int added = cf.AddFuel(srcStack.resourceType, srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
+                case DragSlotKind.CoalFurnaceInput:
+                    {
+                        var cf = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveCoalFurnace : null;
+                        if (cf == null || !CoalFurnace.TryGetSmeltResult(srcStack.resourceType, out _)) return false;
+                        if (cf.InputCount > 0 && cf.InputType != srcStack.resourceType)
+                        {
+                            int oldCnt = cf.RemoveInput(cf.InputCount, out ResourceType oldType);
+                            int addedSwap = cf.AddInput(srcStack.resourceType, srcStack.count);
+                            if (addedSwap > 0)
+                            {
+                                inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = oldType, count = oldCnt });
+                                return true;
+                            }
+                            cf.AddInput(oldType, oldCnt);
+                            return false;
+                        }
+                        int added = cf.AddInput(srcStack.resourceType, srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
+                case DragSlotKind.WoodCutterInput:
+                    {
+                        var wc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveWoodCutter : null;
+                        if (wc == null || srcStack.resourceType != ResourceType.Wood) return false;
+                        int added = wc.AddWood(srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
+                case DragSlotKind.StoneCutterInput:
+                    {
+                        var sc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveStoneCutter : null;
+                        if (sc == null) return false;
+                        int added = sc.AddInput(srcStack.resourceType, srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
+                case DragSlotKind.ChickenBreederParentA:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null || !ResourceNode.IsChicken(srcStack.resourceType)) return false;
+                        if (cb.HasParentA)
+                        {
+                            if (srcStack.count != 1) return false;
+                            cb.RemoveParentA(out ResourceType oldA);
+                            cb.SetParentA(srcStack.resourceType);
+                            inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = oldA, count = 1 });
+                            return true;
+                        }
+                        if (!cb.SetParentA(srcStack.resourceType)) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                        return true;
+                    }
+                case DragSlotKind.ChickenBreederParentB:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null || !ResourceNode.IsChicken(srcStack.resourceType)) return false;
+                        if (cb.HasParentB)
+                        {
+                            if (srcStack.count != 1) return false;
+                            cb.RemoveParentB(out ResourceType oldB);
+                            cb.SetParentB(srcStack.resourceType);
+                            inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = oldB, count = 1 });
+                            return true;
+                        }
+                        if (!cb.SetParentB(srcStack.resourceType)) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                        return true;
+                    }
+                case DragSlotKind.ChickenBreederBedding:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null) return false;
+                        int added = cb.AddBedding(srcStack.resourceType, srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
                 case DragSlotKind.FurnaceInput:
-                    if (machineUI.ActiveFurnace == null) return false;
+                    if (machineUI == null || machineUI.ActiveFurnace == null) return false;
                     if (!ElectricFurnace.CanAcceptPrimaryInput(srcStack.resourceType)) return false;
                     // If furnace has a different input item, swap cleanly!
                     if (machineUI.ActiveFurnace.InputCount > 0 && machineUI.ActiveFurnace.InputType != srcStack.resourceType)
@@ -722,9 +953,9 @@ namespace CubicTycoon
             return false;
         }
 
-        private bool TransferMachineToPlayer(DragSlotKind srcKind, int playerSlotIdx)
+        private bool TransferMachineToPlayer(DragSlotKind srcKind, int srcSlotIndex, int playerSlotIdx)
         {
-            if (inventory == null || machineUI == null) return false;
+            if (inventory == null) return false;
             var dst = inventory.GetResourceSlot(playerSlotIdx);
             int maxStack = inventory.MaxStackPerSlot;
 
@@ -750,8 +981,144 @@ namespace CubicTycoon
 
             switch (srcKind)
             {
+                case DragSlotKind.CoalFurnaceFuel:
+                    {
+                        var cf = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveCoalFurnace : null;
+                        if (cf == null || cf.FuelCount <= 0) return false;
+                        int sp = CalcSpace(cf.FuelType);
+                        if (sp <= 0) return false;
+                        int taken = cf.RemoveFuel(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.CoalFurnaceInput:
+                    {
+                        var cf = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveCoalFurnace : null;
+                        if (cf == null || cf.InputCount <= 0) return false;
+                        int sp = CalcSpace(cf.InputType);
+                        if (sp <= 0) return false;
+                        int taken = cf.RemoveInput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.CoalFurnaceOutput:
+                    {
+                        var cf = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveCoalFurnace : null;
+                        if (cf == null || cf.OutputCount <= 0) return false;
+                        int sp = CalcSpace(cf.OutputType);
+                        if (sp <= 0) return false;
+                        int taken = cf.CollectOutput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.WoodCutterInput:
+                    {
+                        var wc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveWoodCutter : null;
+                        if (wc == null || wc.InputWoodCount <= 0) return false;
+                        int sp = CalcSpace(ResourceType.Wood);
+                        if (sp <= 0) return false;
+                        int taken = wc.RemoveWood(sp);
+                        DepositIntoTargetSlot(ResourceType.Wood, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.WoodCutterOutput:
+                    {
+                        var wc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveWoodCutter : null;
+                        if (wc == null || wc.PrimaryOutputCount <= 0) return false;
+                        int sp = CalcSpace(wc.StoredPrimaryType);
+                        if (sp <= 0) return false;
+                        int taken = wc.CollectPrimaryOutput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.WoodCutterSawdust:
+                    {
+                        var wc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveWoodCutter : null;
+                        if (wc == null || wc.SawdustOutputCount <= 0) return false;
+                        int sp = CalcSpace(ResourceType.Sawdust);
+                        if (sp <= 0) return false;
+                        int taken = wc.CollectSawdust(sp);
+                        DepositIntoTargetSlot(ResourceType.Sawdust, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.StoneCutterInput:
+                    {
+                        var sc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveStoneCutter : null;
+                        if (sc == null || sc.InputCount <= 0) return false;
+                        int sp = CalcSpace(sc.InputType);
+                        if (sp <= 0) return false;
+                        int taken = sc.RemoveInput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.StoneCutterOutput:
+                    {
+                        var sc = BasicMachinesUIManager.Instance != null ? BasicMachinesUIManager.Instance.ActiveStoneCutter : null;
+                        if (sc == null || sc.OutputCount <= 0) return false;
+                        int sp = CalcSpace(sc.OutputType);
+                        if (sp <= 0) return false;
+                        int taken = sc.CollectOutput(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.ChickenBreederParentA:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null || !cb.HasParentA || CalcSpace(cb.ParentA) <= 0) return false;
+                        if (!cb.RemoveParentA(out ResourceType pA)) return false;
+                        DepositIntoTargetSlot(pA, 1);
+                        return true;
+                    }
+                case DragSlotKind.ChickenBreederParentB:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null || !cb.HasParentB || CalcSpace(cb.ParentB) <= 0) return false;
+                        if (!cb.RemoveParentB(out ResourceType pB)) return false;
+                        DepositIntoTargetSlot(pB, 1);
+                        return true;
+                    }
+                case DragSlotKind.ChickenBreederBedding:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null || cb.BeddingCount <= 0) return false;
+                        int sp = CalcSpace(ResourceType.Wood);
+                        if (sp <= 0) return false;
+                        int taken = cb.RemoveBedding(sp);
+                        DepositIntoTargetSlot(ResourceType.Wood, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.ChickenBreederOutput:
+                    {
+                        var cb = ChickenMachinesUIManager.Instance != null ? ChickenMachinesUIManager.Instance.ActiveBreeder : null;
+                        if (cb == null || cb.OffspringCount <= 0) return false;
+                        int sp = CalcSpace(cb.OffspringType);
+                        if (sp <= 0) return false;
+                        int taken = cb.CollectOffspring(sp, out ResourceType t);
+                        DepositIntoTargetSlot(t, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.AutoSawmillOutput:
+                    if (machineUI == null || machineUI.ActiveSawmill == null || machineUI.ActiveSawmill.WoodStored <= 0) return false;
+                    {
+                        int sp = CalcSpace(ResourceType.Wood);
+                        if (sp <= 0) return false;
+                        int taken = machineUI.ActiveSawmill.CollectWood(sp);
+                        DepositIntoTargetSlot(ResourceType.Wood, taken);
+                        return taken > 0;
+                    }
+                case DragSlotKind.RoostCollectorSlot:
+                    if (machineUI == null || machineUI.ActiveRoostCollector == null) return false;
+                    {
+                        var sl = machineUI.ActiveRoostCollector.GetSlot(srcSlotIndex);
+                        if (!sl.hasItem || sl.count <= 0) return false;
+                        int sp = CalcSpace(sl.resourceType);
+                        if (sp <= 0) return false;
+                        if (!machineUI.ActiveRoostCollector.TryExtractItem(out ResourceType t, sp, out int taken) || taken <= 0) return false;
+                        DepositIntoTargetSlot(t, taken);
+                        return true;
+                    }
                 case DragSlotKind.FurnaceInput:
-                    if (machineUI.ActiveFurnace == null || machineUI.ActiveFurnace.InputCount <= 0) return false;
+                    if (machineUI == null || machineUI.ActiveFurnace == null || machineUI.ActiveFurnace.InputCount <= 0) return false;
                     {
                         int sp = CalcSpace(machineUI.ActiveFurnace.InputType);
                         if (sp <= 0) return false;
@@ -862,6 +1229,8 @@ namespace CubicTycoon
             if (chestUI != null && chestUI.IsChestUIOpen) chestUI.RefreshUI();
             if (aeUI != null && aeUI.ActiveDriveBay != null) aeUI.RefreshDriveBayUI();
             if (machineUI != null && machineUI.IsMachineUIOpen) machineUI.RefreshActiveUI();
+            if (BasicMachinesUIManager.Instance != null && BasicMachinesUIManager.Instance.IsOpen) BasicMachinesUIManager.Instance.RefreshActiveUI();
+            if (ChickenMachinesUIManager.Instance != null && ChickenMachinesUIManager.Instance.IsOpen) ChickenMachinesUIManager.Instance.RefreshActiveUI();
             RefreshMachineDock();
         }
 
