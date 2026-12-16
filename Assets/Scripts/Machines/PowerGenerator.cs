@@ -178,10 +178,10 @@ namespace CubicTycoon
                 }
             }
 
-            // 2. Auto-push FE directly to adjacent IEnergyContainer machines (within 2.35m)
+            // 2. Auto-push FE directly to adjacent IEnergyContainer machines (within 3.0m)
             if (EnergyStored > 0.5f)
             {
-                int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.7f, 2.35f, _adjHits, ~0, QueryTriggerInteraction.Ignore);
+                int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.7f, 3.0f, _adjHits, ~0, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < count && EnergyStored > 0.5f; i++)
                 {
                     var c = _adjHits[i];
@@ -221,6 +221,12 @@ namespace CubicTycoon
             if (added > 0)
             {
                 CoalStored += added;
+                // Ignite 1 coal immediately if internal tank is not full so status switches to EN PRODUCTION right away!
+                if (BurnTimeRemaining <= 0.01f && CoalStored > 0 && EnergyStored < energyCapacity - 0.5f)
+                {
+                    CoalStored--;
+                    BurnTimeRemaining = coalBurnDurationSeconds;
+                }
                 OnGeneratorChanged?.Invoke();
                 SaveSystem.RequestImmediateSave();
             }

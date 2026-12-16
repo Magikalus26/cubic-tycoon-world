@@ -168,9 +168,10 @@ namespace CubicTycoon
 
             Canvas canvas = FindAnyObjectByType<Canvas>();
             if (canvas == null) return;
+            Transform overlayParent = canvas.transform.Find("SafeAreaRoot") ?? canvas.transform;
 
             _overlayRoot = new GameObject("BasicMachinePanel_Overlay", typeof(RectTransform), typeof(Image));
-            _overlayRoot.transform.SetParent(canvas.transform, false);
+            _overlayRoot.transform.SetParent(overlayParent, false);
             var rootRt = _overlayRoot.GetComponent<RectTransform>();
             rootRt.anchorMin = Vector2.zero;
             rootRt.anchorMax = Vector2.one;
@@ -178,13 +179,14 @@ namespace CubicTycoon
             rootRt.offsetMax = Vector2.zero;
             _overlayRoot.GetComponent<Image>().color = new Color(0.04f, 0.07f, 0.12f, 0.72f);
 
-            // Center card (Safe-Area friendly for iPhone 16e landscape & desktop)
+            // Centered card strictly matching ElectricFurnace (Anchor Middle Center, Pivot 0.5/0.5, Pos (0, 20))
             var card = new GameObject("Card", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
             card.transform.SetParent(_overlayRoot.transform, false);
             var cardRt = card.GetComponent<RectTransform>();
             cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRt.anchoredPosition = new Vector2(0f, 58f);
+            cardRt.pivot = new Vector2(0.5f, 0.5f);
+            cardRt.anchoredPosition = new Vector2(0f, 20f);
             cardRt.sizeDelta = new Vector2(720f, 410f);
             _cardFrameImg = card.GetComponent<Image>();
             if (windowFrameSprite != null)

@@ -117,6 +117,23 @@ namespace CubicTycoon
             InitBindingDefault(mgr, itemBinding, LogisticsChannelDomain.Items);
             InitBindingDefault(mgr, energyBinding, LogisticsChannelDomain.Energy);
             InitBindingDefault(mgr, fluidBinding, LogisticsChannelDomain.Fluids);
+
+            // Auto-connect ALL generators & electric machines (new AND legacy saves) to the shared factory FE power grid!
+            if (!scanAdjacentBlock && energyBinding.mode == NetworkTransferMode.Disabled)
+            {
+                if (isGlobalEnergyBattery)
+                {
+                    energyBinding.mode = NetworkTransferMode.Bidirectional;
+                }
+                else if (GetComponent<PowerGenerator>() != null)
+                {
+                    energyBinding.mode = NetworkTransferMode.Output;
+                }
+                else if (GetComponent<IEnergyContainer>() != null)
+                {
+                    energyBinding.mode = NetworkTransferMode.Input;
+                }
+            }
         }
 
         private static void InitBindingDefault(LogisticsNetworkManager mgr, NetworkChannelBinding b, LogisticsChannelDomain domain)

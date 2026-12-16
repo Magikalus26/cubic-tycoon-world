@@ -101,7 +101,8 @@ namespace CubicTycoon
 
         private void Start()
         {
-            if (openGlobalNetworkButton != null) openGlobalNetworkButton.onClick.AddListener(ToggleGlobalManager);
+            // HUD RÉSEAU button permanently removed (Wi-Fi logistics reserved exclusively for end-game WifiRemote!)
+            if (openGlobalNetworkButton != null) openGlobalNetworkButton.gameObject.SetActive(false);
             if (closeButton != null) closeButton.onClick.AddListener(ClosePanel);
 
             if (domainTabButtons != null)

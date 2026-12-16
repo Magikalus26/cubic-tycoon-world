@@ -276,6 +276,15 @@ namespace CubicTycoon
             // Roost Collector
             if (roostCollectorCollectAllBtn != null) roostCollectorCollectAllBtn.onClick.AddListener(CollectAllFromRoostCollector);
 
+            // Hide stray legacy floating side-gauge strips on all machine windows for a single clean frame
+            HideStrayGaugeStrips(furnacePanelRoot);
+            HideStrayGaugeStrips(coalGenPanelRoot);
+            HideStrayGaugeStrips(crusherPanelRoot);
+            HideStrayGaugeStrips(sawmillPanelRoot);
+            HideStrayGaugeStrips(roostSinglePanelRoot);
+            HideStrayGaugeStrips(roostBreederPanelRoot);
+            HideStrayGaugeStrips(roostCollectorPanelRoot);
+
             HideAllPanels();
         }
 
@@ -410,6 +419,15 @@ namespace CubicTycoon
             ActiveRoostSingle = null;
             ActiveRoostBreeder = null;
             ActiveRoostCollector = null;
+            // Hide stray legacy floating side-gauge strips on all machine windows for a single clean frame
+            HideStrayGaugeStrips(furnacePanelRoot);
+            HideStrayGaugeStrips(coalGenPanelRoot);
+            HideStrayGaugeStrips(crusherPanelRoot);
+            HideStrayGaugeStrips(sawmillPanelRoot);
+            HideStrayGaugeStrips(roostSinglePanelRoot);
+            HideStrayGaugeStrips(roostBreederPanelRoot);
+            HideStrayGaugeStrips(roostCollectorPanelRoot);
+
             HideAllPanels();
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -655,16 +673,67 @@ namespace CubicTycoon
             if (coalGenEnergyFill != null) coalGenEnergyFill.fillAmount = feNorm;
             if (coalGenEnergyGaugeFill != null) coalGenEnergyGaugeFill.fillAmount = feNorm;
             if (coalGenEnergyText != null) coalGenEnergyText.text = $"ÉNERGIE : {Mathf.RoundToInt(ActiveCoalGen.EnergyStored)} / {Mathf.RoundToInt(ActiveCoalGen.EnergyCapacity)} FE (+40 FE/t)";
-            float burnPct = Mathf.Clamp01(ActiveCoalGen.BurnTimeRemaining / Mathf.Max(0.1f, ActiveCoalGen.coalBurnDurationSeconds));
-            if (coalGenBurnFill != null) coalGenBurnFill.fillAmount = burnPct;
-            if (coalGenFlameGaugeFill != null) coalGenFlameGaugeFill.fillAmount = burnPct;
-            if (coalGenBurnText != null) coalGenBurnText.text = ActiveCoalGen.BurnTimeRemaining > 0.1f ? $"COMBUSTION : {ActiveCoalGen.BurnTimeRemaining:F1}s restantes" : "EN ATTENTE DE CHARBON";
-            if (coalGenStockText != null) coalGenStockText.text = $"CHARBON EN RÉSERVE : {ActiveCoalGen.CoalStored} / {ActiveCoalGen.maxCoalBuffer}  (Glissez du Charbon ici)";
-            if (_coalGenFuelIcon != null && _coalGenFuelCount != null)
-                SetSlot(_coalGenFuelIcon, _coalGenFuelCount, ActiveCoalGen.CoalStored > 0, ResourceType.Coal, ActiveCoalGen.CoalStored);
 
             bool burning = ActiveCoalGen.BurnTimeRemaining > 0.05f;
-            MachineHUDController.FindOrGet()?.UpdateStatusBadge(coalGenStatusLed, coalGenStatusText, burning, burning ? "En cours (+40 FE/t)" : "Sans carburant");
+            bool batteryFull = ActiveCoalGen.EnergyStored >= ActiveCoalGen.EnergyCapacity - 0.5f;
+            bool hasFuel = ActiveCoalGen.CoalStored > 0;
+
+            float burnPct = burning
+                ? Mathf.Clamp01(ActiveCoalGen.BurnTimeRemaining / Mathf.Max(0.1f, ActiveCoalGen.coalBurnDurationSeconds))
+                : (batteryFull ? 1f : 0f);
+            if (coalGenBurnFill != null)
+            {
+                coalGenBurnFill.fillAmount = burnPct;
+                coalGenBurnFill.color = burning
+                    ? new Color(0.20f, 0.84f, 0.42f, 1f)
+                    : (batteryFull ? new Color(0.18f, 0.78f, 0.96f, 1f) : new Color(0.75f, 0.34f, 0.16f, 1f));
+            }
+            if (coalGenFlameGaugeFill != null) coalGenFlameGaugeFill.fillAmount = burnPct;
+
+            string statusBanner;
+            string badgeText;
+            bool badgeActive;
+            if (burning)
+            {
+                statusBanner = $"EN PRODUCTION  •  {ActiveCoalGen.BurnTimeRemaining:F1}s restantes";
+                badgeText = "EN PRODUCTION";
+                badgeActive = true;
+            }
+            else if (batteryFull)
+            {
+                statusBanner = "BATTERIE PLEINE  (2000 / 2000 FE)";
+                badgeText = "BATTERIE PLEINE";
+                badgeActive = true;
+            }
+            else if (!hasFuel)
+            {
+                statusBanner = "SANS CARBURANT  —  Glissez du Charbon ci-dessous";
+                badgeText = "SANS CARBURANT";
+                badgeActive = false;
+            }
+            else
+            {
+                statusBanner = "EN PRODUCTION (+40 FE/t)";
+                badgeText = "EN PRODUCTION";
+                badgeActive = true;
+            }
+
+            if (coalGenBurnText != null) coalGenBurnText.text = statusBanner;
+            if (coalGenStockText != null) coalGenStockText.text = $"CHARBON EN RÉSERVE : {ActiveCoalGen.CoalStored} / {ActiveCoalGen.maxCoalBuffer} (Glissez du Charbon ici)";
+            if (_coalGenFuelIcon != null && _coalGenFuelCount != null)
+                SetSlot(_coalGenFuelIcon, _coalGenFuelCount, hasFuel, ResourceType.Coal, ActiveCoalGen.CoalStored);
+
+            MachineHUDController.FindOrGet()?.UpdateStatusBadge(coalGenStatusLed, coalGenStatusText, badgeActive, badgeText);
+        }
+
+        private static void HideStrayGaugeStrips(GameObject panelRoot)
+        {
+            if (panelRoot == null) return;
+            foreach (var t in panelRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != null && t.name.Contains("GaugesStrip"))
+                    t.gameObject.SetActive(false);
+            }
         }
 
         private Image _coalGenFuelIcon;
@@ -691,7 +760,8 @@ namespace CubicTycoon
         private void EnsureCoalGenDragSlot()
         {
             if (coalGenPanelRoot == null || _coalGenFuelIcon != null) return;
-            Transform host = coalGenDepositBtn != null ? coalGenDepositBtn.transform.parent : coalGenPanelRoot.transform;
+            Transform host = coalGenPanelRoot.transform.Find("Window/BodyStack/FuelSlotHost")
+                             ?? (coalGenDepositBtn != null ? coalGenDepositBtn.transform.parent : coalGenPanelRoot.transform);
             if (host == null) return;
             host.gameObject.SetActive(true);
 
