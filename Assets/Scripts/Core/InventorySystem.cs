@@ -986,13 +986,19 @@ namespace CubicTycoon
                     return rawCopperIcon != null ? rawCopperIcon : GetOrCreateProceduralMaterialIcon(type);
                 case ResourceType.RawIron:
                     return rawIronIcon != null ? rawIronIcon : GetOrCreateProceduralMaterialIcon(type);
+                case ResourceType.RawTungsten:
+                    return rawTungstenIcon != null ? rawTungstenIcon : GetOrCreateProceduralMaterialIcon(type);
+                case ResourceType.TungstenIngot:
+                    return tungstenIngotIcon != null ? tungstenIngotIcon : GetOrCreateProceduralMaterialIcon(type);
                 default:                          return null;
             }
         }
 
-        [Header("Raw Ore Icons")]
+        [Header("Raw Ore & Tungsten Icons")]
         public Sprite rawCopperIcon;
         public Sprite rawIronIcon;
+        public Sprite rawTungstenIcon;
+        public Sprite tungstenIngotIcon;
 
         private static readonly Dictionary<ResourceType, Sprite> _procIcons = new Dictionary<ResourceType, Sprite>();
 
@@ -1023,6 +1029,8 @@ namespace CubicTycoon
                 case ResourceType.SteelPlate:     mainCol = new Color(0.62f, 0.72f, 0.82f); accentCol = new Color(0.88f, 0.94f, 1.00f); break;
                 case ResourceType.RawCopper:      mainCol = new Color(0.46f, 0.50f, 0.56f); accentCol = new Color(0.96f, 0.48f, 0.16f); break;
                 case ResourceType.RawIron:        mainCol = new Color(0.44f, 0.48f, 0.54f); accentCol = new Color(0.82f, 0.90f, 0.98f); break;
+                case ResourceType.RawTungsten:    mainCol = new Color(0.17f, 0.19f, 0.24f); accentCol = new Color(0.42f, 0.54f, 0.68f); break;
+                case ResourceType.TungstenIngot:  mainCol = new Color(0.42f, 0.52f, 0.62f); accentCol = new Color(0.72f, 0.80f, 0.92f); break;
             }
 
             const int sz = 48;

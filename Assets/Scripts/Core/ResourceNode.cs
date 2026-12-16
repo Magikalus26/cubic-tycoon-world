@@ -84,7 +84,10 @@ namespace CubicTycoon
         Building_FramedDrawer,
         DrawerCardCopper,
         DrawerCardIron,
-        DrawerCardDiamond
+        DrawerCardDiamond,
+        // Stage 40 Tungsten Ore & Industrial Ingot
+        RawTungsten,
+        TungstenIngot
     }
 
     /// <summary>
@@ -134,6 +137,7 @@ namespace CubicTycoon
         [SerializeField] private float popDuration = 0.35f;
 
         public bool IsDepleted => _isDepleted || _isBreaking;
+        public float RespawnTimeRemaining => _respawnRemaining;
 
         private Vector3 _baseScale = Vector3.one;
         private Quaternion _baseRotation = Quaternion.identity;
@@ -142,6 +146,7 @@ namespace CubicTycoon
         private Vector3 _wobbleAxis = Vector3.right;
         private bool _isDepleted;
         private bool _isBreaking;
+        private float _respawnRemaining;
 
         private Renderer[] _renderers;
         private Collider[] _colliders;
@@ -282,20 +287,30 @@ namespace CubicTycoon
                 }
             }
 
-            // Hide and wait 30 seconds for Forager-style respawn
+            // Hide and wait respawnDelay seconds for Forager-style respawn (tracking remaining time for SaveSystem!)
             _isBreaking = false;
             _isDepleted = true;
+            _respawnRemaining = respawnDelay;
             SetRenderersEnabled(false);
+            if (resourceType == ResourceType.RawTungsten)
+                SaveSystem.RequestImmediateSave();
 
-            yield return new WaitForSeconds(respawnDelay);
+            while (_respawnRemaining > 0f)
+            {
+                _respawnRemaining = Mathf.Max(0f, _respawnRemaining - Time.deltaTime);
+                yield return null;
+            }
 
             // Respawn with elastic pop animation
             currentHealth = maxHealth;
             _isDepleted = false;
+            _respawnRemaining = 0f;
             transform.localRotation = _baseRotation;
             transform.localScale = _baseScale * 0.01f;
             SetRenderersEnabled(true);
             SetCollidersEnabled(true);
+            if (resourceType == ResourceType.RawTungsten)
+                SaveSystem.RequestImmediateSave();
 
             float popElapsed = 0f;
             while (popElapsed < popDuration)
@@ -309,6 +324,40 @@ namespace CubicTycoon
                 yield return null;
             }
             transform.localScale = _baseScale;
+        }
+
+        /// <summary>
+        /// Restores a previously mined ore vein's depleted/respawning state from SaveSystem.
+        /// </summary>
+        public void RestoreDepletedState(float remainingSeconds)
+        {
+            if (remainingSeconds <= 0.1f) return;
+            StopAllCoroutines();
+            _isBreaking = false;
+            _isDepleted = true;
+            _respawnRemaining = Mathf.Min(remainingSeconds, respawnDelay);
+            currentHealth = 0;
+            SetCollidersEnabled(false);
+            SetRenderersEnabled(false);
+            StartCoroutine(ResumeRespawnRoutine());
+        }
+
+        private IEnumerator ResumeRespawnRoutine()
+        {
+            while (_respawnRemaining > 0f)
+            {
+                _respawnRemaining = Mathf.Max(0f, _respawnRemaining - Time.deltaTime);
+                yield return null;
+            }
+            currentHealth = maxHealth;
+            _isDepleted = false;
+            _respawnRemaining = 0f;
+            transform.localRotation = _baseRotation;
+            transform.localScale = _baseScale;
+            SetRenderersEnabled(true);
+            SetCollidersEnabled(true);
+            if (resourceType == ResourceType.RawTungsten)
+                SaveSystem.RequestImmediateSave();
         }
 
         private void ApplyHitFlash()
@@ -571,6 +620,8 @@ namespace CubicTycoon
                 case ResourceType.Building_StoneCutter:     return "Tailleuse de Pierre";
                 case ResourceType.RawCopper:                  return "Minerai Cuivre Brut";
                 case ResourceType.RawIron:                    return "Minerai Fer Brut";
+                case ResourceType.RawTungsten:                return "Minerai Tungstène Brut";
+                case ResourceType.TungstenIngot:              return "Lingot de Tungstène";
                 case ResourceType.Building_LaserNode:         return "Nœud Laser";
                 case ResourceType.Building_LaserAdvancedNode: return "Nœud Laser Avancé";
                 case ResourceType.LaserWrench:                return "Clé Laser";

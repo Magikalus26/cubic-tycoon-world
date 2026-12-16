@@ -50,6 +50,7 @@ namespace CubicTycoon
         public GameObject oreCopper01;
         public GameObject oreIron01;
         public GameObject oreDiamond01;
+        public GameObject oreTungsten01;
 
         [Header("Desert & Beach Sand Deposit Prefab (2-hit Fast Mining -> 2-4 Sand)")]
         public GameObject nodeSandDeposit;
@@ -142,6 +143,11 @@ namespace CubicTycoon
             TrySpawnExact(oreCopper01,    245f, 237f, 1.00f, rng, starterRoot);
             TrySpawnExact(boulderLarge01, 261f, 266f, 1.00f, rng, starterRoot);
             TrySpawnExact(oreIron01,      230f, 267f, 1.00f, rng, starterRoot);
+            if (oreTungsten01 != null)
+            {
+                TrySpawnExact(oreTungsten01, 265f, 269f, 1.04f, rng, starterRoot);
+                TrySpawnExact(oreTungsten01, 219f, 274f, 1.08f, rng, starterRoot);
+            }
 
             // Guaranteed starter Gravel deposits near spawn so players can craft starter chickens immediately!
             if (nodeGravelDeposit != null)
@@ -450,23 +456,27 @@ namespace CubicTycoon
         private GameObject PickRockOrOrePrefab(BiomeKind biome, float wy, float distCenter, System.Random rng)
         {
             double r = rng.NextDouble();
-            // Diamond on alpine mountains & outer high ridges
+            // Diamond & Tungsten on alpine mountains & rocky high ridges
             if ((wy > 28f || distCenter > 260f) && r < 0.16 && oreDiamond01 != null)
                 return oreDiamond01;
+            if ((wy > 22f || biome == BiomeKind.RockyHills || biome == BiomeKind.TaigaMountain) && r >= 0.16 && r < 0.34 && oreTungsten01 != null)
+                return oreTungsten01;
 
             switch (biome)
             {
                 case BiomeKind.TaigaMountain:
-                    if (r < 0.24) return oreDiamond01;
-                    if (r < 0.54) return oreIron01;
-                    if (r < 0.74) return boulderLarge01;
+                    if (r < 0.22) return oreDiamond01;
+                    if (r < 0.44 && oreTungsten01 != null) return oreTungsten01;
+                    if (r < 0.68) return oreIron01;
+                    if (r < 0.84) return boulderLarge01;
                     return rockPlain02;
 
                 case BiomeKind.RockyHills:
-                    if (r < 0.28) return oreCopper01;
-                    if (r < 0.56) return oreIron01;
-                    if (r < 0.74) return oreCoal01;
-                    return r < 0.88 ? boulderLarge02 : rockPlain01;
+                    if (r < 0.24) return oreCopper01;
+                    if (r < 0.46) return oreIron01;
+                    if (r < 0.66 && oreTungsten01 != null) return oreTungsten01;
+                    if (r < 0.80) return oreCoal01;
+                    return r < 0.90 ? boulderLarge02 : rockPlain01;
 
                 case BiomeKind.Desert:
                     if (r < 0.45 && nodeSandDeposit != null) return nodeSandDeposit;

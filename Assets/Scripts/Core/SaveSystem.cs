@@ -57,6 +57,16 @@ namespace CubicTycoon
         }
 
         [Serializable]
+        public class SavedDepletedOreData
+        {
+            public float posX;
+            public float posY;
+            public float posZ;
+            public int resourceType;
+            public float remainingRespawnSec;
+        }
+
+        [Serializable]
         public class WorldSaveData
         {
             public int version = 4;
@@ -72,6 +82,7 @@ namespace CubicTycoon
             public List<SealedDrawerData> sealedDrawers = new List<SealedDrawerData>();
             public List<SavedSlotData> inventorySlots = new List<SavedSlotData>();
             public List<SavedBuildingData> buildings = new List<SavedBuildingData>();
+            public List<SavedDepletedOreData> depletedTungstenVeins = new List<SavedDepletedOreData>();
         }
 
         public static SaveSystem Instance { get; private set; }
@@ -634,6 +645,26 @@ namespace CubicTycoon
 
             data.sealedDrawers = SealedDrawerRegistry.ExportAll();
 
+            // Persist currently mined/respawning Tungsten ore veins so respawn state survives reloads!
+            var allOreNodes = FindObjectsByType<ResourceNode>();
+            for (int i = 0; i < allOreNodes.Length; i++)
+            {
+                var rn = allOreNodes[i];
+                if (rn == null || rn.resourceType != ResourceType.RawTungsten) continue;
+                if (rn.IsDepleted && rn.RespawnTimeRemaining > 0.25f)
+                {
+                    Vector3 p = rn.transform.position;
+                    data.depletedTungstenVeins.Add(new SavedDepletedOreData
+                    {
+                        posX = p.x,
+                        posY = p.y,
+                        posZ = p.z,
+                        resourceType = (int)rn.resourceType,
+                        remainingRespawnSec = rn.RespawnTimeRemaining
+                    });
+                }
+            }
+
             string json = JsonUtility.ToJson(data);
             PlayerPrefs.SetString(SAVE_PREF_KEY, json);
             PlayerPrefs.Save();
@@ -939,6 +970,29 @@ namespace CubicTycoon
                 if (ln != null) ln.ResolveHostContainer();
             }
             LaserLogisticsManager.EnsureInstance().RestoreSavedLinks(data.laserLinks);
+
+            // Restore mined/respawning Tungsten ore vein states if present in save
+            if (data.depletedTungstenVeins != null && data.depletedTungstenVeins.Count > 0)
+            {
+                var allOres = FindObjectsByType<ResourceNode>();
+                for (int i = 0; i < data.depletedTungstenVeins.Count; i++)
+                {
+                    var dOre = data.depletedTungstenVeins[i];
+                    if (dOre == null || dOre.remainingRespawnSec <= 0.25f) continue;
+                    Vector3 savedPos = new Vector3(dOre.posX, dOre.posY, dOre.posZ);
+                    for (int k = 0; k < allOres.Length; k++)
+                    {
+                        var rn = allOres[k];
+                        if (rn == null || rn.resourceType != (ResourceType)dOre.resourceType) continue;
+                        if ((rn.transform.position - savedPos).sqrMagnitude <= 2.25f)
+                        {
+                            rn.RestoreDepletedState(dOre.remainingRespawnSec);
+                            break;
+                        }
+                    }
+                }
+            }
+
             return true;
         }
 

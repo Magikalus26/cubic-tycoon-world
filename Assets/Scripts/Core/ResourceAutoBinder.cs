@@ -23,6 +23,7 @@ namespace CubicTycoon
         public GameObject dropDiamondPrefab;
         public GameObject dropSandPrefab;
         public GameObject dropGravelPrefab;
+        public GameObject dropRawTungstenPrefab;
 
         private bool _hasLoggedAudit;
 
@@ -33,6 +34,7 @@ namespace CubicTycoon
         private static readonly string[] OreCopperKeywords = { "copper" };
         private static readonly string[] OreIronKeywords = { "iron" };
         private static readonly string[] OreDiamondKeywords = { "diamond" };
+        private static readonly string[] OreTungstenKeywords = { "tungsten" };
         private static readonly string[] RockKeywords = { "rock", "boulder", "stone", "ore" };
 
         private static readonly string[] ExcludedKeywords =
@@ -74,6 +76,7 @@ namespace CubicTycoon
             if (dropDiamondPrefab == null) dropDiamondPrefab = mining.dropDiamondPrefab;
             if (dropSandPrefab == null) dropSandPrefab = mining.dropSandPrefab;
             if (dropGravelPrefab == null) dropGravelPrefab = mining.dropGravelPrefab;
+            if (dropRawTungstenPrefab == null) dropRawTungstenPrefab = mining.dropRawTungstenPrefab;
         }
 
         /// <summary>
@@ -252,9 +255,10 @@ namespace CubicTycoon
                 case ResourceType.RawCopper: return dropRawCopperPrefab != null ? dropRawCopperPrefab : dropCopperPrefab;
                 case ResourceType.RawIron:   return dropRawIronPrefab != null ? dropRawIronPrefab : dropIronPrefab;
                 case ResourceType.Diamond:   return dropDiamondPrefab;
-                case ResourceType.Sand:      return dropSandPrefab;
-                case ResourceType.Gravel:    return dropGravelPrefab;
-                default:                   return dropStonePrefab;
+                case ResourceType.Sand:        return dropSandPrefab;
+                case ResourceType.Gravel:      return dropGravelPrefab;
+                case ResourceType.RawTungsten: return dropRawTungstenPrefab != null ? dropRawTungstenPrefab : dropIronPrefab;
+                default:                       return dropStonePrefab;
             }
         }
 
@@ -292,6 +296,14 @@ namespace CubicTycoon
                 displayName = "Tas de Sable";
                 hp = 2;
                 hitColor = new Color(0.95f, 0.79f, 0.42f);
+                return true;
+            }
+            if (ContainsAny(low, OreTungstenKeywords))
+            {
+                type = ResourceType.RawTungsten;
+                displayName = "Filon de Tungstène";
+                hp = 5;
+                hitColor = new Color(0.36f, 0.46f, 0.56f);
                 return true;
             }
             if (ContainsAny(low, OreDiamondKeywords))

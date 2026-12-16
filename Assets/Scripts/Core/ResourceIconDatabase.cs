@@ -91,6 +91,9 @@ namespace CubicTycoon
         public Sprite drawerCardCopperIcon;
         public Sprite drawerCardIronIcon;
         public Sprite drawerCardDiamondIcon;
+        [Header("Tungsten Ore & Ingot (Nano Banana 3)")]
+        public Sprite rawTungstenIcon;
+        public Sprite tungstenIngotIcon;
 
         public static ResourceIconDatabase FindOrGet()
         {
@@ -150,6 +153,8 @@ namespace CubicTycoon
             Map(ResourceType.DrawerCardCopper,           drawerCardCopperIcon);
             Map(ResourceType.DrawerCardIron,             drawerCardIronIcon);
             Map(ResourceType.DrawerCardDiamond,          drawerCardDiamondIcon);
+            Map(ResourceType.RawTungsten,                rawTungstenIcon);
+            Map(ResourceType.TungstenIngot,              tungstenIngotIcon);
         }
 
         public Sprite GetSprite(ResourceType type)

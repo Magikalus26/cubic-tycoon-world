@@ -3211,7 +3211,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 5238174231918564173, guid: 353d2dd981d9988498c5ffc118738e6d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 7a9573547c555264790f55218d9708ed, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -36251,7 +36251,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -6280849916033754160, guid: bdf2841e8676e4347b66901b7870e063, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 8f209de5127fd3341ba45be58dad42cc, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -40608,6 +40608,9 @@ MonoBehaviour:
   jumpHoldButton: {fileID: 97989436}
   runHoldButton: {fileID: 1947370713}
   interactButton: {fileID: 305993535}
+  interactHoldButton: {fileID: 0}
+  drawerTakeHoldButton: {fileID: 0}
+  drawerTakeLabelText: {fileID: 0}
   interactButtonImage: {fileID: 305993536}
   interactActiveOutline: {fileID: 305993534}
   interactLabelText: {fileID: 843470990}
@@ -89410,6 +89413,7 @@ MonoBehaviour:
   dropDiamondPrefab: {fileID: 6910916398229044541, guid: 1766b2207fb5c054db510087c1e1071b, type: 3}
   dropSandPrefab: {fileID: 1613496633008784408, guid: fd3c86c54d457f645b1c5c109637f229, type: 3}
   dropGravelPrefab: {fileID: 7969280054665070320, guid: 431a36df440de76408dd6f9f17fa3002, type: 3}
+  dropRawTungstenPrefab: {fileID: 2549149604022671411, guid: e4b3e567f49893d458820b2bee36439d, type: 3}
   targetHudRoot: {fileID: 559034688}
   targetNameText: {fileID: 1301591319}
   targetHealthFill: {fileID: 2070446735}
@@ -89575,6 +89579,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 34ef4803432e0804888e8f2a4abbd73e, type: 3}
   rawCopperIcon: {fileID: 21300000, guid: a05bed4ff3ec48f4ebe71c1aa6160d89, type: 3}
   rawIronIcon: {fileID: 21300000, guid: 1e03d8de3f60eab46b2b93dd0ec90c0e, type: 3}
+  rawTungstenIcon: {fileID: 21300000, guid: 2058f78d9d777b142bc6f22879868ccb, type: 3}
+  tungstenIngotIcon: {fileID: 21300000, guid: 10c8ea7c7a8971146917bc05abc5217b, type: 3}
 --- !u!114 &1365267623
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -99087,9 +99093,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d0059585e6e79c84b9d6960d79a55b4d, type: 3}
   - {fileID: 21300000, guid: 6162e3f5baa1cf9439f3ac7c76966574, type: 3}
   - {fileID: 21300000, guid: 7e594bbd59f3772469719eb422a71e22, type: 3}
-  laserNodeIcon: {fileID: -6280849916033754160, guid: bdf2841e8676e4347b66901b7870e063, type: 3}
+  laserNodeIcon: {fileID: 21300000, guid: 8f209de5127fd3341ba45be58dad42cc, type: 3}
   laserAdvancedNodeIcon: {fileID: -748486171651634094, guid: 686f12c1bd284ea44bc7fcb6547a85f4, type: 3}
-  laserWrenchIcon: {fileID: 5238174231918564173, guid: 353d2dd981d9988498c5ffc118738e6d, type: 3}
+  laserWrenchIcon: {fileID: 21300000, guid: 7a9573547c555264790f55218d9708ed, type: 3}
   chickenIncubatorIcon: {fileID: -7099956356687034958, guid: 9d97d371c54c3c74e9419dfa82f35295, type: 3}
   chickenBreederIcon: {fileID: 3099640716280784166, guid: d24cc29cc2372154c88d9e4ac24e2302, type: 3}
   drawerWoodIcon: {fileID: 21300000, guid: 4685146ad13b80042b88710fe2aeff54, type: 3}
@@ -99097,6 +99103,8 @@ MonoBehaviour:
   drawerCardCopperIcon: {fileID: 21300000, guid: 80c6eed2cab2db54db8f83dde3167329, type: 3}
   drawerCardIronIcon: {fileID: 21300000, guid: 738573db35eab6a4b9440ccb6e40a676, type: 3}
   drawerCardDiamondIcon: {fileID: 21300000, guid: 614bb9375441b3b408c332910d6a8e42, type: 3}
+  rawTungstenIcon: {fileID: 21300000, guid: 2058f78d9d777b142bc6f22879868ccb, type: 3}
+  tungstenIngotIcon: {fileID: 21300000, guid: 10c8ea7c7a8971146917bc05abc5217b, type: 3}
 --- !u!114 &1489196982
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -124170,6 +124178,7 @@ MonoBehaviour:
   oreCopper01: {fileID: 950992253907725944, guid: f0a70a8506f0c574c97bd218e9e8b14a, type: 3}
   oreIron01: {fileID: 6285852550174381020, guid: bb584ae5292c2b64185b1770b171abef, type: 3}
   oreDiamond01: {fileID: 3814502321792815367, guid: 221912ed40d25c54e82c5b9f6c2965c8, type: 3}
+  oreTungsten01: {fileID: 2025406586308201437, guid: 6ff8d1ccee35ac94d806f1de859afcf3, type: 3}
   nodeSandDeposit: {fileID: 7163549630853637886, guid: 9e604bf3708e4d347986337a15babafc, type: 3}
   nodeGravelDeposit: {fileID: 1707994783068127294, guid: 69f43e4d6178a0e468a8af4028ec6882, type: 3}
 --- !u!4 &1821893415
@@ -124209,6 +124218,7 @@ MonoBehaviour:
   dropDiamondPrefab: {fileID: 6910916398229044541, guid: 1766b2207fb5c054db510087c1e1071b, type: 3}
   dropSandPrefab: {fileID: 1613496633008784408, guid: fd3c86c54d457f645b1c5c109637f229, type: 3}
   dropGravelPrefab: {fileID: 7969280054665070320, guid: 431a36df440de76408dd6f9f17fa3002, type: 3}
+  dropRawTungstenPrefab: {fileID: 2549149604022671411, guid: e4b3e567f49893d458820b2bee36439d, type: 3}
 --- !u!1 &1822376153
 GameObject:
   m_ObjectHideFlags: 0

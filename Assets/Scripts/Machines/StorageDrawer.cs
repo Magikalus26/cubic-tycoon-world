@@ -305,6 +305,8 @@ namespace CubicTycoon
                 case ResourceType.SteelIngot:
                 case ResourceType.SteelPlate:
                 case ResourceType.Diamond:
+                case ResourceType.RawTungsten:
+                case ResourceType.TungstenIngot:
                     return true;
                 default:
                     return false;

@@ -760,7 +760,15 @@ namespace CubicTycoon
         {
             if (inventory == null) return false;
             if (!InventoryToMachineDragDrop.CanDropItemOnSlot(srcStack.resourceType, DragSlotKind.PlayerResource, dstKind))
+            {
+                if (dstKind == DragSlotKind.CoalFurnaceInput)
+                {
+                    string rejectMsg = CoalFurnace.GetInputRejectionReason(srcStack.resourceType);
+                    if (!string.IsNullOrEmpty(rejectMsg))
+                        FindAnyObjectByType<PlayerMining>()?.ShowExternalToast(rejectMsg, new Color(1.0f, 0.42f, 0.24f));
+                }
                 return false;
+            }
 
             switch (dstKind)
             {

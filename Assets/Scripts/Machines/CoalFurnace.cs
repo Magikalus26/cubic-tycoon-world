@@ -77,6 +77,15 @@ namespace CubicTycoon
 
         public static bool IsFuel(ResourceType type) => GetFuelDuration(type) > 0f;
 
+        public const string TUNGSTEN_TOO_COLD_MSG = "Température insuffisante — Utilisez un Four à Énergie";
+
+        public static string GetInputRejectionReason(ResourceType input)
+        {
+            if (input == ResourceType.RawTungsten)
+                return TUNGSTEN_TOO_COLD_MSG;
+            return null;
+        }
+
         public static bool TryGetSmeltResult(ResourceType input, out ResourceType output)
         {
             switch (input)
@@ -180,6 +189,13 @@ namespace CubicTycoon
 
         public int AddInput(ResourceType type, int amount)
         {
+            return TryAddInputWithFeedback(type, amount, out _);
+        }
+
+        public int TryAddInputWithFeedback(ResourceType type, int amount, out string errorMsg)
+        {
+            errorMsg = GetInputRejectionReason(type);
+            if (!string.IsNullOrEmpty(errorMsg)) return 0;
             if (!TryGetSmeltResult(type, out _) || amount <= 0) return 0;
             if (InputCount > 0 && InputType != type) return 0;
             int add = Mathf.Min(MAX_SLOT_STACK - InputCount, amount);

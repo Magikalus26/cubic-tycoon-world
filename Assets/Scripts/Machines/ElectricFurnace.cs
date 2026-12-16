@@ -16,6 +16,7 @@ namespace CubicTycoon
         public const float FE_PER_TICK = 20f;
         public const float SMELT_DURATION = 3.0f; // 15 ticks at 5 Hz
         public const float SAND_SMELT_DURATION = 1.5f; // Fast glass smelting (1.5s)
+        public const float TUNGSTEN_SMELT_DURATION = 5.0f; // High-temperature tungsten smelting (5.0s = 25 ticks)
         public const int MAX_SLOT_STACK = 20;
 
         public float energyCapacity = 2000f;
@@ -36,7 +37,9 @@ namespace CubicTycoon
         public int OutputCount { get; private set; }
 
         public float SmeltProgress { get; private set; } // 0..CurrentSmeltDuration
-        public float CurrentSmeltDuration => InputType == ResourceType.Sand ? SAND_SMELT_DURATION : SMELT_DURATION;
+        public float CurrentSmeltDuration =>
+            InputType == ResourceType.RawTungsten ? TUNGSTEN_SMELT_DURATION :
+            (InputType == ResourceType.Sand ? SAND_SMELT_DURATION : SMELT_DURATION);
         public float SmeltProgressNormalized => Mathf.Clamp01(SmeltProgress / Mathf.Max(0.1f, CurrentSmeltDuration));
 
         public event Action OnFurnaceChanged;
@@ -75,6 +78,7 @@ namespace CubicTycoon
                    type == ResourceType.CopperDust ||
                    type == ResourceType.RawIron ||
                    type == ResourceType.IronDust ||
+                   type == ResourceType.RawTungsten ||
                    type == ResourceType.IronIngot ||
                    type == ResourceType.Sand;
         }
@@ -93,6 +97,11 @@ namespace CubicTycoon
             if (InputType == ResourceType.RawIron || InputType == ResourceType.IronDust)
             {
                 resultType = ResourceType.IronIngot;
+                return true;
+            }
+            if (InputType == ResourceType.RawTungsten)
+            {
+                resultType = ResourceType.TungstenIngot;
                 return true;
             }
             if (InputType == ResourceType.Sand)
