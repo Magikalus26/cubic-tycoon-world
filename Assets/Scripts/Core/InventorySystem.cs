@@ -58,6 +58,7 @@ namespace CubicTycoon
         public Sprite ironDustIcon;
         public Sprite chickenWoodIcon;
         public Sprite chickenStoneIcon;
+        public Sprite chickenSandIcon;
         public Sprite chickenCoalIcon;
         public Sprite chickenCopperIcon;
         public Sprite chickenIronIcon;
@@ -866,6 +867,7 @@ namespace CubicTycoon
                 case ResourceType.IronDust:       return ironDustIcon;
                 case ResourceType.ChickenWood:    return chickenWoodIcon;
                 case ResourceType.ChickenStone:   return chickenStoneIcon;
+                case ResourceType.ChickenSand:    return chickenSandIcon;
                 case ResourceType.ChickenCoal:    return chickenCoalIcon;
                 case ResourceType.ChickenCopper:  return chickenCopperIcon;
                 case ResourceType.ChickenIron:    return chickenIronIcon;

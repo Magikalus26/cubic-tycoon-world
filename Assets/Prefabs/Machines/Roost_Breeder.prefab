@@ -182,6 +182,8 @@ MonoBehaviour:
   - {fileID: 8013777102224165283, guid: 5fbba82d04678d34d8d6d3d3efa33649, type: 3}
   - {fileID: 1350909223177806255, guid: 038f662ed1acc954ca9e79289cbc92a4, type: 3}
   - {fileID: 5105382135483502229, guid: 9e0b4bb0a300aa74e94fe00aea433e4a, type: 3}
+  - {fileID: 5040433761097545378, guid: 79cfc7c888f29a943808ed8edc26034a, type: 3}
+  - {fileID: 2230524774638124030, guid: a2019a734c9e2ea41a96fd340b53b234, type: 3}
   chickenAnchor1: {fileID: 6395479617532408913}
   chickenAnchor2: {fileID: 2990064490225305869}
   parentAOffset: {x: -0.45, y: 0.15, z: 0}

@@ -30,7 +30,7 @@ namespace CubicTycoon
         public bool HasParentB { get; private set; }
         public ResourceType ParentB { get; private set; } = ResourceType.ChickenStone;
 
-        [Header("Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond)")]
+        [Header("8 Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond, 6:Gravel, 7:Sand)")]
         public GameObject[] chickenModelPrefabs;
         public Transform chickenAnchor1;
         public Transform chickenAnchor2;
@@ -290,7 +290,9 @@ namespace CubicTycoon
             }
 
             if (!active || anchor == null || chickenModelPrefabs == null || chickenModelPrefabs.Length < 6) return;
-            GameObject prefab = chickenModelPrefabs[RoostSingle.GetChickenModelIndex(type)];
+            int idx = RoostSingle.GetChickenModelIndex(type);
+            if (idx < 0 || idx >= chickenModelPrefabs.Length) idx = 0;
+            GameObject prefab = chickenModelPrefabs[idx];
             if (prefab == null) return;
             slot = Instantiate(prefab, anchor);
             slot.name = objName;

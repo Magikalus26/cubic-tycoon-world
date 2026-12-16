@@ -432,7 +432,7 @@ namespace CubicTycoon
             if (hud != null) hud.ApplyFrameToImage(_cardFrameImg, MachineHUDCategory.Bio);
 
             _titleText.text = "COUVEUSE À POULES";
-            _subtitleText.text = "Faites éclore les 3 poules de départ (Bois, Pierre, Gravier) :";
+            _subtitleText.text = "Faites éclore les 4 poules de départ (Bois, Pierre, Gravier, Sable) :";
             if (_machineIconImg != null && inventory != null)
                 _machineIconImg.sprite = inventory.GetIcon(ResourceType.Building_ChickenIncubator);
             hud?.UpdateStatusBadge(_statusLedImg, _statusText, true, "Chaleur active • Prêt à éclore");

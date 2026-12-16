@@ -93566,6 +93566,7 @@ MonoBehaviour:
   ironDustIcon: {fileID: 21300000, guid: c75b6f0628e977c41a17a4d5b26c3bb1, type: 3}
   chickenWoodIcon: {fileID: 21300000, guid: a9847b3d76788d445b9b9f09b3b65744, type: 3}
   chickenStoneIcon: {fileID: 21300000, guid: b7ac698eae1fd18449416e2bb9fa5dcf, type: 3}
+  chickenSandIcon: {fileID: 21300000, guid: 083f8d437deb4864bba5c7df37b5f327, type: 3}
   chickenCoalIcon: {fileID: 21300000, guid: 7d055e79b856e51469c7250232226ba8, type: 3}
   chickenCopperIcon: {fileID: 21300000, guid: 3a514da33f556094f9b9d9f05ff66a0b, type: 3}
   chickenIronIcon: {fileID: 21300000, guid: 69ad7e6ec702b8342ab05ade73c9da90, type: 3}
@@ -102770,6 +102771,7 @@ MonoBehaviour:
   chickenWoodIcon: {fileID: 21300000, guid: a9847b3d76788d445b9b9f09b3b65744, type: 3}
   chickenStoneIcon: {fileID: 21300000, guid: b7ac698eae1fd18449416e2bb9fa5dcf, type: 3}
   chickenGravelIcon: {fileID: -8552572023022911513, guid: 518a2b04302175f439c6961772af1b40, type: 3}
+  chickenSandIcon: {fileID: 21300000, guid: 083f8d437deb4864bba5c7df37b5f327, type: 3}
   chickenCoalIcon: {fileID: 21300000, guid: 7d055e79b856e51469c7250232226ba8, type: 3}
   chickenCopperIcon: {fileID: 21300000, guid: 3a514da33f556094f9b9d9f05ff66a0b, type: 3}
   chickenIronIcon: {fileID: 21300000, guid: 69ad7e6ec702b8342ab05ade73c9da90, type: 3}

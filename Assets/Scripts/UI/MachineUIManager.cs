@@ -21,6 +21,7 @@ namespace CubicTycoon
             ResourceType.ChickenWood,
             ResourceType.ChickenStone,
             ResourceType.ChickenGravel,
+            ResourceType.ChickenSand,
             ResourceType.ChickenCoal,
             ResourceType.ChickenCopper,
             ResourceType.ChickenIron,
@@ -36,8 +37,8 @@ namespace CubicTycoon
             ResourceType.Glass, ResourceType.Charcoal, ResourceType.WoodPlank,
             ResourceType.Sawdust, ResourceType.ReinforcedBeam, ResourceType.StoneBrick,
             ResourceType.Gravel, ResourceType.Sand, ResourceType.SteelPlate,
-            ResourceType.ChickenWood, ResourceType.ChickenStone, ResourceType.ChickenGravel, ResourceType.ChickenCoal,
-            ResourceType.ChickenCopper, ResourceType.ChickenIron, ResourceType.ChickenDiamond
+            ResourceType.ChickenWood, ResourceType.ChickenStone, ResourceType.ChickenGravel, ResourceType.ChickenSand,
+            ResourceType.ChickenCoal, ResourceType.ChickenCopper, ResourceType.ChickenIron, ResourceType.ChickenDiamond
         };
 
         [Header("Core References")]

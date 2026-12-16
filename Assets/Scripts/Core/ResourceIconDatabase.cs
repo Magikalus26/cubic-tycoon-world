@@ -41,10 +41,11 @@ namespace CubicTycoon
         public Sprite stoneBrickIcon;
         public Sprite steelPlateIcon;
 
-        [Header("7 Cubic Resource Chickens")]
+        [Header("8 Cubic Resource Chickens")]
         public Sprite chickenWoodIcon;
         public Sprite chickenStoneIcon;
         public Sprite chickenGravelIcon;
+        public Sprite chickenSandIcon;
         public Sprite chickenCoalIcon;
         public Sprite chickenCopperIcon;
         public Sprite chickenIronIcon;
@@ -126,6 +127,7 @@ namespace CubicTycoon
             Map(ResourceType.ChickenWood,    chickenWoodIcon);
             Map(ResourceType.ChickenStone,   chickenStoneIcon);
             Map(ResourceType.ChickenGravel,  chickenGravelIcon);
+            Map(ResourceType.ChickenSand,    chickenSandIcon);
             Map(ResourceType.ChickenCoal,    chickenCoalIcon);
             Map(ResourceType.ChickenCopper,  chickenCopperIcon);
             Map(ResourceType.ChickenIron,    chickenIronIcon);

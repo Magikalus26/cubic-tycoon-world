@@ -21,7 +21,7 @@ namespace CubicTycoon
         public const int MAX_OFFSPRING_STACK = 16;
         public const int MAX_BEDDING_STACK = 40;
 
-        [Header("7 Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond, 6:Gravel)")]
+        [Header("8 Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond, 6:Gravel, 7:Sand)")]
         public GameObject[] chickenModelPrefabs;
         public Transform anchorParentA;
         public Transform anchorParentB;
@@ -98,6 +98,7 @@ namespace CubicTycoon
             psGo.transform.SetParent(transform, false);
             psGo.transform.localPosition = new Vector3(0f, 0.85f, 0.05f);
             _heartParticles = psGo.AddComponent<ParticleSystem>();
+            _heartParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = _heartParticles.main;
             main.playOnAwake = false;
             main.loop = true;
@@ -162,6 +163,16 @@ namespace CubicTycoon
                 return ResourceType.ChickenIron;
             }
 
+            // Croisement Sable : Sand + Stone ou Sand + Gravel -> 20% Copper | 40% ParentA | 40% ParentB (50/50 entre parents)
+            bool isSandStoneOrGravel =
+                (a == ResourceType.ChickenSand && (b == ResourceType.ChickenStone || b == ResourceType.ChickenGravel)) ||
+                (b == ResourceType.ChickenSand && (a == ResourceType.ChickenStone || a == ResourceType.ChickenGravel));
+            if (isSandStoneOrGravel)
+            {
+                if (roll01 < 0.20f) return ResourceType.ChickenCopper;
+                return roll01 < 0.60f ? a : b;
+            }
+
             // Croisement 4: Two DIFFERENT mineral chickens (Coal/Copper/Iron) -> 25% Diamond | 37.5% A | 37.5% B
             if (IsMineralTier(a) && IsMineralTier(b))
             {
@@ -169,7 +180,7 @@ namespace CubicTycoon
                 return roll01 < 0.625f ? a : b;
             }
 
-            // Croisement 2 (Wood + Stone / Wood + Gravel) & all other mixed pairs -> 50% Parent A | 50% Parent B
+            // Croisement 2 (Wood + Stone / Wood + Gravel / Wood + Sand) & all other mixed pairs -> 50% Parent A | 50% Parent B
             return roll01 < 0.50f ? a : b;
         }
 
@@ -183,6 +194,12 @@ namespace CubicTycoon
                                  (a == ResourceType.ChickenGravel && b == ResourceType.ChickenStone);
             if (isStoneGravel)
                 return "35 % Charbon  •  35 % Cuivre  •  30 % Fer";
+
+            bool isSandStoneOrGravel =
+                (a == ResourceType.ChickenSand && (b == ResourceType.ChickenStone || b == ResourceType.ChickenGravel)) ||
+                (b == ResourceType.ChickenSand && (a == ResourceType.ChickenStone || a == ResourceType.ChickenGravel));
+            if (isSandStoneOrGravel)
+                return $"20 % Poule Cuivre  •  40 % {ResourceNode.GetMaterialDisplayName(a)}  •  40 % {ResourceNode.GetMaterialDisplayName(b)}";
 
             if (IsMineralTier(a) && IsMineralTier(b))
                 return $"25 % Poule Diamant  •  37,5 % {ResourceNode.GetMaterialDisplayName(a)}  •  37,5 % {ResourceNode.GetMaterialDisplayName(b)}";
