@@ -83,6 +83,7 @@ namespace CubicTycoon
             public List<SavedSlotData> inventorySlots = new List<SavedSlotData>();
             public List<SavedBuildingData> buildings = new List<SavedBuildingData>();
             public List<SavedDepletedOreData> depletedTungstenVeins = new List<SavedDepletedOreData>();
+            public bool tungstenMountainPassMigrated;
         }
 
         public static SaveSystem Instance { get; private set; }
@@ -644,6 +645,7 @@ namespace CubicTycoon
                 : new List<SavedLaserLinkData>();
 
             data.sealedDrawers = SealedDrawerRegistry.ExportAll();
+            data.tungstenMountainPassMigrated = true;
 
             // Persist currently mined/respawning Tungsten ore veins so respawn state survives reloads!
             var allOreNodes = FindObjectsByType<ResourceNode>();
@@ -970,6 +972,14 @@ namespace CubicTycoon
                 if (ln != null) ln.ResolveHostContainer();
             }
             LaserLogisticsManager.EnsureInstance().RestoreSavedLinks(data.laserLinks);
+
+            // Existing-save migration: ALWAYS guarantee the mountain & rocky-hill Tungsten pass exists
+            // even when loading an older save created before Tungsten was introduced!
+            var worldSpawner = WorldResourceSpawner.Instance ?? FindAnyObjectByType<WorldResourceSpawner>();
+            if (worldSpawner != null)
+            {
+                worldSpawner.EnsureMountainTungstenPass();
+            }
 
             // Restore mined/respawning Tungsten ore vein states if present in save
             if (data.depletedTungstenVeins != null && data.depletedTungstenVeins.Count > 0)

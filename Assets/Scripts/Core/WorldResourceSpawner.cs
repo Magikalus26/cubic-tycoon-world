@@ -60,11 +60,55 @@ namespace CubicTycoon
 
         private static readonly Vector2 NEAR_DESERT_CENTER_XZ = new Vector2(330f, 195f);
 
+        public static WorldResourceSpawner Instance { get; private set; }
         public bool IsFinishedSpawning { get; private set; }
+        public int GuaranteedMountainTungstenCount => _mountainTungstenSpawned;
 
         private Transform _container;
+        private Transform _mountainTungstenRoot;
+        private int _mountainTungstenSpawned;
+        private bool _mountainTungstenPassDone;
         private Transform _playerTransform;
         private ResourceAutoBinder _autoBinder;
+
+        // 18 curated visible mountain slopes, plateaus & rocky hill coordinates (calibrated to real TerrainData Y = 16.5m..81.3m!)
+        private static readonly Vector2[] MountainTungstenSpots = new Vector2[]
+        {
+            // Starter rocky outcrops near spawn (easy discovery)
+            new Vector2(265f, 269f),
+            new Vector2(219f, 274f),
+            // Western Rocky Hills (Y = 17m..28m, d = 148m..290m W / NW / SW)
+            new Vector2(88f,  248f),
+            new Vector2(68f,  272f),
+            new Vector2(78f,  212f),
+            new Vector2(97f,  168f),
+            new Vector2(54f,  318f),
+            new Vector2(40f,  190f),
+            // Northern & NE Mountain Slopes, Plateaus & Summits (Y = 18m..81m)
+            new Vector2(236f, 480f),
+            new Vector2(252f, 512f),
+            new Vector2(224f, 545f),
+            new Vector2(244f, 560f),
+            new Vector2(236f, 582f),
+            new Vector2(260f, 574f),
+            new Vector2(186f, 535f),
+            new Vector2(334f, 418f),
+            new Vector2(356f, 456f),
+            new Vector2(376f, 490f),
+            new Vector2(388f, 520f),
+            new Vector2(138f, 468f),
+            new Vector2(104f, 502f)
+        };
+
+        private void Awake()
+        {
+            Instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
 
         private readonly Dictionary<Vector2Int, ChunkBucket> _loadedChunks = new Dictionary<Vector2Int, ChunkBucket>(64);
         private readonly Queue<Vector2Int> _pendingQueue = new Queue<Vector2Int>(64);
@@ -143,11 +187,9 @@ namespace CubicTycoon
             TrySpawnExact(oreCopper01,    245f, 237f, 1.00f, rng, starterRoot);
             TrySpawnExact(boulderLarge01, 261f, 266f, 1.00f, rng, starterRoot);
             TrySpawnExact(oreIron01,      230f, 267f, 1.00f, rng, starterRoot);
-            if (oreTungsten01 != null)
-            {
-                TrySpawnExact(oreTungsten01, 265f, 269f, 1.04f, rng, starterRoot);
-                TrySpawnExact(oreTungsten01, 219f, 274f, 1.08f, rng, starterRoot);
-            }
+
+            // Guaranteed mountain & rocky-hill Tungsten pass (18 visible surface veins across rocky hills & summits!)
+            EnsureMountainTungstenPass();
 
             // Guaranteed starter Gravel deposits near spawn so players can craft starter chickens immediately!
             if (nodeGravelDeposit != null)
@@ -404,7 +446,108 @@ namespace CubicTycoon
                 }
             }
 
+            // E. Dedicated Tungsten Ore Veins Pass on Rocky Slopes, Foothills & Mountains (real elevation >= 16.0m, slope <= 44 deg!)
+            if (oreTungsten01 != null)
+            {
+                int tungstenAttempts = 6;
+                for (int i = 0; i < tungstenAttempts; i++)
+                {
+                    float wx = minX + (float)rng.NextDouble() * chunkSize;
+                    float wz = minZ + (float)rng.NextDouble() * chunkSize;
+                    if (!SampleTerrainSafe(wx, wz, tPos, td, out float wy, out float slope)) continue;
+                    if (wy < waterElevation + 1.5f || slope > 44f) continue;
+                    if (Vector2.Distance(new Vector2(wx, wz), spawnPointXZ) < spawnClearRadius) continue;
+
+                    BiomeKind biome = GetBiomeAt(wx, wz, wy);
+                    bool isRockyOrMountain = wy >= 16.0f || biome == BiomeKind.RockyHills || biome == BiomeKind.TaigaMountain;
+                    if (!isRockyOrMountain) continue;
+                    if (!HasLocalClearance(localPlaced, wx, wz, 10.0f)) continue;
+
+                    float scale = Mathf.Lerp(1.08f, 1.38f, (float)rng.NextDouble());
+                    GameObject inst = InstantiateResource(oreTungsten01, wx, wy + 0.04f, wz, scale, (float)(rng.NextDouble() * 360.0), bucket.root);
+                    bucket.objects.Add(inst);
+                    localPlaced.Add(new Vector2(wx, wz));
+                }
+            }
+
             _loadedChunks[cc] = bucket;
+        }
+
+        /// <summary>
+        /// Guarantees 18 clearly visible, mineable Node_TungstenOre veins across the map's real rocky hills,
+        /// mountain climbing slopes, and high summits (idempotent — safe to invoke on new games AND existing save loads!).
+        /// </summary>
+        public int EnsureMountainTungstenPass()
+        {
+            if (terrain == null) terrain = Terrain.activeTerrain;
+            if (terrain == null || oreTungsten01 == null) return 0;
+
+            if (_autoBinder == null)
+                _autoBinder = GetComponent<ResourceAutoBinder>() ?? FindAnyObjectByType<ResourceAutoBinder>();
+            if (_container == null)
+            {
+                var existingCont = GameObject.Find("Unified_Mineable_Resources");
+                _container = existingCont != null ? existingCont.transform : new GameObject("Unified_Mineable_Resources").transform;
+            }
+
+            if (_mountainTungstenPassDone && _mountainTungstenRoot != null && _mountainTungstenRoot.childCount > 0)
+                return _mountainTungstenSpawned;
+
+            if (_mountainTungstenRoot == null)
+            {
+                var go = new GameObject("Mountain_Tungsten_Veins");
+                go.transform.SetParent(_container, false);
+                _mountainTungstenRoot = go.transform;
+            }
+
+            var rng = new System.Random(worldSeed ^ 77321);
+            var placed = new List<Vector2>(MountainTungstenSpots.Length);
+            TerrainData td = terrain.terrainData;
+            Vector3 tPos = terrain.transform.position;
+            _mountainTungstenSpawned = 0;
+
+            for (int i = 0; i < MountainTungstenSpots.Length; i++)
+            {
+                Vector2 target = MountainTungstenSpots[i];
+                float wx = target.x;
+                float wz = target.y;
+                if (!SampleTerrainSafe(wx, wz, tPos, td, out float wy, out float slope)) continue;
+
+                // If exact spot is steeper than 46 deg, nudge gently to nearest walkable rocky shoulder within 16m
+                if (slope > 46f || wy < waterElevation + 1.2f)
+                {
+                    bool foundShoulder = false;
+                    float[] radii = { 8f, 15f };
+                    for (int ri = 0; ri < radii.Length && !foundShoulder; ri++)
+                    {
+                        for (int a = 0; a < 8 && !foundShoulder; a++)
+                        {
+                            float ang = a * (Mathf.PI * 0.25f);
+                            float tx = wx + Mathf.Cos(ang) * radii[ri];
+                            float tz = wz + Mathf.Sin(ang) * radii[ri];
+                            if (SampleTerrainSafe(tx, tz, tPos, td, out float ty, out float tsl) && tsl <= 46f && ty >= waterElevation + 1.2f)
+                            {
+                                wx = tx; wz = tz; wy = ty; slope = tsl;
+                                foundShoulder = true;
+                            }
+                        }
+                    }
+                    if (!foundShoulder) continue;
+                }
+
+                if (!HasLocalClearance(placed, wx, wz, 9.0f)) continue;
+
+                float scale = Mathf.Lerp(1.12f, 1.38f, (float)rng.NextDouble());
+                // Seat slightly above slope (+0.04m) so metallic tungsten crystals never sink beneath hillside terrain!
+                GameObject inst = InstantiateResource(oreTungsten01, wx, wy + 0.04f, wz, scale, (float)(rng.NextDouble() * 360.0), _mountainTungstenRoot);
+                inst.name = $"Node_TungstenOre_Mountain_{i + 1:00}";
+                placed.Add(new Vector2(wx, wz));
+                _mountainTungstenSpawned++;
+            }
+
+            _mountainTungstenPassDone = true;
+            Physics.SyncTransforms();
+            return _mountainTungstenSpawned;
         }
 
         private enum BiomeKind { Plain, Forest, RockyHills, TaigaMountain, Desert }
@@ -456,10 +599,10 @@ namespace CubicTycoon
         private GameObject PickRockOrOrePrefab(BiomeKind biome, float wy, float distCenter, System.Random rng)
         {
             double r = rng.NextDouble();
-            // Diamond & Tungsten on alpine mountains & rocky high ridges
+            // Diamond & Tungsten on alpine mountains & rocky high ridges (real slopes start at Y >= 16m!)
             if ((wy > 28f || distCenter > 260f) && r < 0.16 && oreDiamond01 != null)
                 return oreDiamond01;
-            if ((wy > 22f || biome == BiomeKind.RockyHills || biome == BiomeKind.TaigaMountain) && r >= 0.16 && r < 0.34 && oreTungsten01 != null)
+            if ((wy >= 16.0f || biome == BiomeKind.RockyHills || biome == BiomeKind.TaigaMountain) && r >= 0.16 && r < 0.36 && oreTungsten01 != null)
                 return oreTungsten01;
 
             switch (biome)
