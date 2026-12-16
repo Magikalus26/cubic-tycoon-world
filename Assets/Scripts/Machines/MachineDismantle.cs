@@ -261,10 +261,16 @@ namespace CubicTycoon
             var roostSingle = GetComponent<RoostSingle>();
             if (roostSingle != null) RoostSingle.ActiveRoosts.Remove(roostSingle);
 
-            // 3. Extract ALL stored items, chickens & AE2 disks safely (zero loss!)
-            InventorySystem inv = miner != null ? miner.inventory : FindAnyObjectByType<InventorySystem>();
+            // 3. Always resolve both PlayerMining & InventorySystem so nothing can ever vanish on full inventory!
+            if (miner == null) miner = FindAnyObjectByType<PlayerMining>();
+            InventorySystem inv = (miner != null && miner.inventory != null)
+                ? miner.inventory
+                : FindAnyObjectByType<InventorySystem>();
+
             var extractedStacks = new List<InventorySystem.ResourceStack>(16);
             var extractedCells = new List<StorageCellData>(8);
+            var storageChest = GetComponent<StorageChest>();
+            var sealedDrawer = GetComponent<StorageDrawer>();
             ExtractAllStoredContents(extractedStacks, extractedCells, aeBay);
 
             if (aeBay != null && AENetworkManager.Instance != null)
@@ -272,66 +278,10 @@ namespace CubicTycoon
             if (aeCtrl != null && AENetworkManager.Instance != null)
                 AENetworkManager.Instance.UnregisterController(aeCtrl);
 
-            // Deliver recovered disks (preserving exact UUID & stored contents!)
-            for (int i = 0; i < extractedCells.Count; i++)
-            {
-                StorageCellData cell = extractedCells[i];
-                if (cell == null) continue;
-                bool added = inv != null && inv.TryAddDiskWithCell(cell);
-                if (!added && miner != null)
-                {
-                    miner.SpawnStackDropAt(origin, cell.GetDiskResourceType(), 1, cell.uuid);
-                }
-            }
-
-            // Deliver recovered regular items & chickens (drop magnetically if inventory is full)
-            for (int i = 0; i < extractedStacks.Count; i++)
-            {
-                var st = extractedStacks[i];
-                if (!st.hasItem || st.count <= 0) continue;
-
-                if (!string.IsNullOrEmpty(st.cellUuid) &&
-                    ResourceNode.IsAEDisk(st.resourceType, out AECellCategory cat, out AECellTier tier))
-                {
-                    var cell = AENetworkManager.EnsureInstance().GetOrCreateCell(st.cellUuid, cat, tier);
-                    bool addedDisk = inv != null && inv.TryAddDiskWithCell(cell);
-                    if (!addedDisk && miner != null)
-                        miner.SpawnStackDropAt(origin, st.resourceType, 1, cell.uuid);
-                    continue;
-                }
-
-                // Preserve sealed Drawers recovered from inside a dismantled StorageChest!
-                if (SealedDrawerRegistry.IsSealedDrawerUuid(st.cellUuid))
-                {
-                    bool addedSealed = inv != null && inv.TryAddSealedItem(st.resourceType, st.cellUuid);
-                    if (!addedSealed && miner != null)
-                        miner.SpawnStackDropAt(origin, st.resourceType, 1, st.cellUuid);
-                    continue;
-                }
-
-                int remaining = st.count;
-                if (inv != null)
-                {
-                    // Try adding up to what fits cleanly
-                    if (inv.TryAddResource(st.resourceType, remaining))
-                    {
-                        remaining = 0;
-                    }
-                    else
-                    {
-                        // Add one by one to fill any partial space, drop remainder
-                        while (remaining > 0 && inv.TryAddResource(st.resourceType, 1))
-                            remaining--;
-                    }
-                }
-                if (remaining > 0 && miner != null)
-                {
-                    miner.SpawnStackDropAt(origin, st.resourceType, remaining, null);
-                }
-            }
-
-            // 4. Deliver the building itself (preserving upgraded Chest tier & Sealed StorageDrawer contents with ZERO ground item drops!)
-            var sealedDrawer = GetComponent<StorageDrawer>();
+            // 4. Deliver the building itself FIRST for StorageChest & regular buildings so the Chest
+            //    ALWAYS lands in inventory when at least 1 slot is free (or drops visibly right in front of the player if full).
+            //    StorageDrawer keeps its strict sealed Option-1 recovery (zero ground item dumps!).
+            bool buildingDroppedOnGround = false;
             if (sealedDrawer != null)
             {
                 string sealedUuid = SealedDrawerRegistry.RegisterFromDrawer(sealedDrawer);
@@ -339,12 +289,13 @@ namespace CubicTycoon
 
                 bool drawerAdded = !string.IsNullOrEmpty(sealedUuid)
                     ? (inv != null && inv.TryAddSealedItem(buildingItem, sealedUuid))
-                    : (inv != null && inv.TryAddResource(buildingItem, 1));
+                    : (inv != null && inv.TryAddResourcePartial(buildingItem, 1) == 1);
 
-                if (!drawerAdded && miner != null)
+                if (!drawerAdded)
                 {
+                    buildingDroppedOnGround = true;
                     // Only 1 single sealed Drawer pickup if inventory is completely full (NEVER drops 80..100,000 items!)
-                    miner.SpawnStackDropAt(origin, buildingItem, 1, sealedUuid);
+                    SpawnFallbackOrMinerDrop(miner, inv, origin, buildingItem, 1, sealedUuid, inFrontOfPlayer: true);
                 }
 
                 if (miner != null)
@@ -352,28 +303,134 @@ namespace CubicTycoon
                     string sealedLabel = !string.IsNullOrEmpty(sealedUuid)
                         ? SealedDrawerRegistry.FormatInventoryLabel(sealedUuid, sealedDrawer.isFramed)
                         : buildingName;
-                    miner.ShowExternalToast($"+1 {sealedLabel}", new Color(0.42f, 1.0f, 0.72f, 1f));
+                    string suffix = buildingDroppedOnGround ? " (au sol)" : "";
+                    miner.ShowExternalToast($"+1 {sealedLabel}{suffix}", new Color(0.42f, 1.0f, 0.72f, 1f));
                 }
             }
             else
             {
-                bool buildingAdded = inv != null && inv.TryAddResource(buildingItem, 1);
-                if (!buildingAdded && miner != null)
+                bool buildingAdded = inv != null && inv.TryAddResourcePartial(buildingItem, 1) == 1;
+                if (!buildingAdded)
                 {
-                    miner.SpawnStackDropAt(origin, buildingItem, 1, null);
+                    buildingDroppedOnGround = true;
+                    SpawnFallbackOrMinerDrop(miner, inv, origin, buildingItem, 1, null, inFrontOfPlayer: true);
+                }
+
+                // 5. Deliver ALL recovered disks & stored stacks with ZERO loss (exact partial fill + ground pickups for overflow!)
+                int totalRecoveredToBag = 0;
+                int totalDroppedToGround = 0;
+
+                for (int i = 0; i < extractedCells.Count; i++)
+                {
+                    StorageCellData cell = extractedCells[i];
+                    if (cell == null) continue;
+                    bool added = inv != null && inv.TryAddDiskWithCell(cell);
+                    if (added) totalRecoveredToBag++;
+                    else
+                    {
+                        totalDroppedToGround++;
+                        SpawnFallbackOrMinerDrop(miner, inv, origin, cell.GetDiskResourceType(), 1, cell.uuid, inFrontOfPlayer: false);
+                    }
+                }
+
+                for (int i = 0; i < extractedStacks.Count; i++)
+                {
+                    var st = extractedStacks[i];
+                    if (!st.hasItem || st.count <= 0) continue;
+
+                    if (!string.IsNullOrEmpty(st.cellUuid) &&
+                        ResourceNode.IsAEDisk(st.resourceType, out AECellCategory cat, out AECellTier tier))
+                    {
+                        var cell = AENetworkManager.EnsureInstance().GetOrCreateCell(st.cellUuid, cat, tier);
+                        bool addedDisk = inv != null && inv.TryAddDiskWithCell(cell);
+                        if (addedDisk) totalRecoveredToBag++;
+                        else
+                        {
+                            totalDroppedToGround++;
+                            SpawnFallbackOrMinerDrop(miner, inv, origin, st.resourceType, 1, cell.uuid, inFrontOfPlayer: false);
+                        }
+                        continue;
+                    }
+
+                    // Preserve sealed Drawers recovered from inside a dismantled StorageChest!
+                    if (SealedDrawerRegistry.IsSealedDrawerUuid(st.cellUuid))
+                    {
+                        bool addedSealed = inv != null && inv.TryAddSealedItem(st.resourceType, st.cellUuid);
+                        if (addedSealed) totalRecoveredToBag++;
+                        else
+                        {
+                            totalDroppedToGround++;
+                            SpawnFallbackOrMinerDrop(miner, inv, origin, st.resourceType, 1, st.cellUuid, inFrontOfPlayer: false);
+                        }
+                        continue;
+                    }
+
+                    int addedCount = inv != null ? inv.TryAddResourcePartial(st.resourceType, st.count) : 0;
+                    totalRecoveredToBag += addedCount;
+                    int remaining = st.count - addedCount;
+                    if (remaining > 0)
+                    {
+                        totalDroppedToGround += remaining;
+                        SpawnFallbackOrMinerDrop(miner, inv, origin, st.resourceType, remaining, null, inFrontOfPlayer: false);
+                    }
                 }
 
                 if (miner != null)
                 {
-                    miner.ShowExternalToast($"+1 {buildingName}", new Color(0.42f, 1.0f, 0.72f, 1f));
+                    string extra = "";
+                    if (totalRecoveredToBag > 0 && totalDroppedToGround > 0)
+                        extra = $" (+{totalRecoveredToBag} sac, +{totalDroppedToGround} au sol)";
+                    else if (totalRecoveredToBag > 0)
+                        extra = $" (+{totalRecoveredToBag} items récupérés)";
+                    else if (totalDroppedToGround > 0)
+                        extra = $" (+{totalDroppedToGround} items au sol)";
+                    if (buildingDroppedOnGround)
+                        extra = " (au sol)" + extra;
+                    miner.ShowExternalToast($"+1 {buildingName}{extra}", new Color(0.42f, 1.0f, 0.72f, 1f));
                 }
             }
 
-            // 5. Destroy cleanly & refresh physics + auto-save
+            // 6. Destroy cleanly, refresh nearby LaserNode host bindings & physics + immediate auto-save
             gameObject.SetActive(false);
             Physics.SyncTransforms();
+
+            if (LaserLogisticsManager.Instance != null)
+            {
+                var allLaserNodes = LaserLogisticsManager.Instance.AllNodes;
+                for (int i = 0; i < allLaserNodes.Count; i++)
+                {
+                    if (allLaserNodes[i] != null && (allLaserNodes[i].transform.position - origin).sqrMagnitude < 4.5f)
+                        allLaserNodes[i].ResolveHostContainer();
+                }
+            }
+
             Destroy(gameObject);
-            SaveSystem.RequestImmediateSave();
+            SaveSystem.SaveGame();
+        }
+
+        private static void SpawnFallbackOrMinerDrop(
+            PlayerMining miner, InventorySystem inv, Vector3 origin,
+            ResourceType type, int amount, string cellUuid, bool inFrontOfPlayer)
+        {
+            if (amount <= 0) return;
+            if (miner != null)
+            {
+                miner.SpawnStackDropAt(origin, type, amount, cellUuid, inFrontOfPlayer);
+                return;
+            }
+
+            // Ultra-safe emergency fallback even if PlayerMining were missing in a test scene
+            var dropGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            dropGo.name = $"Drop_{type}";
+            dropGo.transform.position = origin;
+            dropGo.transform.localScale = Vector3.one * 0.36f;
+            var col = dropGo.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            var drop = dropGo.AddComponent<ResourceDrop>();
+            drop.resourceType = type;
+            drop.amount = Mathf.Max(1, amount);
+            drop.cellUuid = cellUuid ?? "";
+            drop.Launch(origin, origin + new Vector3(Random.Range(-0.8f, 0.8f), 0f, Random.Range(-0.8f, 0.8f)), Terrain.activeTerrain, null, inv);
         }
 
         private void ExtractAllStoredContents(
@@ -381,19 +438,10 @@ namespace CubicTycoon
             List<StorageCellData> cellsOut,
             AEDriveBay aeBay)
         {
-            // StorageChest (all 6..15 slots, including AE2 disks & sealed Drawers with UUIDs!)
+            // StorageChest (all slots 0..MAX_CHEST_SLOTS-1, including AE2 disks & sealed Drawers with UUIDs!)
             if (GetComponent<StorageChest>() is StorageChest chest)
             {
-                int cap = chest.SlotCapacity;
-                for (int i = 0; i < cap; i++)
-                {
-                    var sl = chest.GetSlot(i);
-                    if (sl.hasItem && sl.count > 0)
-                    {
-                        stacksOut.Add(sl);
-                    }
-                }
-                chest.RestoreFromSave(chest.CurrentTier, null);
+                chest.ExtractAllSlotsAndClear(stacksOut);
             }
 
             // NOTE: StorageDrawer contents are NEVER dumped on the ground or emptied into inventory —

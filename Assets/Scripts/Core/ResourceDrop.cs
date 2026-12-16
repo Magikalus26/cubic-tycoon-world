@@ -46,8 +46,10 @@ namespace CubicTycoon
         private InventorySystem _inventory;
         private Transform _playerTarget;
 
-        private static readonly List<ResourceDrop> ActiveDrops = new List<ResourceDrop>(64);
-        private const int MAX_ACTIVE_DROPS = 64;
+        private static readonly List<ResourceDrop> ActiveDrops = new List<ResourceDrop>(128);
+        private const int MAX_ACTIVE_DROPS = 128;
+
+        public static IReadOnlyList<ResourceDrop> GetActiveDrops() => ActiveDrops;
 
         public void Launch(Vector3 spawnPos, Vector3 landingXZ, Terrain terrain, PlayerMining mining, InventorySystem inventory)
         {
@@ -57,9 +59,23 @@ namespace CubicTycoon
                 ? mining.playerCamera.transform
                 : (Camera.main != null ? Camera.main.transform : null);
 
-            _groundY = terrain != null
-                ? terrain.SampleHeight(landingXZ) + terrain.transform.position.y
-                : landingXZ.y;
+            float surfaceY = PlayerFPSController.SampleTerrainSurfaceY(landingXZ.x, landingXZ.z, out bool validGround);
+            if (validGround)
+            {
+                _groundY = surfaceY;
+            }
+            else if (terrain != null)
+            {
+                _groundY = terrain.SampleHeight(landingXZ) + terrain.transform.position.y;
+            }
+            else if (Physics.Raycast(new Vector3(landingXZ.x, spawnPos.y + 4.0f, landingXZ.z), Vector3.down, out RaycastHit gh, 20f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                _groundY = gh.point.y;
+            }
+            else
+            {
+                _groundY = Mathf.Max(0f, spawnPos.y - 0.50f);
+            }
 
             _arcStart = spawnPos;
             _arcEnd = new Vector3(landingXZ.x, _groundY + hoverHeight, landingXZ.z);
@@ -206,29 +222,44 @@ namespace CubicTycoon
         private void Collect()
         {
             int qty = Mathf.Max(1, amount);
+            int collectedNow = qty;
             if (_inventory != null)
             {
-                bool added;
                 if (!string.IsNullOrEmpty(cellUuid) &&
                     ResourceNode.IsAEDisk(resourceType, out AECellCategory cat, out AECellTier tier))
                 {
                     var cell = AENetworkManager.EnsureInstance().GetOrCreateCell(cellUuid, cat, tier);
-                    added = _inventory.TryAddDiskWithCell(cell);
+                    collectedNow = _inventory.TryAddDiskWithCell(cell) ? 1 : 0;
                     qty = 1;
                 }
                 else if (SealedDrawerRegistry.IsSealedDrawerUuid(cellUuid))
                 {
-                    added = _inventory.TryAddSealedItem(resourceType, cellUuid);
+                    collectedNow = _inventory.TryAddSealedItem(resourceType, cellUuid) ? 1 : 0;
                     qty = 1;
                 }
                 else
                 {
-                    added = _inventory.TryAddResource(resourceType, qty);
+                    collectedNow = _inventory.TryAddResourcePartial(resourceType, qty);
                 }
 
-                if (!added)
+                if (collectedNow <= 0)
                 {
                     if (_playerMining != null) _playerMining.NotifyInventoryFull();
+                    _state = DropState.Idle;
+                    transform.localScale = _initialScale;
+                    if (groundHalo != null) groundHalo.gameObject.SetActive(true);
+                    return;
+                }
+
+                if (collectedNow < qty)
+                {
+                    // Partial stack collected — keep exact remainder alive on the ground with ZERO loss!
+                    amount = qty - collectedNow;
+                    if (_playerMining != null)
+                    {
+                        _playerMining.OnDropPickedUp(resourceType, collectedNow);
+                        _playerMining.NotifyInventoryFull();
+                    }
                     _state = DropState.Idle;
                     transform.localScale = _initialScale;
                     if (groundHalo != null) groundHalo.gameObject.SetActive(true);
@@ -238,7 +269,7 @@ namespace CubicTycoon
 
             if (_playerMining != null)
             {
-                _playerMining.OnDropPickedUp(resourceType, qty);
+                _playerMining.OnDropPickedUp(resourceType, collectedNow);
             }
 
             Destroy(gameObject);

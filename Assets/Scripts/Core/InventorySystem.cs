@@ -332,18 +332,28 @@ namespace CubicTycoon
         public bool TryAddResource(ResourceType type, int amount)
         {
             if (amount <= 0) return true;
+            return TryAddResourcePartial(type, amount) == amount;
+        }
+
+        /// <summary>
+        /// Adds up to 'amount' items into unlocked inventory slots and returns the EXACT count actually added (0..amount).
+        /// Guarantees zero loss and zero duplication when splitting partial stacks during dismantle or drop pickup.
+        /// </summary>
+        public int TryAddResourcePartial(ResourceType type, int amount)
+        {
+            if (amount <= 0) return 0;
 
             // AE2 Storage Disks are unique non-stackable items carrying their own autonomous StorageCellData UUID!
             if (ResourceNode.IsAEDisk(type, out AECellCategory diskCat, out AECellTier diskTier))
             {
-                bool anyAdded = false;
+                int disksAdded = 0;
                 for (int n = 0; n < amount; n++)
                 {
                     var freshCell = AENetworkManager.EnsureInstance().CreateNewCell(diskCat, diskTier);
-                    if (TryAddDiskWithCell(freshCell)) anyAdded = true;
+                    if (TryAddDiskWithCell(freshCell)) disksAdded++;
                     else break;
                 }
-                return anyAdded;
+                return disksAdded;
             }
 
             int remaining = amount;
@@ -384,7 +394,7 @@ namespace CubicTycoon
                 OnInventoryChanged?.Invoke();
             }
 
-            return remaining == 0;
+            return amount - remaining;
         }
 
         /// <summary>

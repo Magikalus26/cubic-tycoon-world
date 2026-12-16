@@ -35,6 +35,14 @@ namespace CubicTycoon
         public string nodeId;
         public LaserNodeMode mode = LaserNodeMode.Neutral;
         public bool isAdvancedNode = false;
+        public System.Collections.Generic.List<ResourceType> installedUpgradeCards = new System.Collections.Generic.List<ResourceType>();
+
+        public void ExtractInstalledCards(System.Collections.Generic.List<ResourceType> outCards)
+        {
+            if (installedUpgradeCards == null || installedUpgradeCards.Count == 0) return;
+            if (outCards != null) outCards.AddRange(installedUpgradeCards);
+            installedUpgradeCards.Clear();
+        }
 
         [Header("Visual Refs (Auto-Resolved if null)")]
         public Renderer lensRenderer;

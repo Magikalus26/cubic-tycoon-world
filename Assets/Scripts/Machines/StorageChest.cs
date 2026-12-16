@@ -409,6 +409,23 @@ namespace CubicTycoon
             return used;
         }
 
+        /// <summary>
+        /// Safely snapshots EVERY non-empty slot across all chest slots (0..MAX_CHEST_SLOTS-1)
+        /// and clears the chest's internal array without rebuilding 3D visuals (used on dismantle).
+        /// </summary>
+        public void ExtractAllSlotsAndClear(List<InventorySystem.ResourceStack> output)
+        {
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                if (_slots[i].hasItem && _slots[i].count > 0)
+                {
+                    output?.Add(_slots[i]);
+                }
+                _slots[i] = default;
+            }
+            OnChestChanged?.Invoke();
+        }
+
         public int TryAddItems(ResourceType type, int amount)
         {
             if (amount <= 0) return 0;

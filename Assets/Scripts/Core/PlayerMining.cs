@@ -120,6 +120,8 @@ namespace CubicTycoon
         private LaserNode _selectedLaserNodeA;
         private LaserNodeMode _wrenchIndicatorMode = LaserNodeMode.Extract;
         private LaserWrenchHUD _laserWrenchHUD;
+        private Vector2 _wrenchRightDownPos;
+        private bool _wrenchRightTracking;
         private MaterialPropertyBlock _toolMpb;
         private static readonly int ToolBaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ToolEmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -861,8 +863,9 @@ namespace CubicTycoon
 
             Keyboard kb = Keyboard.current;
 
-            // Dedicated LaserWrench controls (PC keyboard + Left-Click + Mobile HUD buttons):
-            // 1 / E -> MODE ENTRÉE (Orange) | 2 / R -> MODE SORTIE (Bleu Cyan) | Left Click / F -> RELIER (A -> B)
+            // Dedicated LaserWrench controls (PC keyboard + Mouse + Mobile HUD buttons):
+            // 1 / E -> MODE ENTRÉE (Orange) | 2 / T -> MODE SORTIE (Bleu Cyan)
+            // Left Click / F -> RELIER (A -> B) | R / Middle-Click / Right-Click tap -> RÉCUPÉRER LASER
             if (IsHoldingLaserWrench())
             {
                 if (kb != null)
@@ -872,9 +875,14 @@ namespace CubicTycoon
                         LaserWrenchSetMode(LaserNodeMode.Insert);
                         return;
                     }
-                    if ((kb.rKey.wasPressedThisFrame || (kb.digit2Key.wasPressedThisFrame && _currentLaserNode != null)) && _cooldownTimer <= 0f)
+                    if ((kb.tKey.wasPressedThisFrame || (kb.digit2Key.wasPressedThisFrame && _currentLaserNode != null)) && _cooldownTimer <= 0f)
                     {
                         LaserWrenchSetMode(LaserNodeMode.Extract);
+                        return;
+                    }
+                    if (kb.rKey.wasPressedThisFrame && _cooldownTimer <= 0f)
+                    {
+                        LaserWrenchRetrieveAction();
                         return;
                     }
                     if (kb.fKey.wasPressedThisFrame && _cooldownTimer <= 0f)
@@ -884,9 +892,30 @@ namespace CubicTycoon
                     }
                 }
                 Mouse wm = Mouse.current;
-                if (wm != null && !TouchPointerTracker.IsAnyTouchActive() && wm.leftButton.wasPressedThisFrame && _cooldownTimer <= 0f)
+                if (wm != null && !TouchPointerTracker.IsAnyTouchActive())
                 {
-                    if (!IsPointerOverInteractiveUI(wm.position.ReadValue()))
+                    Vector2 mPos = wm.position.ReadValue();
+                    if (wm.middleButton.wasPressedThisFrame && _cooldownTimer <= 0f && !IsPointerOverInteractiveUI(mPos))
+                    {
+                        LaserWrenchRetrieveAction();
+                        return;
+                    }
+                    if (wm.rightButton.wasPressedThisFrame && !IsPointerOverInteractiveUI(mPos))
+                    {
+                        _wrenchRightDownPos = mPos;
+                        _wrenchRightTracking = true;
+                    }
+                    else if (wm.rightButton.wasReleasedThisFrame && _wrenchRightTracking)
+                    {
+                        _wrenchRightTracking = false;
+                        // Short right-click tap (not a camera drag) retrieves the aimed LaserNode cleanly!
+                        if ((mPos - _wrenchRightDownPos).sqrMagnitude <= 64f && _currentLaserNode != null && _cooldownTimer <= 0f)
+                        {
+                            LaserWrenchRetrieveAction();
+                            return;
+                        }
+                    }
+                    if (wm.leftButton.wasPressedThisFrame && _cooldownTimer <= 0f && !IsPointerOverInteractiveUI(mPos))
                     {
                         LaserWrenchLinkAction();
                         return;
@@ -899,6 +928,7 @@ namespace CubicTycoon
                 }
                 return;
             }
+            _wrenchRightTracking = false;
 
             // 0. Dedicated Interact / Open Machine key (E on PC; mobile taps dedicated Touch_Btn_Interact button)
             if (kb != null && kb.eKey.wasPressedThisFrame && HasAnyInteractiveTarget && _cooldownTimer <= 0f)
@@ -1048,6 +1078,82 @@ namespace CubicTycoon
             PlayHitAudio(ResourceType.Diamond, linkedNow);
         }
 
+        /// <summary>
+        /// Quick-retrieve action from LaserWrench (RÉCUPÉRER LASER button / R / Middle-Click / Right-Click tap):
+        /// 1. Cuts all incoming & outgoing laser beams cleanly
+        /// 2. Returns the LaserNode (+ any installed upgrade/filter cards) immediately to player inventory (or ground drop if full)
+        /// 3. Immediately persists via SaveSystem.SaveGame() so zero ghost links ever remain!
+        /// </summary>
+        public bool LaserWrenchRetrieveAction()
+        {
+            _cooldownTimer = 0.24f;
+            if (_currentLaserNode == null)
+            {
+                ShowExternalToast("Visez un Nœud Laser pour le récupérer !", new Color(1.0f, 0.78f, 0.28f));
+                return false;
+            }
+
+            LaserNode node = _currentLaserNode;
+            Vector3 nodePos = node.transform.position;
+            ResourceType nodeItem = node.isAdvancedNode ? ResourceType.Building_LaserAdvancedNode : ResourceType.Building_LaserNode;
+            string nodeLabel = ResourceNode.GetMaterialDisplayName(nodeItem);
+
+            // Clear Point-A selection if we're retrieving the currently selected Point A
+            if (_selectedLaserNodeA == node)
+            {
+                _selectedLaserNodeA.SetSelectedAsPointA(false);
+                _selectedLaserNodeA = null;
+            }
+
+            // 1. Cut all incoming & outgoing laser links immediately
+            int cutLinks = 0;
+            if (LaserLogisticsManager.Instance != null)
+            {
+                cutLinks = LaserLogisticsManager.Instance.CountLinksForNode(node);
+                LaserLogisticsManager.Instance.UnregisterNode(node);
+            }
+
+            // 2. Return the LaserNode (+ any installed filter/speed cards) to inventory (or ground drop if full)
+            InventorySystem inv = inventory != null ? inventory : FindAnyObjectByType<InventorySystem>();
+            bool addedNode = inv != null && inv.TryAddResourcePartial(nodeItem, 1) == 1;
+            if (!addedNode)
+            {
+                SpawnStackDropAt(nodePos + Vector3.up * 0.25f, nodeItem, 1, null, inFrontOfPlayer: true);
+            }
+
+            var cards = new List<ResourceType>(4);
+            node.ExtractInstalledCards(cards);
+            for (int i = 0; i < cards.Count; i++)
+            {
+                if (inv == null || inv.TryAddResourcePartial(cards[i], 1) < 1)
+                    SpawnStackDropAt(nodePos + Vector3.up * 0.25f, cards[i], 1, null, inFrontOfPlayer: false);
+            }
+
+            // 3. Remove node GameObject cleanly, refresh physics & clear target state
+            foreach (var col in node.GetComponentsInChildren<Collider>(true))
+                if (col != null) col.enabled = false;
+            node.gameObject.SetActive(false);
+            Physics.SyncTransforms();
+            Destroy(node.gameObject);
+
+            _currentLaserNode = null;
+            _currentDismantle = null;
+            _hasValidHit = false;
+
+            // 4. Immediately update SaveSystem so zero ghost beams/nodes persist
+            SaveSystem.SaveGame();
+
+            EmitHitParticles(nodePos + Vector3.up * 0.20f, Vector3.up, new Color(0.20f, 0.94f, 1.0f, 1f));
+            PlayHitAudio(ResourceType.Diamond, true);
+
+            string linkSuffix = cutLinks > 0
+                ? $" ({cutLinks} {(cutLinks == 1 ? "lien coupé" : "liens coupés")})"
+                : "";
+            string dropSuffix = addedNode ? "" : " (au sol)";
+            ShowExternalToast($"+1 {nodeLabel} récupéré{dropSuffix}{linkSuffix}", new Color(0.24f, 0.96f, 0.85f, 1f));
+            return true;
+        }
+
         private void UpdateWrenchIndicatorVisual()
         {
             if (wrenchIndicatorRenderer == null) return;
@@ -1171,29 +1277,66 @@ namespace CubicTycoon
             PlayHitAudio(isWood ? ResourceType.Wood : ResourceType.Iron, broken);
         }
 
-        public void SpawnStackDropAt(Vector3 origin, ResourceType type, int amount, string cellUuid = null)
+        public void SpawnStackDropAt(Vector3 origin, ResourceType type, int amount, string cellUuid = null, bool inFrontOfPlayer = false)
         {
-            GameObject prefab = GetDropPrefab(type);
-            if (prefab == null) return;
+            if (amount <= 0) return;
 
             Terrain terrain = Terrain.activeTerrain;
-            float angle = Random.Range(0f, Mathf.PI * 2f);
-            float dist = Random.Range(1.0f, 2.0f);
-            Vector3 landingXZ = new Vector3(
-                origin.x + Mathf.Cos(angle) * dist,
-                origin.y,
-                origin.z + Mathf.Sin(angle) * dist
-            );
-
-            GameObject dropGo = Instantiate(prefab, origin, Quaternion.identity);
-            var drop = dropGo.GetComponent<ResourceDrop>();
-            if (drop != null)
+            Vector3 landingXZ;
+            if (inFrontOfPlayer && playerCamera != null)
             {
-                drop.resourceType = type;
-                drop.amount = Mathf.Max(1, amount);
-                drop.cellUuid = cellUuid ?? "";
-                drop.Launch(origin, landingXZ, terrain, this, inventory);
+                Vector3 flatFwd = playerCamera.transform.forward;
+                flatFwd.y = 0f;
+                if (flatFwd.sqrMagnitude < 0.001f) flatFwd = transform.forward;
+                flatFwd.Normalize();
+                Vector3 right = Vector3.Cross(Vector3.up, flatFwd);
+                landingXZ = transform.position + flatFwd * Random.Range(1.4f, 2.0f) + right * Random.Range(-0.45f, 0.45f);
+                landingXZ.y = origin.y;
             }
+            else
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float dist = Random.Range(0.75f, 1.55f);
+                landingXZ = new Vector3(
+                    origin.x + Mathf.Cos(angle) * dist,
+                    origin.y,
+                    origin.z + Mathf.Sin(angle) * dist
+                );
+            }
+
+            GameObject prefab = GetDropPrefab(type);
+            GameObject dropGo;
+            if (prefab != null)
+            {
+                dropGo = Instantiate(prefab, origin, Quaternion.identity);
+            }
+            else
+            {
+                // Guaranteed visible cubic fallback so SpawnStackDropAt can NEVER silently lose an item!
+                dropGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                dropGo.name = $"Drop_{type}";
+                dropGo.transform.position = origin;
+                dropGo.transform.localScale = Vector3.one * 0.36f;
+                var col = dropGo.GetComponent<Collider>();
+                if (col != null) Destroy(col);
+                var rend = dropGo.GetComponent<Renderer>();
+                if (rend != null)
+                {
+                    Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Unlit");
+                    var mat = new Material(sh);
+                    mat.color = ResourceNode.IsBuildingItem(type, out _, out _)
+                        ? new Color(0.86f, 0.62f, 0.24f, 1f)
+                        : new Color(0.45f, 0.85f, 1.0f, 1f);
+                    rend.sharedMaterial = mat;
+                }
+                dropGo.AddComponent<ResourceDrop>();
+            }
+
+            var drop = dropGo.GetComponent<ResourceDrop>() ?? dropGo.AddComponent<ResourceDrop>();
+            drop.resourceType = type;
+            drop.amount = Mathf.Max(1, amount);
+            drop.cellUuid = cellUuid ?? "";
+            drop.Launch(origin, landingXZ, terrain, this, inventory);
         }
 
         public bool InteractWithCurrentFurnace()

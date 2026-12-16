@@ -169,6 +169,17 @@ namespace CubicTycoon
             return FindLinkIndex(a, b) >= 0;
         }
 
+        public int CountLinksForNode(LaserNode node)
+        {
+            if (node == null) return 0;
+            int count = 0;
+            for (int i = 0; i < _links.Count; i++)
+            {
+                if (_links[i].A == node || _links[i].B == node) count++;
+            }
+            return count;
+        }
+
         private int FindLinkIndex(LaserNode a, LaserNode b)
         {
             for (int i = 0; i < _links.Count; i++)

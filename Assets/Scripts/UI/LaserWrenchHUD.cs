@@ -4,11 +4,12 @@ using UnityEngine.UI;
 namespace CubicTycoon
 {
     /// <summary>
-    /// Dedicated 3-button ergonomic touch bar shown automatically whenever the player holds the LaserWrench
+    /// Dedicated ergonomic touch bar shown automatically whenever the player holds the LaserWrench
     /// (iPhone 16e Portrait & Landscape safe above the Hotbar, plus PC keyboard shortcuts):
-    /// 1. RELIER          (PC: Left Click) -> Select Point A (yellow halo) -> Click Point B (<= 24m) to Link / Unlink
-    /// 2. MODE : ENTRÉE   (Orange, PC: 1 / E) -> Exclusively sets aimed LaserNode to INSERT (Orange)
-    /// 3. MODE : SORTIE   (Blue Cyan, PC: 2 / R) -> Exclusively sets aimed LaserNode to EXTRACT (Cyan)
+    /// 1. RELIER           (PC: Left Click / F) -> Select Point A (yellow halo) -> Click Point B (<= 24m) to Link / Unlink
+    /// 2. RÉCUPÉRER LASER  (Orange/Cyan, shown when aiming a LaserNode; PC: R / Middle-Click / Right-Click tap) -> Cuts all links & returns node + cards to inventory
+    /// 3. MODE : ENTRÉE    (Orange, PC: 1 / E) -> Exclusively sets aimed LaserNode to INSERT (Orange)
+    /// 4. MODE : SORTIE    (Blue Cyan, PC: 2 / T) -> Exclusively sets aimed LaserNode to EXTRACT (Cyan)
     /// </summary>
     public class LaserWrenchHUD : MonoBehaviour
     {
@@ -16,9 +17,11 @@ namespace CubicTycoon
 
         public GameObject barRoot;
         public Button linkButton;
+        public Button retrieveButton;
         public Button insertModeButton;
         public Button extractModeButton;
         public Text linkButtonLabel;
+        public Text retrieveButtonLabel;
         public Text statusHintText;
 
         private PlayerMining _mining;
@@ -122,31 +125,38 @@ namespace CubicTycoon
 
             (linkButton, linkButtonLabel) = CreateActionBtn(
                 rowGo.transform, "Btn_LaserLink", "RELIER\n[Clic]",
-                new Color(0.92f, 0.72f, 0.14f, 1f), font,
+                new Color(0.92f, 0.72f, 0.14f, 1f), new Color(0.04f, 0.06f, 0.10f, 0.95f), font,
                 () => _mining?.LaserWrenchLinkAction());
+
+            // Dedicated quick-retrieve button (vivid orange/cyan) shown right next to Link when aiming a LaserNode!
+            (retrieveButton, retrieveButtonLabel) = CreateActionBtn(
+                rowGo.transform, "Btn_LaserRetrieve", "RÉCUPÉRER\nLASER [R]",
+                new Color(0.96f, 0.42f, 0.10f, 1f), new Color(0.18f, 0.96f, 1.00f, 1f), font,
+                () => _mining?.LaserWrenchRetrieveAction());
+            retrieveButton.gameObject.SetActive(false);
 
             (insertModeButton, _) = CreateActionBtn(
                 rowGo.transform, "Btn_LaserInsert", "MODE : ENTRÉE\n[1 / E]",
-                new Color(0.95f, 0.44f, 0.10f, 1f), font,
+                new Color(0.92f, 0.48f, 0.14f, 1f), new Color(0.04f, 0.06f, 0.10f, 0.95f), font,
                 () => _mining?.LaserWrenchSetMode(LaserNodeMode.Insert));
 
             (extractModeButton, _) = CreateActionBtn(
-                rowGo.transform, "Btn_LaserExtract", "MODE : SORTIE\n[2 / R]",
-                new Color(0.10f, 0.74f, 0.95f, 1f), font,
+                rowGo.transform, "Btn_LaserExtract", "MODE : SORTIE\n[2 / T]",
+                new Color(0.10f, 0.74f, 0.95f, 1f), new Color(0.04f, 0.06f, 0.10f, 0.95f), font,
                 () => _mining?.LaserWrenchSetMode(LaserNodeMode.Extract));
 
             gameObject.SetActive(false);
         }
 
-        private static (Button, Text) CreateActionBtn(Transform parent, string name, string label, Color bgCol, Font font, UnityEngine.Events.UnityAction onClick)
+        private static (Button, Text) CreateActionBtn(Transform parent, string name, string label, Color bgCol, Color outlineCol, Font font, UnityEngine.Events.UnityAction onClick)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline), typeof(TactileButtonPunch));
             go.transform.SetParent(parent, false);
             var img = go.GetComponent<Image>();
             img.color = bgCol;
             var outline = go.GetComponent<Outline>();
-            outline.effectColor = new Color(0.04f, 0.06f, 0.10f, 0.95f);
-            outline.effectDistance = new Vector2(2f, -2f);
+            outline.effectColor = outlineCol;
+            outline.effectDistance = new Vector2(2.5f, -2.5f);
 
             var btn = go.GetComponent<Button>();
             btn.targetGraphic = img;
@@ -184,13 +194,21 @@ namespace CubicTycoon
                 barRoot.SetActive(visible);
             if (!visible) return;
 
+            bool showRetrieve = aimedNode != null;
+            if (retrieveButton != null && retrieveButton.gameObject.activeSelf != showRetrieve)
+                retrieveButton.gameObject.SetActive(showRetrieve);
+
             bool isPortrait = Screen.height > Screen.width;
             var rt = barRoot.GetComponent<RectTransform>();
             if (rt != null)
             {
-                // Sit cleanly above Hotbar in Portrait & Landscape without touching Joystick or Action buttons
+                // Keep bar compact and strictly within SafeArea in Portrait & Landscape (even with 4 buttons visible!)
+                var parentRt = rt.parent as RectTransform;
+                float parentW = parentRt != null && parentRt.rect.width > 100f ? parentRt.rect.width : 640f;
+                float desiredW = isPortrait ? (showRetrieve ? 590f : 540f) : (showRetrieve ? 700f : 610f);
+                float clampedW = Mathf.Min(desiredW, parentW * 0.94f);
                 rt.anchoredPosition = new Vector2(0f, isPortrait ? 156f : 138f);
-                rt.sizeDelta = new Vector2(isPortrait ? 560f : 610f, 108f);
+                rt.sizeDelta = new Vector2(clampedW, 110f);
             }
 
             if (linkButtonLabel != null)
