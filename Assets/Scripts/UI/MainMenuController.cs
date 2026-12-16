@@ -137,8 +137,9 @@ namespace CubicTycoon
             InitSettingsControls();
             ApplyTouchControlsVisibility();
 
-            // Initialize persistent UIScaleManager & embed Display Options (Auto/Petit/Moyen/Grand) inside Settings modal!
+            // Initialize persistent UIScaleManager & responsive MainMenuUI + embed Display Options inside Settings modal!
             UIScaleManager.EnsureInstance().ApplyScaleNow(force: true);
+            if (mainMenuRoot != null) MainMenuUI.EnsureOn(mainMenuRoot);
             DisplayOptionsPanel.EnsureInSettings(settingsPanelRoot);
 
             // Launch cleanly into Main Menu with scenic island orbit
@@ -209,6 +210,10 @@ namespace CubicTycoon
                 {
                     continueSummaryText.text = SaveSystem.GetSaveSummary(out _, out _, out _);
                 }
+            }
+            if (mainMenuRoot != null)
+            {
+                MainMenuUI.EnsureOn(mainMenuRoot)?.OnSaveStateRefreshed(hasSave);
             }
         }
 
@@ -326,6 +331,8 @@ namespace CubicTycoon
             DisplayOptionsPanel.EnsureInSettings(settingsPanelRoot)?.RefreshVisuals();
             settingsPanelRoot.SetActive(true);
             settingsPanelRoot.transform.SetAsLastSibling();
+            var setCard = settingsPanelRoot.transform.Find("SettingsCard");
+            if (setCard != null) setCard.GetComponent<PortraitWidthGuard>()?.EnforceNow();
         }
 
         public void CloseSettings()
