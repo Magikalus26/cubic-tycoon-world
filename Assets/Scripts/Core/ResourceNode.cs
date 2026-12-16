@@ -69,7 +69,11 @@ namespace CubicTycoon
         // Stage 9 Raw Ores (strictly separated from smelted CopperIngot & IronIngot!)
         RawCopper,
         RawIron,
-        // Stage 23 Chickens / Roost Progression Overhaul (skipping removed wireless/laser IDs 80..83)
+        // Physical LaserIO Visual Laser Transfer Nodes & Laser Wrench (NO Wi-Fi!)
+        Building_LaserNode = 80,
+        Building_LaserAdvancedNode = 81,
+        LaserWrench = 82,
+        // Stage 23 Chickens / Roost Progression Overhaul (skipping removed WifiRemote ID 83)
         ChickenGravel = 84,
         Building_ChickenIncubator,
         Building_ChickenBreeder,
@@ -441,6 +445,8 @@ namespace CubicTycoon
                 case ResourceType.Building_CoalFurnace:     kind = BuildableKind.CoalFurnace;      return true;
                 case ResourceType.Building_WoodCutter:      kind = BuildableKind.WoodCutter;       return true;
                 case ResourceType.Building_StoneCutter:     kind = BuildableKind.StoneCutter;      return true;
+                case ResourceType.Building_LaserNode:       kind = BuildableKind.LaserNode;        return true;
+                case ResourceType.Building_LaserAdvancedNode: kind = BuildableKind.LaserAdvancedNode; return true;
                 case ResourceType.Building_ChickenIncubator:  kind = BuildableKind.ChickenIncubator;  return true;
                 case ResourceType.Building_ChickenBreeder:    kind = BuildableKind.ChickenBreeder;    return true;
                 case ResourceType.Building_WoodDrawer:        kind = BuildableKind.WoodDrawer;        return true;
@@ -483,6 +489,8 @@ namespace CubicTycoon
                 case BuildableKind.CoalFurnace:      return ResourceType.Building_CoalFurnace;
                 case BuildableKind.WoodCutter:       return ResourceType.Building_WoodCutter;
                 case BuildableKind.StoneCutter:      return ResourceType.Building_StoneCutter;
+                case BuildableKind.LaserNode:         return ResourceType.Building_LaserNode;
+                case BuildableKind.LaserAdvancedNode: return ResourceType.Building_LaserAdvancedNode;
                 case BuildableKind.ChickenIncubator:  return ResourceType.Building_ChickenIncubator;
                 case BuildableKind.ChickenBreeder:    return ResourceType.Building_ChickenBreeder;
                 case BuildableKind.WoodDrawer:        return ResourceType.Building_WoodDrawer;
@@ -563,6 +571,9 @@ namespace CubicTycoon
                 case ResourceType.Building_StoneCutter:     return "Tailleuse de Pierre";
                 case ResourceType.RawCopper:                  return "Minerai Cuivre Brut";
                 case ResourceType.RawIron:                    return "Minerai Fer Brut";
+                case ResourceType.Building_LaserNode:         return "Nœud Laser";
+                case ResourceType.Building_LaserAdvancedNode: return "Nœud Laser Avancé";
+                case ResourceType.LaserWrench:                return "Clé Laser";
                 case ResourceType.Building_ChickenIncubator:  return "Couveuse à Poules";
                 case ResourceType.Building_ChickenBreeder:    return "Nid de Reproduction";
                 default:                          return "Ressource";

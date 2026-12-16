@@ -374,17 +374,13 @@ namespace CubicTycoon
             return true;
         }
 
-        // IItemContainer — 100% compatible with physical Laser_Node (INPUT / OUTPUT)
+        // IItemContainer — 100% compatible with physical Laser_Node (INPUT / OUTPUT, atomic zero-loss up to MaxCapacity)
         public bool TryInsertItem(ResourceType type, int amount)
         {
             if (amount <= 0) return false;
             if (HasLockedItem && LockedItemType != type) return false;
-            if (StoredCount + amount > MaxCapacity)
-            {
-                // Accept partial up to capacity if room remains
-                return TryDeposit(type, amount, out int acc) && acc > 0;
-            }
-            return TryDeposit(type, amount, out int accepted) && accepted > 0;
+            if (StoredCount + amount > MaxCapacity) return false;
+            return TryDeposit(type, amount, out int accepted) && accepted == amount;
         }
 
         public bool TryExtractItem(out ResourceType type, int maxAmount, out int extracted)

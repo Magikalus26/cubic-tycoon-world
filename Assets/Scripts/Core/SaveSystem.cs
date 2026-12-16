@@ -68,6 +68,7 @@ namespace CubicTycoon
             public int inventoryMaxSlots = InventorySystem.BASE_SLOTS;
             public int selectedSlotIndex;
             public AECellsSaveContainer aeCells;
+            public List<SavedLaserLinkData> laserLinks = new List<SavedLaserLinkData>();
             public List<SealedDrawerData> sealedDrawers = new List<SealedDrawerData>();
             public List<SavedSlotData> inventorySlots = new List<SavedSlotData>();
             public List<SavedBuildingData> buildings = new List<SavedBuildingData>();
@@ -109,6 +110,8 @@ namespace CubicTycoon
         public GameObject coalFurnacePrefab;
         public GameObject woodCutterPrefab;
         public GameObject stoneCutterPrefab;
+        public GameObject laserNodePrefab;
+        public GameObject laserAdvancedNodePrefab;
         public GameObject chickenIncubatorPrefab;
         public GameObject chickenBreederPrefab;
         public GameObject woodDrawerPrefab;
@@ -607,6 +610,28 @@ namespace CubicTycoon
                 });
             }
 
+            // Save all physical LaserIO LaserNodes (exact 3D surface rotation, mode, nodeId) + laser beam links
+            foreach (var ln in FindObjectsByType<LaserNode>())
+            {
+                if (ln == null) continue;
+                Vector3 eul = ln.transform.eulerAngles;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = ln.isAdvancedNode ? "LaserAdvancedNode" : "LaserNode",
+                    nodeId = ln.nodeId,
+                    posX = ln.transform.position.x,
+                    posY = ln.transform.position.y,
+                    posZ = ln.transform.position.z,
+                    rotX = eul.x,
+                    rotY = eul.y,
+                    rotZ = eul.z,
+                    subMode = (int)ln.mode
+                });
+            }
+            data.laserLinks = LaserLogisticsManager.Instance != null
+                ? LaserLogisticsManager.Instance.ExportSavedLinks()
+                : new List<SavedLaserLinkData>();
+
             data.sealedDrawers = SealedDrawerRegistry.ExportAll();
 
             string json = JsonUtility.ToJson(data);
@@ -699,13 +724,14 @@ namespace CubicTycoon
                 for (int i = 0; i < data.buildings.Count; i++)
                 {
                     var b = data.buildings[i];
-                    // Gracefully skip legacy removed wireless/laser buildings from older save files
+                    // Gracefully skip legacy removed wireless Flux buildings from older save files
                     if (b.buildingType == "FluxNode" || b.buildingType == "FluxPlug" || b.buildingType == "FluxPoint" ||
-                        b.buildingType == "FluxController" || b.buildingType == "LaserNode" || b.buildingType == "LaserAdvancedNode")
+                        b.buildingType == "FluxController")
                         continue;
 
-                    // Auto-align ground buildings to current terrain surface if buried or floating from an older map height
-                    bool isSmallAttachable = b.buildingType == "AEImportBus" || b.buildingType == "AEExportBus" ||
+                    // Auto-align ground buildings to current terrain surface (skip surface-mounted LaserNodes & AE Buses!)
+                    bool isSmallAttachable = b.buildingType == "LaserNode" || b.buildingType == "LaserAdvancedNode" ||
+                                             b.buildingType == "AEImportBus" || b.buildingType == "AEExportBus" ||
                                              b.buildingType == "AEInterfaceCraft";
                     float by = b.posY;
                     if (!isSmallAttachable)
@@ -885,10 +911,34 @@ namespace CubicTycoon
                                 b.drawerHasSideTex > 0, (ResourceType)b.drawerSideTexType);
                         }
                     }
+                    else if ((b.buildingType == "LaserNode" || b.buildingType == "LaserAdvancedNode") &&
+                             (laserNodePrefab != null || laserAdvancedNodePrefab != null))
+                    {
+                        GameObject lPrefab = (b.buildingType == "LaserAdvancedNode" && laserAdvancedNodePrefab != null)
+                            ? laserAdvancedNodePrefab
+                            : laserNodePrefab;
+                        Quaternion fullRot = Quaternion.Euler(b.rotX, b.rotY, b.rotZ);
+                        spawned = Instantiate(lPrefab, pos, fullRot);
+                        spawned.name = $"{b.buildingType}_Saved";
+                        var ln = spawned.GetComponent<LaserNode>();
+                        if (ln != null)
+                        {
+                            if (!string.IsNullOrEmpty(b.nodeId)) ln.nodeId = b.nodeId;
+                            ln.SetMode((LaserNodeMode)b.subMode, saveImmediately: false);
+                            LaserLogisticsManager.EnsureInstance().RegisterNode(ln);
+                            DismantleableBuilding.EnsureOn(spawned);
+                        }
+                    }
                 }
             }
 
             Physics.SyncTransforms();
+            // Resolve every LaserNode host container AFTER all machines/chests/Drawers are spawned & restore laser beams!
+            foreach (var ln in FindObjectsByType<LaserNode>())
+            {
+                if (ln != null) ln.ResolveHostContainer();
+            }
+            LaserLogisticsManager.EnsureInstance().RestoreSavedLinks(data.laserLinks);
             return true;
         }
 
@@ -916,6 +966,7 @@ namespace CubicTycoon
             PlayerPrefs.Save();
 
             DestroyAllPlacedBuildings();
+            if (LaserLogisticsManager.Instance != null) LaserLogisticsManager.Instance.ClearAllLinks();
             AENetworkManager.EnsureInstance().ClearAllCells();
             SealedDrawerRegistry.Clear();
 
@@ -1003,6 +1054,16 @@ namespace CubicTycoon
                 collectors[i].gameObject.SetActive(false);
                 Destroy(collectors[i].gameObject);
             }
+
+            var laserNodes = FindObjectsByType<LaserNode>();
+            for (int i = 0; i < laserNodes.Length; i++)
+            {
+                if (laserNodes[i] == null) continue;
+                laserNodes[i].gameObject.SetActive(false);
+                Destroy(laserNodes[i].gameObject);
+            }
+            if (LaserLogisticsManager.Instance != null)
+                LaserLogisticsManager.Instance.ClearAllLinks();
 
             var crushers = FindObjectsByType<OreCrusher>();
             for (int i = 0; i < crushers.Length; i++)

@@ -30,6 +30,8 @@ namespace CubicTycoon
         CoalFurnace,
         WoodCutter,
         StoneCutter,
+        LaserNode = 24,
+        LaserAdvancedNode = 25,
         ChickenIncubator = 26,
         ChickenBreeder,
         WoodDrawer,
@@ -74,6 +76,8 @@ namespace CubicTycoon
         public GameObject coalFurnacePrefab;
         public GameObject woodCutterPrefab;
         public GameObject stoneCutterPrefab;
+        public GameObject laserNodePrefab;
+        public GameObject laserAdvancedNodePrefab;
         public GameObject chickenIncubatorPrefab;
         public GameObject chickenBreederPrefab;
         public GameObject woodDrawerPrefab;
@@ -106,6 +110,7 @@ namespace CubicTycoon
         public CoalFurnace LastPlacedCoalFurnace { get; private set; }
         public WoodCutter LastPlacedWoodCutter { get; private set; }
         public StoneCutter LastPlacedStoneCutter { get; private set; }
+        public LaserNode LastPlacedLaserNode { get; private set; }
         public ChickenIncubator LastPlacedIncubator { get; private set; }
         public ChickenBreederBlock LastPlacedBreeder { get; private set; }
         public StorageDrawer LastPlacedDrawer { get; private set; }
@@ -325,6 +330,8 @@ namespace CubicTycoon
                 case BuildableKind.CoalFurnace:       return coalFurnacePrefab;
                 case BuildableKind.WoodCutter:        return woodCutterPrefab;
                 case BuildableKind.StoneCutter:       return stoneCutterPrefab;
+                case BuildableKind.LaserNode:         return laserNodePrefab;
+                case BuildableKind.LaserAdvancedNode: return laserAdvancedNodePrefab != null ? laserAdvancedNodePrefab : laserNodePrefab;
                 case BuildableKind.ChickenIncubator:  return chickenIncubatorPrefab;
                 case BuildableKind.ChickenBreeder:    return chickenBreederPrefab;
                 case BuildableKind.WoodDrawer:        return woodDrawerPrefab;
@@ -358,6 +365,8 @@ namespace CubicTycoon
                 case BuildableKind.CoalFurnace:       return coalFurnacePrefab;
                 case BuildableKind.WoodCutter:        return woodCutterPrefab;
                 case BuildableKind.StoneCutter:       return stoneCutterPrefab;
+                case BuildableKind.LaserNode:         return laserNodePrefab;
+                case BuildableKind.LaserAdvancedNode: return laserAdvancedNodePrefab != null ? laserAdvancedNodePrefab : laserNodePrefab;
                 case BuildableKind.ChickenIncubator:  return chickenIncubatorPrefab;
                 case BuildableKind.ChickenBreeder:    return chickenBreederPrefab;
                 case BuildableKind.WoodDrawer:        return woodDrawerPrefab;
@@ -523,6 +532,20 @@ namespace CubicTycoon
                     LastPlacedStoneCutter = placed.GetComponent<StoneCutter>();
                     toast = "Tailleuse de Pierre posée ! (Briques, Gravier, Sable & Acier)";
                     break;
+                case BuildableKind.LaserNode:
+                case BuildableKind.LaserAdvancedNode:
+                    LastPlacedLaserNode = placed.GetComponent<LaserNode>();
+                    if (LastPlacedLaserNode != null)
+                    {
+                        LastPlacedLaserNode.ResolveHostContainer();
+                        DismantleableBuilding.EnsureOn(placed);
+                        toast = $"Nœud Laser posé sur {LastPlacedLaserNode.HostDisplayName} ! (Configurez avec la Clé Laser)";
+                    }
+                    else
+                    {
+                        toast = "Nœud Laser posé !";
+                    }
+                    break;
                 case BuildableKind.ChickenIncubator:
                     LastPlacedIncubator = placed.GetComponent<ChickenIncubator>();
                     toast = "Couveuse à Poules posée ! (Poules Bois, Pierre & Gravier)";
@@ -584,7 +607,8 @@ namespace CubicTycoon
         {
             if (playerCamera == null) return;
 
-            bool isSmallFlux = IsSmallAttachableModule(CurrentKind);
+            bool isLaserNode = CurrentKind == BuildableKind.LaserNode || CurrentKind == BuildableKind.LaserAdvancedNode;
+            bool isSmallFlux = IsSmallAttachableModule(CurrentKind) || isLaserNode;
             bool isWaterWheel = CurrentKind == BuildableKind.WaterWheel;
             Vector3 camPos = playerCamera.transform.position;
             Vector3 flatFwd = playerCamera.transform.forward;
@@ -596,8 +620,24 @@ namespace CubicTycoon
             bool snappedToMachine = false;
             _currentPlacementRot = Quaternion.Euler(0f, _yawAngle, 0f);
 
+            // Smart 6-Face Snap for Laser_Node (top & ALL side faces of any Machine, Chest or Drawer!)
+            if (isLaserNode && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit laserHit, 5.8f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (laserHit.collider != null && laserHit.collider.GetComponentInParent<PlayerFPSController>() == null &&
+                    laserHit.collider.GetComponentInParent<LaserNode>() == null &&
+                    (laserHit.collider.GetComponentInParent<IItemContainer>() != null ||
+                     laserHit.collider.GetComponentInParent<IEnergyContainer>() != null ||
+                     laserHit.collider.GetComponentInParent<StorageChest>() != null ||
+                     laserHit.collider.GetComponentInParent<StorageDrawer>() != null ||
+                     laserHit.collider.GetComponentInParent<DismantleableBuilding>() != null))
+                {
+                    _currentPlacementPos = laserHit.point + laserHit.normal * 0.005f;
+                    _currentPlacementRot = Quaternion.FromToRotation(Vector3.up, laserHit.normal);
+                    snappedToMachine = true;
+                }
+            }
             // Smart Snap for compact AE2 Bus modules against adjacent machines/chests
-            if (isSmallFlux && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit hit, 5.5f, ~0, QueryTriggerInteraction.Ignore))
+            else if (isSmallFlux && !isLaserNode && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit hit, 5.5f, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (hit.collider != null &&
                     (hit.collider.GetComponentInParent<IEnergyContainer>() != null ||
