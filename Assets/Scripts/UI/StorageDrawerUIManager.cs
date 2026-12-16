@@ -123,9 +123,18 @@ namespace CubicTycoon
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
+        private bool _builtPortrait;
+
         private void EnsureBuiltUI()
         {
-            if (_overlayRoot != null) return;
+            bool curPortrait = Screen.height > Screen.width;
+            if (_overlayRoot != null && _builtPortrait == curPortrait) return;
+            if (_overlayRoot != null)
+            {
+                Destroy(_overlayRoot);
+                _overlayRoot = null;
+            }
+            _builtPortrait = curPortrait;
 
             Canvas canvas = null;
             var inv = inventory != null ? inventory : FindAnyObjectByType<InventorySystem>();
@@ -142,13 +151,16 @@ namespace CubicTycoon
             var ovImg = _overlayRoot.GetComponent<Image>();
             ovImg.color = new Color(0.02f, 0.04f, 0.07f, 0.56f);
 
+            var rm = PortraitLayoutManager.GetMetrics();
+            float u = rm.uiUnit;
             var cardGo = new GameObject("DrawerCard", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             cardGo.transform.SetParent(_overlayRoot.transform, false);
             _cardRt = cardGo.GetComponent<RectTransform>();
             _cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             _cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             _cardRt.pivot = new Vector2(0.5f, 0.5f);
-            _cardRt.sizeDelta = new Vector2(492f, 340f);
+            _cardRt.localScale = Vector3.one;
+            _cardRt.sizeDelta = new Vector2(rm.windowWidth, Mathf.Round(300f * u));
 
             _cardFrameImg = cardGo.GetComponent<Image>();
             _cardFrameImg.color = new Color(0.11f, 0.14f, 0.20f, 0.97f);
@@ -156,8 +168,10 @@ namespace CubicTycoon
             if (hud != null) hud.ApplyFrameToImage(_cardFrameImg, MachineHUDCategory.Mechanical);
 
             var cardVlg = cardGo.GetComponent<VerticalLayoutGroup>();
-            cardVlg.padding = new RectOffset(10, 10, 8, 8);
-            cardVlg.spacing = 6f;
+            int padH = rm.padding + Mathf.RoundToInt(6f * u);
+            int padV = rm.padding + Mathf.RoundToInt(4f * u);
+            cardVlg.padding = new RectOffset(padH, padH, padV, padV);
+            cardVlg.spacing = rm.spacing;
             cardVlg.childAlignment = TextAnchor.UpperCenter;
             cardVlg.childControlWidth = true;
             cardVlg.childControlHeight = true;
@@ -168,49 +182,47 @@ namespace CubicTycoon
             cardCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             cardCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            PortraitWidthGuard.EnsureOn(cardGo, 492f);
-            CompactWindowScaler.EnsureOn(cardGo, 492f);
+            PortraitWidthGuard.EnsureOn(cardGo, PortraitLayoutManager.LANDSCAPE_WINDOW_PT);
+            CompactWindowScaler.EnsureOn(cardGo, PortraitLayoutManager.LANDSCAPE_WINDOW_PT);
 
-            // 1. HEADER ROW (Icon + Title/Subtitle + 48x48 Red Close X)
-            var header = MakeHBox(cardGo.transform, "HeaderRow", 8f, 50f);
+            // 1. HEADER ROW (Icon + Title/Subtitle + detached 44x44pt Red Close X)
+            var header = MakeHBox(cardGo.transform, "HeaderRow", rm.spacing, rm.headerHeight);
             var icGo = new GameObject("DrawerIcon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             icGo.transform.SetParent(header.transform, false);
             _drawerIconImg = icGo.GetComponent<Image>();
             _drawerIconImg.preserveAspect = true;
             _drawerIconImg.raycastTarget = false;
             var icLe = icGo.GetComponent<LayoutElement>();
-            icLe.minWidth = 44f; icLe.preferredWidth = 44f; icLe.minHeight = 44f; icLe.preferredHeight = 44f;
+            icLe.minWidth = rm.iconBadgeSize; icLe.preferredWidth = rm.iconBadgeSize;
+            icLe.minHeight = rm.iconBadgeSize; icLe.preferredHeight = rm.iconBadgeSize;
 
-            var titleCol = MakeVBox(header.transform, "TitleCol", 2f);
+            var titleCol = MakeVBox(header.transform, "TitleCol", Mathf.Round(2f * u));
             titleCol.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            _titleText = MakeText(titleCol.transform, "DRAWER EN BOIS", 20, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 24f, bestFit: true);
-            _subtitleText = MakeText(titleCol.transform, "Stockage massif 1 item • Glissez depuis l'inventaire", 13, FontStyle.Bold, new Color(0.76f, 0.85f, 0.96f), TextAnchor.MiddleLeft, 18f, bestFit: true);
+            _titleText = MakeText(titleCol.transform, "DRAWER EN BOIS", rm.titleFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, Mathf.Round(24f * u));
+            _subtitleText = MakeText(titleCol.transform, "Stockage massif 1 item", rm.statusFontPx, FontStyle.Bold, new Color(0.76f, 0.88f, 0.98f), TextAnchor.MiddleLeft, Mathf.Round(18f * u));
 
-            var closeBtn = MakeButton(header.transform, "X", new Color(0.86f, 0.20f, 0.22f), 48f, 48f, CloseDrawer);
+            var closeBtn = MakeButton(header.transform, "X", new Color(0.86f, 0.20f, 0.22f), rm.closeBtnSize, rm.closeBtnSize, CloseDrawer);
             closeBtn.name = "CloseBtn";
             var closeLbl = closeBtn.GetComponentInChildren<Text>();
-            if (closeLbl != null) closeLbl.fontSize = 22;
+            if (closeLbl != null) closeLbl.fontSize = Mathf.RoundToInt(20f * u);
 
-            // 2. MAIN STORAGE SECTION (Compact 64x64 Slot + Fill Gauge + Action Buttons)
-            var storageRow = MakeHBox(cardGo.transform, "MainStorageRow", 8f, 84f);
+            // 2. MAIN STORAGE SECTION (Exact 1:1 56x56pt Square Slot + Fill Gauge + Action Buttons)
+            var storageRow = MakeHBox(cardGo.transform, "MainStorageRow", rm.spacing, Mathf.Round(76f * u));
 
-            // Storage Slot (DraggableSlotUI.DrawerStorageSlot)
-            var storeSlot = MakeSlotWidget(storageRow.transform, "DrawerStorageSlot", 64f, DragSlotKind.DrawerStorageSlot,
+            var storeSlot = MakeSlotWidget(storageRow.transform, "DrawerStorageSlot", rm.slotSize, DragSlotKind.DrawerStorageSlot,
                 out _storageSlotIcon, out _storageSlotCount, OnStorageSlotClicked);
             storeSlot.GetComponent<Image>().color = new Color(0.14f, 0.20f, 0.29f, 1f);
 
-            // Right Info + Gauge + Buttons
-            var infoCol = MakeVBox(storageRow.transform, "StorageInfoCol", 6f);
+            var infoCol = MakeVBox(storageRow.transform, "StorageInfoCol", Mathf.Round(5f * u));
             infoCol.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
-            _storageItemName = MakeText(infoCol.transform, "Aucun item verrouillé", 15, FontStyle.Bold, new Color(1f, 0.92f, 0.62f), TextAnchor.MiddleLeft, 22f, bestFit: true);
+            _storageItemName = MakeText(infoCol.transform, "Aucun item verrouillé", rm.statusFontPx, FontStyle.Bold, new Color(1f, 0.92f, 0.62f), TextAnchor.MiddleLeft, Mathf.Round(20f * u));
 
-            // Progress bar
             var barBg = new GameObject("FillBarBg", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             barBg.transform.SetParent(infoCol.transform, false);
             barBg.GetComponent<Image>().color = new Color(0.06f, 0.09f, 0.14f, 0.96f);
             var bLe = barBg.GetComponent<LayoutElement>();
-            bLe.minHeight = 24f; bLe.preferredHeight = 24f;
+            bLe.minHeight = rm.barHeight; bLe.preferredHeight = rm.barHeight;
 
             var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fillGo.transform.SetParent(barBg.transform, false);
@@ -223,57 +235,55 @@ namespace CubicTycoon
             _fillBarImg.fillMethod = Image.FillMethod.Horizontal;
             _fillBarImg.fillAmount = 0f;
 
-            _fillBarText = MakeText(barBg.transform, "0 / 80", 13, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, 24f, bestFit: true);
+            _fillBarText = MakeText(barBg.transform, "0 / 80", rm.labelFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, rm.barHeight);
             var ftRt = _fillBarText.GetComponent<RectTransform>();
             ftRt.anchorMin = Vector2.zero; ftRt.anchorMax = Vector2.one;
             ftRt.offsetMin = Vector2.zero; ftRt.offsetMax = Vector2.zero;
 
-            // Quick Actions Row (DÉPOSER TOUT | RETIRER | RÉINITIALISER LE FILTRE)
-            var btnRow = MakeHBox(infoCol.transform, "QuickActionsRow", 6f, 36f);
-            _depositAllBtn = MakeButton(btnRow.transform, "DÉPOSER TOUT", new Color(0.18f, 0.72f, 0.36f), 0f, 36f, OnDepositAllClicked, flexW: 1f);
-            _withdrawStackBtn = MakeButton(btnRow.transform, "RETIRER x20", new Color(0.22f, 0.56f, 0.86f), 0f, 36f, OnWithdrawStackClicked, flexW: 1f);
-            _resetFilterBtn = MakeButton(btnRow.transform, "RÉINIT. FILTRE", new Color(0.76f, 0.44f, 0.16f), 0f, 36f, OnResetFilterClicked, flexW: 1.05f);
+            var btnRow = MakeHBox(infoCol.transform, "QuickActionsRow", Mathf.Round(5f * u), Mathf.Round(30f * u));
+            _depositAllBtn = MakeButton(btnRow.transform, "DÉPOSER", new Color(0.18f, 0.72f, 0.36f), 0f, Mathf.Round(30f * u), OnDepositAllClicked, flexW: 1f);
+            _withdrawStackBtn = MakeButton(btnRow.transform, "RETIRER", new Color(0.22f, 0.56f, 0.86f), 0f, Mathf.Round(30f * u), OnWithdrawStackClicked, flexW: 1f);
+            _resetFilterBtn = MakeButton(btnRow.transform, "RÉINIT.", new Color(0.76f, 0.44f, 0.16f), 0f, Mathf.Round(30f * u), OnResetFilterClicked, flexW: 1f);
             _resetFilterBtnImg = _resetFilterBtn.GetComponent<Image>();
 
             // 3. CAPACITY UPGRADE CARD SECTION (80 -> 1 000 -> 10 000 -> 100 000)
             var upgBox = MakeSectionBox(cardGo.transform, "UpgradeSection", new Color(0.08f, 0.12f, 0.19f, 0.92f));
-            var upgRow = MakeHBox(upgBox.transform, "UpgradeRow", 10f, 58f);
+            var upgRow = MakeHBox(upgBox.transform, "UpgradeRow", rm.spacing, rm.slotSize);
 
-            MakeSlotWidget(upgRow.transform, "DrawerUpgradeCardSlot", 56f, DragSlotKind.DrawerUpgradeCard,
+            MakeSlotWidget(upgRow.transform, "DrawerUpgradeCardSlot", rm.slotSize, DragSlotKind.DrawerUpgradeCard,
                 out _cardSlotIcon, out _cardSlotHint, OnUpgradeCardSlotClicked);
 
-            var upgInfo = MakeVBox(upgRow.transform, "UpgradeInfo", 2f);
+            var upgInfo = MakeVBox(upgRow.transform, "UpgradeInfo", Mathf.Round(3f * u));
             upgInfo.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            MakeText(upgInfo.transform, "CARTE D'AMÉLIORATION CAPACITÉ", 13, FontStyle.Bold, new Color(0.42f, 0.90f, 1.00f), TextAnchor.MiddleLeft, 20f, bestFit: true);
-            _tierStatusText = MakeText(upgInfo.transform, "Palier : Base (80) • Glissez une Carte Cuivre / Fer / Diamant", 12, FontStyle.Normal, new Color(0.84f, 0.90f, 0.96f), TextAnchor.MiddleLeft, 34f, bestFit: true);
+            MakeText(upgInfo.transform, "CARTE CAPACITÉ", rm.labelFontPx, FontStyle.Bold, new Color(0.42f, 0.90f, 1.00f), TextAnchor.MiddleLeft, Mathf.Round(18f * u));
+            _tierStatusText = MakeText(upgInfo.transform, "Palier : Base (80)", rm.subtitleFontPx, FontStyle.Normal, new Color(0.86f, 0.92f, 0.98f), TextAnchor.MiddleLeft, Mathf.Round(30f * u));
             _tierStatusText.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             // 4. APPEARANCE SECTION — FRAMED DRAWER ONLY (Front_Face & Side_Faces Direct Drag & Drop!)
             _appearanceSection = MakeSectionBox(cardGo.transform, "AppearanceSection", new Color(0.11f, 0.10f, 0.18f, 0.94f));
-            MakeText(_appearanceSection.transform, "APPARENCE (AVANT / CÔTÉS) — Glissez un bloc (Verre, Pierre, Sable, Bois...)", 12, FontStyle.Bold, new Color(0.98f, 0.80f, 0.36f), TextAnchor.MiddleLeft, 20f, bestFit: true);
+            MakeText(_appearanceSection.transform, "APPARENCE (AVANT / CÔTÉS)", rm.labelFontPx, FontStyle.Bold, new Color(0.98f, 0.80f, 0.36f), TextAnchor.MiddleLeft, Mathf.Round(18f * u));
 
-            var cosRow = MakeHBox(_appearanceSection.transform, "CosmeticSlotsRow", 12f, 58f);
+            var cosRow = MakeHBox(_appearanceSection.transform, "CosmeticSlotsRow", rm.spacing, rm.slotSize);
 
-            // Slot 1: Front_Face
-            var frontWrap = MakeHBox(cosRow.transform, "FrontSlotWrap", 8f, 56f);
+            var frontWrap = MakeHBox(cosRow.transform, "FrontSlotWrap", Mathf.Round(6f * u), rm.slotSize);
             frontWrap.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            MakeSlotWidget(frontWrap.transform, "SlotTextureFront", 54f, DragSlotKind.DrawerCosmeticFront,
+            MakeSlotWidget(frontWrap.transform, "SlotTextureFront", rm.slotSize, DragSlotKind.DrawerCosmeticFront,
                 out _frontTexIcon, out _, OnFrontCosmeticClicked);
-            var fCol = MakeVBox(frontWrap.transform, "FrontInfo", 2f);
+            var fCol = MakeVBox(frontWrap.transform, "FrontInfo", Mathf.Round(2f * u));
             fCol.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            MakeText(fCol.transform, "FAÇADE AVANT", 12, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 18f, bestFit: true);
-            _frontTexLabel = MakeText(fCol.transform, "Défaut (Glissez bloc)", 11, FontStyle.Normal, new Color(0.76f, 0.84f, 0.94f), TextAnchor.MiddleLeft, 20f, bestFit: true);
+            MakeText(fCol.transform, "AVANT", rm.labelFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, Mathf.Round(18f * u));
+            _frontTexLabel = MakeText(fCol.transform, "Défaut", rm.subtitleFontPx, FontStyle.Normal, new Color(0.76f, 0.84f, 0.94f), TextAnchor.MiddleLeft, Mathf.Round(18f * u));
 
-            // Slot 2: Side_Faces
-            var sideWrap = MakeHBox(cosRow.transform, "SideSlotWrap", 8f, 56f);
+            var sideWrap = MakeHBox(cosRow.transform, "SideSlotWrap", Mathf.Round(6f * u), rm.slotSize);
             sideWrap.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            MakeSlotWidget(sideWrap.transform, "SlotTextureSides", 54f, DragSlotKind.DrawerCosmeticSides,
+            MakeSlotWidget(sideWrap.transform, "SlotTextureSides", rm.slotSize, DragSlotKind.DrawerCosmeticSides,
                 out _sideTexIcon, out _, OnSideCosmeticClicked);
-            var sCol = MakeVBox(sideWrap.transform, "SideInfo", 2f);
+            var sCol = MakeVBox(sideWrap.transform, "SideInfo", Mathf.Round(2f * u));
             sCol.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            MakeText(sCol.transform, "CÔTÉS & DESSUS", 12, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 18f, bestFit: true);
-            _sideTexLabel = MakeText(sCol.transform, "Défaut (Glissez bloc)", 11, FontStyle.Normal, new Color(0.76f, 0.84f, 0.94f), TextAnchor.MiddleLeft, 20f, bestFit: true);
+            MakeText(sCol.transform, "CÔTÉS", rm.labelFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, Mathf.Round(18f * u));
+            _sideTexLabel = MakeText(sCol.transform, "Défaut", rm.subtitleFontPx, FontStyle.Normal, new Color(0.76f, 0.84f, 0.94f), TextAnchor.MiddleLeft, Mathf.Round(18f * u));
 
+            PortraitLayoutManager.PolishWindowRetina(_cardRt, rm);
             _overlayRoot.SetActive(false);
         }
 
@@ -287,8 +297,8 @@ namespace CubicTycoon
 
             _titleText.text = d.isFramed ? "DRAWER ENCADRÉ" : "DRAWER EN BOIS";
             _subtitleText.text = d.isFramed
-                ? "Stockage massif 1 item • Personnalisable Avant / Côtés"
-                : "Stockage massif 1 item • Compatible Laser_Node";
+                ? "Stockage 1 item • Personnalisable"
+                : "Stockage 1 item • LaserIO";
 
             if (_drawerIconImg != null && inventory != null)
             {
@@ -531,15 +541,14 @@ namespace CubicTycoon
 
         private GameObject MakeSectionBox(Transform parent, string name, Color bgCol)
         {
+            var rm = PortraitLayoutManager.GetMetrics();
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(LayoutElement));
             go.transform.SetParent(parent, false);
             go.GetComponent<Image>().color = bgCol;
-            var o = go.AddComponent<Outline>();
-            o.effectColor = new Color(0.32f, 0.48f, 0.68f, 0.45f);
-            o.effectDistance = new Vector2(1.5f, -1.5f);
             var v = go.GetComponent<VerticalLayoutGroup>();
-            v.padding = new RectOffset(10, 10, 8, 8);
-            v.spacing = 6f;
+            int sp = Mathf.RoundToInt(8f * rm.uiUnit);
+            v.padding = new RectOffset(sp, sp, sp, sp);
+            v.spacing = Mathf.Round(5f * rm.uiUnit);
             v.childControlWidth = true; v.childControlHeight = true;
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
             return go;
@@ -548,6 +557,7 @@ namespace CubicTycoon
         private GameObject MakeSlotWidget(Transform parent, string name, float size, DragSlotKind kind,
             out Image iconImg, out Text countTxt, UnityEngine.Events.UnityAction onClick)
         {
+            var rm = PortraitLayoutManager.GetMetrics();
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             go.transform.SetParent(parent, false);
             var bg = go.GetComponent<Image>();
@@ -556,7 +566,7 @@ namespace CubicTycoon
             if (invUI != null && invUI.slotNormalSprite != null)
             {
                 bg.sprite = invUI.slotNormalSprite;
-                bg.type = Image.Type.Sliced;
+                bg.type = Image.Type.Simple;
                 bg.color = Color.white;
             }
             var le = go.GetComponent<LayoutElement>();
@@ -566,8 +576,8 @@ namespace CubicTycoon
             var icoGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             icoGo.transform.SetParent(go.transform, false);
             var irt = icoGo.GetComponent<RectTransform>();
-            irt.anchorMin = new Vector2(0.10f, 0.10f);
-            irt.anchorMax = new Vector2(0.90f, 0.90f);
+            irt.anchorMin = new Vector2(0.12f, 0.12f);
+            irt.anchorMax = new Vector2(0.88f, 0.88f);
             irt.offsetMin = Vector2.zero; irt.offsetMax = Vector2.zero;
             iconImg = icoGo.GetComponent<Image>();
             iconImg.preserveAspect = true;
@@ -582,14 +592,11 @@ namespace CubicTycoon
             trt.offsetMin = Vector2.zero; trt.offsetMax = Vector2.zero;
             countTxt = txtGo.GetComponent<Text>();
             countTxt.font = _font;
-            countTxt.fontSize = 16;
+            countTxt.fontSize = rm.counterFontPx;
             countTxt.fontStyle = FontStyle.Bold;
             countTxt.alignment = TextAnchor.LowerRight;
             countTxt.color = Color.white;
             countTxt.raycastTarget = false;
-            var to = txtGo.AddComponent<Outline>();
-            to.effectColor = Color.black;
-            to.effectDistance = new Vector2(2.0f, -2.0f);
 
             var drag = DraggableSlotUI.Bind(go, kind, 0);
             go.GetComponent<Button>().onClick.AddListener(() =>
@@ -612,15 +619,13 @@ namespace CubicTycoon
             t.color = col;
             t.alignment = align;
             t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
             if (bestFit)
             {
                 t.resizeTextForBestFit = true;
-                t.resizeTextMinSize = Mathf.Max(9, size - 6);
+                t.resizeTextMinSize = Mathf.Max(10, Mathf.RoundToInt(size * 0.72f));
                 t.resizeTextMaxSize = size;
             }
-            var o = go.AddComponent<Outline>();
-            o.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            o.effectDistance = new Vector2(1.2f, -1.2f);
             var le = go.GetComponent<LayoutElement>();
             le.minHeight = h; le.preferredHeight = h;
             return t;
@@ -628,12 +633,13 @@ namespace CubicTycoon
 
         private Button MakeButton(Transform parent, string label, Color bgCol, float width, float height, UnityEngine.Events.UnityAction onClick, float flexW = 0f)
         {
+            var rm = PortraitLayoutManager.GetMetrics();
             var go = new GameObject($"Btn_{label}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             go.transform.SetParent(parent, false);
             go.GetComponent<Image>().color = bgCol;
             var le = go.GetComponent<LayoutElement>();
             if (width > 0f) { le.minWidth = width; le.preferredWidth = width; }
-            if (flexW > 0f) { le.flexibleWidth = flexW; le.minWidth = 60f; }
+            if (flexW > 0f) { le.flexibleWidth = flexW; le.minWidth = Mathf.Round(52f * rm.uiUnit); }
             le.minHeight = height; le.preferredHeight = height;
 
             var txtGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
@@ -644,17 +650,14 @@ namespace CubicTycoon
             var t = txtGo.GetComponent<Text>();
             t.font = _font;
             t.text = label;
-            t.fontSize = 13;
+            t.fontSize = Mathf.RoundToInt(11.5f * rm.uiUnit);
             t.fontStyle = FontStyle.Bold;
             t.alignment = TextAnchor.MiddleCenter;
             t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = 9;
-            t.resizeTextMaxSize = 14;
+            t.resizeTextMinSize = Mathf.RoundToInt(9.5f * rm.uiUnit);
+            t.resizeTextMaxSize = Mathf.RoundToInt(12.5f * rm.uiUnit);
             t.color = Color.white;
             t.raycastTarget = false;
-            var o = txtGo.AddComponent<Outline>();
-            o.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            o.effectDistance = new Vector2(1.2f, -1.2f);
 
             var btn = go.GetComponent<Button>();
             btn.onClick.AddListener(onClick);

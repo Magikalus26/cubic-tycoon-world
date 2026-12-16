@@ -321,6 +321,83 @@ namespace CubicTycoon
             if (ActiveRoostCollector != null && roostCollectorPanelRoot != null && roostCollectorPanelRoot.activeSelf) RefreshRoostCollectorUI();
         }
 
+        private void NormalizeLegacyMachinePanelRetina(GameObject panelRoot)
+        {
+            if (panelRoot == null) return;
+            var rm = PortraitLayoutManager.GetMetrics();
+            Transform card = panelRoot.transform.childCount > 0 ? panelRoot.transform.GetChild(0) : panelRoot.transform;
+            if (card == null) return;
+
+            // Enforce exact 1:1 square (56x56 pt) on EVERY interactive slot inside this legacy machine panel!
+            var allDrags = card.GetComponentsInChildren<DraggableSlotUI>(true);
+            for (int i = 0; i < allDrags.Length; i++)
+            {
+                var rt = allDrags[i].GetComponent<RectTransform>();
+                if (rt == null) continue;
+                rt.localScale = Vector3.one;
+
+                // Convert any stretch-anchored legacy slot into a centered exact 1:1 square so it NEVER distorts!
+                if (!Mathf.Approximately(rt.anchorMin.x, rt.anchorMax.x) || !Mathf.Approximately(rt.anchorMin.y, rt.anchorMax.y))
+                {
+                    Vector2 center = (rt.anchorMin + rt.anchorMax) * 0.5f;
+                    rt.anchorMin = center;
+                    rt.anchorMax = center;
+                    rt.pivot = new Vector2(0.5f, 0.5f);
+                    rt.anchoredPosition = Vector2.zero;
+                }
+                rt.sizeDelta = new Vector2(rm.slotSize, rm.slotSize);
+
+                var le = rt.GetComponent<LayoutElement>();
+                if (le != null)
+                {
+                    le.minWidth = rm.slotSize; le.preferredWidth = rm.slotSize;
+                    le.minHeight = rm.slotSize; le.preferredHeight = rm.slotSize;
+                }
+                var ic = rt.Find("Icon")?.GetComponent<Image>();
+                if (ic != null) ic.preserveAspect = true;
+            }
+
+            // Ensure legacy machine header title stays cleanly inset inside the ornate frame border
+            var hdrTr = card.Find("Title") as RectTransform ?? card.Find("Header") as RectTransform;
+            if (hdrTr != null && hdrTr.anchorMin.x < 0.05f)
+            {
+                hdrTr.anchorMin = new Vector2(0.055f, hdrTr.anchorMin.y);
+                hdrTr.anchorMax = new Vector2(Mathf.Min(hdrTr.anchorMax.x, 0.80f), hdrTr.anchorMax.y);
+                hdrTr.offsetMin = Vector2.zero;
+                hdrTr.offsetMax = Vector2.zero;
+            }
+
+            // Upgrade all legacy text font sizes cleanly to Retina scale & convert to SDF TextMeshProUGUI
+            var txts = card.GetComponentsInChildren<Text>(true);
+            for (int i = 0; i < txts.Length; i++)
+            {
+                var t = txts[i];
+                if (t == null) continue;
+                string n = t.gameObject.name;
+                if (n == "Title" || n == "Header" || n == "TitleText")
+                {
+                    t.fontSize = rm.titleFontPx;
+                    t.fontStyle = FontStyle.Bold;
+                }
+                else if (n == "Count" || n.EndsWith("Count"))
+                {
+                    t.fontSize = rm.counterFontPx;
+                    t.fontStyle = FontStyle.Bold;
+                }
+                else if (n.Contains("Status"))
+                {
+                    t.fontSize = rm.statusFontPx;
+                    t.fontStyle = FontStyle.Bold;
+                }
+                else if (t.fontSize < rm.labelFontPx)
+                {
+                    t.fontSize = rm.labelFontPx;
+                }
+            }
+
+            PortraitLayoutManager.PolishWindowRetina(card, rm);
+        }
+
         public void OpenFurnace(ElectricFurnace furnace)
         {
             if (furnace == null || furnacePanelRoot == null) return;
@@ -328,6 +405,7 @@ namespace CubicTycoon
             CloseAll();
             ActiveFurnace = furnace;
             furnacePanelRoot.SetActive(true);
+            NormalizeLegacyMachinePanelRetina(furnacePanelRoot);
             RefreshFurnaceUI();
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -339,6 +417,7 @@ namespace CubicTycoon
             CloseAll();
             ActiveCoalGen = gen;
             coalGenPanelRoot.SetActive(true);
+            NormalizeLegacyMachinePanelRetina(coalGenPanelRoot);
             RefreshCoalGenUI();
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -350,6 +429,7 @@ namespace CubicTycoon
             CloseAll();
             ActiveCrusher = crusher;
             crusherPanelRoot.SetActive(true);
+            NormalizeLegacyMachinePanelRetina(crusherPanelRoot);
             RefreshCrusherUI();
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -361,6 +441,7 @@ namespace CubicTycoon
             CloseAll();
             ActiveSawmill = sawmill;
             sawmillPanelRoot.SetActive(true);
+            NormalizeLegacyMachinePanelRetina(sawmillPanelRoot);
             RefreshSawmillUI();
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -372,6 +453,7 @@ namespace CubicTycoon
             CloseAll();
             ActiveRoostSingle = roost;
             roostSinglePanelRoot.SetActive(true);
+            NormalizeLegacyMachinePanelRetina(roostSinglePanelRoot);
             RefreshRoostSingleUI();
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -383,6 +465,7 @@ namespace CubicTycoon
             CloseAll();
             ActiveRoostBreeder = breeder;
             roostBreederPanelRoot.SetActive(true);
+            NormalizeLegacyMachinePanelRetina(roostBreederPanelRoot);
             RefreshRoostBreederUI();
             SkillTreeManager.RefreshGlobalMenuState();
         }
@@ -394,6 +477,7 @@ namespace CubicTycoon
             CloseAll();
             ActiveRoostCollector = collector;
             roostCollectorPanelRoot.SetActive(true);
+            NormalizeLegacyMachinePanelRetina(roostCollectorPanelRoot);
             RefreshRoostCollectorUI();
             SkillTreeManager.RefreshGlobalMenuState();
         }

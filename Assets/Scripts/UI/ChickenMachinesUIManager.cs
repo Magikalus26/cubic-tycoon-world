@@ -222,15 +222,28 @@ namespace CubicTycoon
             if (_verticalScrollbar != null) _verticalScrollbar.value = 1f;
         }
 
+        private bool _builtPortrait;
+
         private void EnsureBuiltUI()
         {
-            if (_overlayRoot != null) return;
+            bool curPortrait = Screen.height > Screen.width;
+            if (_overlayRoot != null && _builtPortrait == curPortrait) return;
+            if (_overlayRoot != null)
+            {
+                Destroy(_overlayRoot);
+                _overlayRoot = null;
+                _incubatorCardsBuilt = false;
+            }
+            _builtPortrait = curPortrait;
             if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
             if (playerMining == null) playerMining = FindAnyObjectByType<PlayerMining>();
 
             Canvas canvas = FindAnyObjectByType<Canvas>();
             if (canvas == null) return;
             Transform parent = canvas.transform.Find("SafeAreaRoot") ?? canvas.transform;
+
+            var rm = PortraitLayoutManager.GetMetrics();
+            float u = rm.uiUnit;
 
             _overlayRoot = new GameObject("ChickenMachinePanel_Overlay", typeof(RectTransform), typeof(Image));
             _overlayRoot.transform.SetParent(parent, false);
@@ -246,29 +259,33 @@ namespace CubicTycoon
             _cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             _cardRt.pivot = new Vector2(0.5f, 0.5f);
             _cardRt.anchoredPosition = Vector2.zero;
-            _cardRt.sizeDelta = new Vector2(680f, 380f);
-            PortraitWidthGuard.EnsureOn(card, 492f, respectTopHud: true);
-            CompactWindowScaler.EnsureOn(card, 492f, respectTopHud: true);
+            _cardRt.localScale = Vector3.one;
+            _cardRt.sizeDelta = new Vector2(rm.windowWidth, Mathf.Round((rm.isPortrait ? 310f : 230f) * u));
+            PortraitWidthGuard.EnsureOn(card, PortraitLayoutManager.LANDSCAPE_WINDOW_PT, respectTopHud: true);
+            CompactWindowScaler.EnsureOn(card, PortraitLayoutManager.LANDSCAPE_WINDOW_PT, respectTopHud: true);
             _cardFrameImg = card.GetComponent<Image>();
             _cardFrameImg.color = new Color(0.14f, 0.19f, 0.14f, 0.98f);
 
             var vlg = card.GetComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(10, 10, 8, 8);
-            vlg.spacing = 6f;
+            int padH = rm.padding + Mathf.RoundToInt(6f * u);
+            int padV = rm.padding + Mathf.RoundToInt(4f * u);
+            vlg.padding = new RectOffset(padH, padH, padV, padV);
+            vlg.spacing = rm.spacing;
             vlg.childControlWidth = true; vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = false;
 
-            // Header
-            var header = CreateRow(card.transform, "Header", 56f, 10f);
+            // Header (Clean 2-line header + detached 44x44pt Red Close X)
+            var header = CreateRow(card.transform, "Header", rm.headerHeight, rm.spacing);
             var icoBox = new GameObject("IconBadge", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             icoBox.transform.SetParent(header, false);
             icoBox.GetComponent<Image>().color = new Color(0.08f, 0.12f, 0.09f, 0.94f);
             var ibLe = icoBox.GetComponent<LayoutElement>();
-            ibLe.minWidth = 52f; ibLe.preferredWidth = 52f; ibLe.minHeight = 52f; ibLe.preferredHeight = 52f;
+            ibLe.minWidth = rm.iconBadgeSize; ibLe.preferredWidth = rm.iconBadgeSize;
+            ibLe.minHeight = rm.iconBadgeSize; ibLe.preferredHeight = rm.iconBadgeSize;
             var icoGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             icoGo.transform.SetParent(icoBox.transform, false);
             var irt = icoGo.GetComponent<RectTransform>();
-            irt.anchorMin = new Vector2(0.06f, 0.06f); irt.anchorMax = new Vector2(0.94f, 0.94f);
+            irt.anchorMin = new Vector2(0.08f, 0.08f); irt.anchorMax = new Vector2(0.92f, 0.92f);
             irt.offsetMin = Vector2.zero; irt.offsetMax = Vector2.zero;
             _machineIconImg = icoGo.GetComponent<Image>();
             _machineIconImg.preserveAspect = true;
@@ -277,44 +294,38 @@ namespace CubicTycoon
             titleBox.transform.SetParent(header, false);
             titleBox.GetComponent<LayoutElement>().flexibleWidth = 1f;
             var tvlg = titleBox.GetComponent<VerticalLayoutGroup>();
-            tvlg.spacing = 2f; tvlg.childControlWidth = true; tvlg.childControlHeight = true;
+            tvlg.spacing = Mathf.Round(3f * u); tvlg.childControlWidth = true; tvlg.childControlHeight = true;
             tvlg.childForceExpandWidth = true; tvlg.childForceExpandHeight = false;
             tvlg.childAlignment = TextAnchor.MiddleLeft;
-            _titleText = CreateText(titleBox.transform, "POULES", 20, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 26f);
-            _titleText.resizeTextForBestFit = true;
-            _titleText.resizeTextMinSize = 12;
-            _titleText.resizeTextMaxSize = 20;
+            _titleText = CreateText(titleBox.transform, "POULES", rm.titleFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, Mathf.Round(24f * u));
+            _titleText.resizeTextForBestFit = false;
 
             var statusRow = new GameObject("StatusRow", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
             statusRow.transform.SetParent(titleBox.transform, false);
-            var srLe = statusRow.GetComponent<LayoutElement>(); srLe.minHeight = 18f; srLe.preferredHeight = 18f;
+            var srLe = statusRow.GetComponent<LayoutElement>(); srLe.minHeight = Mathf.Round(18f * u); srLe.preferredHeight = Mathf.Round(20f * u);
             var shlg = statusRow.GetComponent<HorizontalLayoutGroup>();
-            shlg.spacing = 6f; shlg.childAlignment = TextAnchor.MiddleLeft;
-            shlg.childControlWidth = false; shlg.childControlHeight = false;
+            shlg.spacing = Mathf.Round(5f * u); shlg.childAlignment = TextAnchor.MiddleLeft;
+            shlg.childControlWidth = true; shlg.childControlHeight = true;
             shlg.childForceExpandWidth = false; shlg.childForceExpandHeight = false;
             var ledGo = new GameObject("LED", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             ledGo.transform.SetParent(statusRow.transform, false);
-            ledGo.GetComponent<RectTransform>().sizeDelta = new Vector2(16f, 16f);
-            var lLe = ledGo.GetComponent<LayoutElement>(); lLe.minWidth = 16f; lLe.preferredWidth = 16f;
+            float ledSz = Mathf.Round(14f * u);
+            var lLe = ledGo.GetComponent<LayoutElement>(); lLe.minWidth = ledSz; lLe.preferredWidth = ledSz; lLe.minHeight = ledSz; lLe.preferredHeight = ledSz;
             _statusLedImg = ledGo.GetComponent<Image>(); _statusLedImg.preserveAspect = true;
             var stGo = new GameObject("StatusTxt", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
             stGo.transform.SetParent(statusRow.transform, false);
-            stGo.GetComponent<RectTransform>().sizeDelta = new Vector2(260f, 18f);
+            stGo.GetComponent<LayoutElement>().flexibleWidth = 1f;
             _statusText = stGo.GetComponent<Text>();
-            _statusText.font = _font; _statusText.fontSize = 12; _statusText.fontStyle = FontStyle.Bold;
+            _statusText.font = _font; _statusText.fontSize = rm.statusFontPx; _statusText.fontStyle = FontStyle.Bold;
+            _statusText.alignment = TextAnchor.MiddleLeft;
 
-            var closeBtn = CreateButton(header, "X", new Color(0.88f, 0.20f, 0.22f), 48f, 48f, CloseAll);
+            var closeBtn = CreateButton(header, "X", new Color(0.88f, 0.20f, 0.22f), rm.closeBtnSize, rm.closeBtnSize, CloseAll);
             closeBtn.name = "CloseBtn";
-            var closeOut = closeBtn.gameObject.AddComponent<Outline>();
-            closeOut.effectColor = new Color(0.06f, 0.03f, 0.03f, 0.98f);
-            closeOut.effectDistance = new Vector2(2f, -2f);
             var cTxt = closeBtn.GetComponentInChildren<Text>();
-            if (cTxt != null) cTxt.fontSize = 24;
+            if (cTxt != null) cTxt.fontSize = Mathf.RoundToInt(20f * u);
 
-            _subtitleText = CreateText(card.transform, "", 13, FontStyle.Bold, new Color(0.95f, 0.90f, 0.65f), TextAnchor.MiddleLeft, 20f);
-            _subtitleText.resizeTextForBestFit = true;
-            _subtitleText.resizeTextMinSize = 12;
-            _subtitleText.resizeTextMaxSize = 14;
+            _subtitleText = CreateText(card.transform, "", rm.subtitleFontPx, FontStyle.Bold, new Color(0.95f, 0.90f, 0.65f), TextAnchor.MiddleLeft, Mathf.Round(18f * u));
+            _subtitleText.gameObject.SetActive(!rm.isPortrait);
 
             // =========================================================================
             // IncubatorScrollView -> Viewport (RectMask2D + Raycast Image) -> Content
@@ -438,6 +449,8 @@ namespace CubicTycoon
                 _machineIconImg.sprite = inventory.GetIcon(ResourceType.Building_ChickenIncubator);
             hud?.UpdateStatusBadge(_statusLedImg, _statusText, true, "Chaleur active • Prêt à éclore");
 
+            var rm = PortraitLayoutManager.GetMetrics();
+            float u = rm.uiUnit;
             foreach (ResourceType chicken in ChickenIncubator.StarterChickens)
             {
                 var row = new GameObject($"Card_{chicken}", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
@@ -445,25 +458,20 @@ namespace CubicTycoon
                 var rowBg = row.GetComponent<Image>();
                 rowBg.color = new Color(0.11f, 0.17f, 0.13f, 0.96f);
                 rowBg.raycastTarget = true;
-                var rOut = row.AddComponent<Outline>();
-                rOut.effectColor = new Color(0.32f, 0.65f, 0.36f, 0.55f);
-                rOut.effectDistance = new Vector2(1.5f, -1.5f);
-                // Attach ForwardDragToScrollRect so swiping/wheeling anywhere on the card scrolls smoothly!
-                // NEVER attach DraggableSlotUI or InventoryToMachineDragDrop on recipe cards!
                 row.AddComponent<ForwardDragToScrollRect>();
 
                 var rLe = row.GetComponent<LayoutElement>();
-                rLe.minHeight = 104f;
-                rLe.preferredHeight = 108f;
+                rLe.minHeight = Mathf.Round(74f * u);
+                rLe.preferredHeight = Mathf.Round(78f * u);
 
                 var hlg = row.GetComponent<HorizontalLayoutGroup>();
-                hlg.padding = new RectOffset(12, 12, 10, 10);
-                hlg.spacing = 10f;
+                int cp = Mathf.RoundToInt(8f * u);
+                hlg.padding = new RectOffset(cp, cp, cp, cp);
+                hlg.spacing = rm.spacing;
                 hlg.childAlignment = TextAnchor.MiddleLeft;
                 hlg.childControlWidth = true; hlg.childControlHeight = true;
                 hlg.childForceExpandWidth = false; hlg.childForceExpandHeight = false;
 
-                // Chicken 3D Icon (non-raycast so drags pass smoothly to card/ScrollRect)
                 var icGo = new GameObject("Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
                 icGo.transform.SetParent(row.transform, false);
                 var icImg = icGo.GetComponent<Image>();
@@ -471,30 +479,24 @@ namespace CubicTycoon
                 icImg.preserveAspect = true;
                 icImg.raycastTarget = false;
                 var icLe = icGo.GetComponent<LayoutElement>();
-                icLe.minWidth = 68f; icLe.preferredWidth = 68f; icLe.minHeight = 68f; icLe.preferredHeight = 68f;
+                icLe.minWidth = rm.slotSize; icLe.preferredWidth = rm.slotSize;
+                icLe.minHeight = rm.slotSize; icLe.preferredHeight = rm.slotSize;
 
-                // Info column
                 var info = new GameObject("Info", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
                 info.transform.SetParent(row.transform, false);
                 info.GetComponent<LayoutElement>().flexibleWidth = 1f;
                 var ivlg = info.GetComponent<VerticalLayoutGroup>();
-                ivlg.spacing = 4f; ivlg.childControlWidth = true; ivlg.childControlHeight = true;
+                ivlg.spacing = Mathf.Round(3f * u); ivlg.childControlWidth = true; ivlg.childControlHeight = true;
 
-                var nameTxt = CreateText(info.transform, ResourceNode.GetMaterialDisplayName(chicken), 18, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 24f);
-                nameTxt.resizeTextForBestFit = true;
-                nameTxt.resizeTextMinSize = 12;
-                nameTxt.resizeTextMaxSize = 19;
+                var nameTxt = CreateText(info.transform, ResourceNode.GetMaterialDisplayName(chicken), rm.statusFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, Mathf.Round(20f * u));
                 nameTxt.raycastTarget = false;
 
-                var costTxt = CreateText(info.transform, "", 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 24f);
+                var costTxt = CreateText(info.transform, "", rm.subtitleFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, Mathf.Round(20f * u));
                 costTxt.supportRichText = true;
-                costTxt.resizeTextForBestFit = true;
-                costTxt.resizeTextMinSize = 10;
-                costTxt.resizeTextMaxSize = 15;
                 costTxt.raycastTarget = false;
 
                 ResourceType captured = chicken;
-                var btn = CreateButton(row.transform, "ÉCLORE", new Color(0.18f, 0.78f, 0.36f), 116f, 54f,
+                var btn = CreateButton(row.transform, "ÉCLORE", new Color(0.18f, 0.78f, 0.36f), Mathf.Round(78f * u), Mathf.Round(38f * u),
                     () =>
                     {
                         if (ActiveIncubator != null)
@@ -503,6 +505,8 @@ namespace CubicTycoon
                             RefreshIncubatorCardsInPlace();
                         }
                     });
+                var bTxt = btn.GetComponentInChildren<Text>(true);
+                if (bTxt != null) bTxt.fontSize = rm.labelFontPx;
                 btn.gameObject.AddComponent<ForwardDragToScrollRect>();
 
                 _incubatorCards.Add(new IncubatorCardView
@@ -514,6 +518,7 @@ namespace CubicTycoon
                     craftBtnLabel = btn.GetComponentInChildren<Text>()
                 });
             }
+            if (_cardRt != null) PortraitLayoutManager.PolishWindowRetina(_cardRt, rm);
 
             // Helpful Genetics progression tip card at bottom of list (ensures rich scrollable content!)
             var tipCard = new GameObject("Tip_GeneticsProgression", typeof(RectTransform), typeof(Image), typeof(LayoutElement));

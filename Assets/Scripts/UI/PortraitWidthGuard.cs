@@ -133,15 +133,7 @@ namespace CubicTycoon
             bool isPortrait = Screen.width < Screen.height;
             float maxPortraitW = safeAreaCanvasWidth * PORTRAIT_MAX_WIDTH_RATIO;
 
-            if (isPortrait)
-            {
-                return Mathf.Min(CompactWindowScaler.PORTRAIT_LAYOUT_WIDTH, Mathf.Max(280f, maxPortraitW));
-            }
-            else
-            {
-                float target = Mathf.Clamp(preferredDesktopWidth, DESKTOP_MIN_WIDTH, DESKTOP_MAX_WIDTH);
-                return Mathf.Min(target, maxPortraitW);
-            }
+            return CompactWindowScaler.ComputeCompactLogicalWidth(isPortrait, safeAreaCanvasWidth, preferredDesktopWidth);
         }
 
         public static float GetMaxAllowedWidth(RectTransform target, float preferredDesktop = 492f)

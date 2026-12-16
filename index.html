@@ -110,7 +110,7 @@
     <div id="loading-pct">0%</div>
     <div id="error-box"></div>
   </div>
-  <script src="docs/Build/docs.loader.js?v=58"></script>
+  <script src="docs/Build/docs.loader.js?v=59"></script>
   <script>
     const canvas = document.querySelector("#unity-canvas");
     const overlay = document.querySelector("#loading-overlay");
@@ -122,14 +122,14 @@
 
     createUnityInstance(canvas, {
       arguments: [],
-      dataUrl: "docs/Build/docs.data.unityweb?v=58",
-      frameworkUrl: "docs/Build/docs.framework.js.unityweb?v=58",
-      codeUrl: "docs/Build/docs.wasm.unityweb?v=58",
+      dataUrl: "docs/Build/docs.data.unityweb?v=59",
+      frameworkUrl: "docs/Build/docs.framework.js.unityweb?v=59",
+      codeUrl: "docs/Build/docs.wasm.unityweb?v=59",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Magikalus26",
       productName: "Cubic Tycoon World",
-      productVersion: "0.58.0",
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.65)
+      productVersion: "0.59.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2.0)
     }, (progress) => {
       const pct = Math.round(progress * 100);
       barFill.style.width = pct + "%";

@@ -521,16 +521,16 @@ namespace CubicTycoon
             var chestPane = chestWin.Find("ChestPane") as RectTransform;
             if (chestPane != null)
             {
-                chestPane.anchorMin = new Vector2(0.03f, 0.06f);
-                chestPane.anchorMax = new Vector2(0.97f, 0.74f);
+                chestPane.anchorMin = new Vector2(0.05f, 0.06f);
+                chestPane.anchorMax = new Vector2(0.95f, 0.75f);
                 chestPane.offsetMin = Vector2.zero;
                 chestPane.offsetMax = Vector2.zero;
             }
             var tip = chestWin.Find("Tip") as RectTransform;
             if (tip != null)
             {
-                tip.anchorMin = new Vector2(0.03f, 0.78f);
-                tip.anchorMax = new Vector2(0.84f, 0.96f);
+                tip.anchorMin = new Vector2(0.055f, 0.78f);
+                tip.anchorMax = new Vector2(0.80f, 0.95f);
                 tip.offsetMin = Vector2.zero;
                 tip.offsetMax = Vector2.zero;
             }
@@ -670,7 +670,7 @@ namespace CubicTycoon
             _innerVlg.childForceExpandWidth = true;
             _innerVlg.childForceExpandHeight = false;
 
-            // 1. HEADER ROW (INVENTAIRE + Subtitle | TRIER + 60x60 Red FERMER X)
+            // 1. HEADER ROW (INVENTAIRE + full wrapped Subtitle | TRIER + 44pt Red FERMER X)
             GameObject header = new GameObject("HeaderRow", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
             header.transform.SetParent(inner.transform, false);
             _headerLe = header.GetComponent<LayoutElement>();
@@ -688,7 +688,7 @@ namespace CubicTycoon
             titleCol.transform.SetParent(header.transform, false);
             titleCol.GetComponent<LayoutElement>().flexibleWidth = 1f;
             var tcVlg = titleCol.GetComponent<VerticalLayoutGroup>();
-            tcVlg.spacing = 1f;
+            tcVlg.spacing = 2f;
             tcVlg.childAlignment = TextAnchor.MiddleLeft;
             tcVlg.childControlWidth = true;
             tcVlg.childControlHeight = true;
@@ -703,30 +703,27 @@ namespace CubicTycoon
             _titleText.text = "INVENTAIRE";
             _titleText.fontStyle = FontStyle.Bold;
             _titleText.fontSize = 20;
-            _titleText.resizeTextForBestFit = true;
-            _titleText.resizeTextMinSize = 12;
-            _titleText.resizeTextMaxSize = 20;
+            _titleText.resizeTextForBestFit = false;
+            _titleText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _titleText.alignment = TextAnchor.MiddleLeft;
             _titleText.color = new Color(1.0f, 0.96f, 0.82f, 1f);
             _titleText.raycastTarget = false;
-            var tOut = titleGo.AddComponent<Outline>();
-            tOut.effectColor = new Color(0f, 0f, 0f, 0.98f);
-            tOut.effectDistance = new Vector2(2f, -2f);
 
             GameObject subGo = new GameObject("Subtitle", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
-            subGo.transform.SetParent(titleCol.transform, false);
-            subGo.GetComponent<LayoutElement>().minHeight = 16f;
+            subGo.transform.SetParent(inner.transform, false);
+            var subLe = subGo.GetComponent<LayoutElement>();
+            subLe.minHeight = 20f;
+            subLe.preferredHeight = 22f;
             _subtitleText = subGo.GetComponent<Text>();
             _subtitleText.font = font;
             _subtitleText.text = "Glissez un objet vers une machine ou un coffre";
             _subtitleText.fontStyle = FontStyle.Normal;
             _subtitleText.fontSize = 12;
+            _subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _subtitleText.verticalOverflow = VerticalWrapMode.Overflow;
             _subtitleText.alignment = TextAnchor.MiddleLeft;
-            _subtitleText.color = new Color(0.75f, 0.89f, 0.99f, 0.95f);
+            _subtitleText.color = new Color(0.82f, 0.93f, 1.0f, 0.98f);
             _subtitleText.raycastTarget = false;
-            var sSh = subGo.AddComponent<Shadow>();
-            sSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            sSh.effectDistance = new Vector2(1f, -1f);
 
             // TRIER Button
             GameObject sortGo = new GameObject("SortButton", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
@@ -915,7 +912,7 @@ namespace CubicTycoon
             cntGo.transform.SetParent(sGo.transform, false);
             var cntRt = cntGo.GetComponent<RectTransform>();
             cntRt.anchorMin = new Vector2(0.04f, 0.04f);
-            cntRt.anchorMax = new Vector2(0.94f, 0.48f);
+            cntRt.anchorMax = new Vector2(0.90f, 0.46f);
             cntRt.offsetMin = Vector2.zero;
             cntRt.offsetMax = Vector2.zero;
             var cntTxt = cntGo.GetComponent<Text>();
@@ -1005,7 +1002,7 @@ namespace CubicTycoon
             if (_titleText != null)
             {
                 _titleText.text = CurrentMode == InventoryDisplayMode.StandaloneBag
-                    ? $"INVENTAIRE  ({inventory.GetUsedSlotCount()}/{inventory.MaxSlots})"
+                    ? $"INVENTAIRE ({inventory.GetUsedSlotCount()}/{inventory.MaxSlots})"
                     : "INVENTAIRE";
             }
 
@@ -1127,7 +1124,7 @@ namespace CubicTycoon
         }
 
         // ==========================================================
-        // UNIFIED DualWindowContainer LAYOUT + STRICT ClampToSafeArea
+        // UNIFIED DualWindowContainer LAYOUT + STRICT RETINA 1:1
         // ==========================================================
         public void RefreshLayoutNow()
         {
@@ -1135,172 +1132,200 @@ namespace CubicTycoon
 
             var scaler = ResponsiveUIScaler.EnsureInstance();
             var m = scaler.RecalculateMetrics();
+            var rm = PortraitLayoutManager.GetMetrics();
             _lastSafeSize = m.safeAreaSize;
 
             bool isCompactLandscape = m.singleRowInventory && CurrentMode == InventoryDisplayMode.MachineAttached;
-            float spacing = 8f; // Strictly 8px between Machine/Chest/Drawer & Inventory!
+            float u = rm.uiUnit;
+            float spacing = rm.spacing;       // Exact 8 pt
+            float hPad    = rm.padding;       // Exact 12 pt
+            float vPad    = rm.padding;       // Exact 12 pt
+
+            // STRICT RULE: localScale = (1, 1, 1) everywhere!
+            _dualContainerRt.localScale = Vector3.one;
+            _panelRt.localScale = Vector3.one;
             _dualVlg.spacing = spacing;
 
-            // Compact internal padding (10px L/R, 8px T/B)
-            float vPad = 8f;
-            float hPad = 10f;
-            _innerRt.offsetMin = new Vector2(hPad, vPad);
-            _innerRt.offsetMax = new Vector2(-hPad, -vPad);
-            _innerVlg.spacing = 4f;
+            // Generous inner margin so frame border never overlaps slots or text
+            float frameInset = Mathf.Round(6f * u);
+            _innerRt.offsetMin = new Vector2(hPad + frameInset, vPad + frameInset);
+            _innerRt.offsetMax = new Vector2(-(hPad + frameInset), -(vPad + frameInset));
+            _innerVlg.spacing = Mathf.Round(6f * u);
 
-            float headerH = CurrentMode == InventoryDisplayMode.StandaloneBag ? 52f : (isCompactLandscape ? 38f : 44f);
+            // Size Header, Title, Full-Width Subtitle, TRIER & 44pt Red Close (X) in native Retina Canvas units
+            float headerH = Mathf.Round((CurrentMode == InventoryDisplayMode.StandaloneBag ? 44f : 38f) * u);
             _headerLe.minHeight = headerH;
             _headerLe.preferredHeight = headerH;
 
-            float sharedW = m.sharedWidth;
+            if (_titleText != null)
+            {
+                _titleText.fontSize = rm.titleFontPx;
+                _titleText.fontStyle = FontStyle.Bold;
+                _titleText.resizeTextForBestFit = true;
+                _titleText.resizeTextMinSize = Mathf.RoundToInt(12.5f * u);
+                _titleText.resizeTextMaxSize = rm.titleFontPx;
+                var tle = _titleText.GetComponent<LayoutElement>();
+                if (tle != null) { tle.minHeight = Mathf.Round(24f * u); tle.preferredHeight = Mathf.Round(28f * u); }
+            }
+            if (_subtitleText != null)
+            {
+                _subtitleText.fontSize = rm.subtitleFontPx;
+                _subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                var sle = _subtitleText.GetComponent<LayoutElement>();
+                float subH = Mathf.Round(18f * u);
+                if (sle != null) { sle.minHeight = subH; sle.preferredHeight = subH; }
+                _subtitleText.gameObject.SetActive(!isCompactLandscape);
+            }
+            if (_sortButton != null)
+            {
+                var sle = _sortButton.GetComponent<LayoutElement>();
+                if (sle != null)
+                {
+                    sle.minWidth = Mathf.Round(78f * u); sle.preferredWidth = Mathf.Round(78f * u);
+                    sle.minHeight = Mathf.Round(34f * u); sle.preferredHeight = Mathf.Round(34f * u);
+                }
+                var slbl = _sortButton.GetComponentInChildren<Text>(true);
+                if (slbl != null) slbl.fontSize = rm.buttonFontPx;
+            }
+            if (_closeButton != null && _closeButton.GetComponent<LayoutElement>() is LayoutElement cLe)
+            {
+                cLe.minWidth = rm.closeBtnSize; cLe.preferredWidth = rm.closeBtnSize;
+                cLe.minHeight = rm.closeBtnSize; cLe.preferredHeight = rm.closeBtnSize;
+            }
+
+            float sharedW = rm.windowWidth;
             _dualContainerRt.sizeDelta = new Vector2(sharedW, _dualContainerRt.sizeDelta.y);
 
-            const float GRID_SPACING = 6f;
-            float innerW = Mathf.Max(220f, sharedW - hPad * 2f - 4f);
-            ComputeGridMetrics(innerW, m, GRID_SPACING, out int cols, out float cellSize);
+            float gridSpacing = rm.spacing; // 8 pt H & V
+            float gpadPx = Mathf.Round(5f * u);
+            float innerW = Mathf.Max(160f, sharedW - (hPad + frameInset) * 2f - gpadPx * 2f - Mathf.Round(6f * u));
+            ComputeGridMetrics(innerW, rm, gridSpacing, out int cols, out float cellSize);
+
+            float subHeight = (_subtitleText != null && _subtitleText.gameObject.activeSelf) ? (Mathf.Round(18f * u) + _innerVlg.spacing) : 0f;
+            float invChromeH = (vPad + frameInset) * 2f + headerH + subHeight + _innerVlg.spacing + Mathf.Round(10f * u);
 
             if (CurrentMode == InventoryDisplayMode.MachineAttached && _currentMachineCard != null)
             {
-                // Detect if machine card has an active Stage13_StatusRibbon protruding above its top border
                 float extraTop = 0f;
                 var ribbon = _currentMachineCard.Find("Stage13_StatusRibbon");
                 if (ribbon != null && ribbon.gameObject.activeSelf)
-                    extraTop = 48f;
+                    extraTop = Mathf.Round(36f * u);
 
-                float maxBudgetH = Mathf.Max(260f, m.maxDualHeight - extraTop);
+                float maxBudgetH = Mathf.Max(260f, rm.usableHeight * 0.96f - extraTop);
 
-                // Compute desired inventory height
                 int unlockedCount = Mathf.Max(1, inventory.ResourceSlotCapacity);
                 int totalRows = isCompactLandscape ? 1 : Mathf.Max(1, Mathf.CeilToInt((float)unlockedCount / cols));
-                int visibleRows = isCompactLandscape ? 1 : (m.profile == DeviceLayoutProfile.MobilePortrait ? Mathf.Min(totalRows, 3) : Mathf.Min(totalRows, 2));
+                int visibleRows = isCompactLandscape ? 1 : (rm.isPortrait ? Mathf.Min(totalRows, 3) : Mathf.Min(totalRows, 2));
 
-                float invChromeH = vPad * 2f + headerH + _innerVlg.spacing + 10f;
-                float desiredInvH = invChromeH + visibleRows * cellSize + Mathf.Max(0, visibleRows - 1) * GRID_SPACING;
+                float desiredInvH = invChromeH + visibleRows * cellSize + Mathf.Max(0, visibleRows - 1) * gridSpacing;
                 float minInvH = invChromeH + cellSize;
 
-                // Determine natural height of the attached Machine/Chest card
-                float baseMachineH = 380f;
-                if (_savedCards.TryGetValue(_currentMachineCard, out var saved))
-                    baseMachineH = saved.sizeDelta.y;
-                if (_currentMachineCard.name == "ChestWindow")
-                    baseMachineH = isCompactLandscape ? 255f : 320f;
-                else if (_currentOwnerPanel != null && _currentOwnerPanel.name == "CoalGeneratorPanel")
-                    baseMachineH = isCompactLandscape ? 375f : 420f;
-                else if (isCompactLandscape)
-                    baseMachineH = Mathf.Min(baseMachineH, 345f);
-                else if (m.profile == DeviceLayoutProfile.MobilePortrait)
-                    baseMachineH = Mathf.Min(baseMachineH, 430f);
-                else
-                    baseMachineH = Mathf.Min(baseMachineH, 430f);
+                // Measure natural height of the attached Machine/Chest/Drawer card at native Retina width
+                _currentMachineCard.localScale = Vector3.one;
+                var mLe = _currentMachineCard.GetComponent<LayoutElement>();
+                if (mLe == null) mLe = _currentMachineCard.gameObject.AddComponent<LayoutElement>();
+                mLe.minWidth = sharedW;
+                mLe.preferredWidth = sharedW;
 
-                // Fit Machine + Gap + Inventory strictly inside maxBudgetH (<= 78% in Portrait, 100% usableH in Landscape)
+                // Let VLG/CSF cards report their true Retina preferred height; give legacy anchored cards clean Retina height
+                float baseMachineH;
+                if (_currentMachineCard.name == "ChestWindow")
+                {
+                    int chestRows = rm.isPortrait ? 3 : 2;
+                    baseMachineH = Mathf.Round((66f + chestRows * 56f + (chestRows - 1) * 8f + 30f) * u);
+                }
+                else if (_currentMachineCard.GetComponent<VerticalLayoutGroup>() != null)
+                {
+                    _currentMachineCard.sizeDelta = new Vector2(sharedW, _currentMachineCard.sizeDelta.y);
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(_currentMachineCard);
+                    float pref = LayoutUtility.GetPreferredHeight(_currentMachineCard);
+                    baseMachineH = pref > 120f ? pref : Mathf.Round(290f * u);
+                }
+                else
+                {
+                    float fallbackPt = (_currentOwnerPanel != null && _currentOwnerPanel.name == "CoalGeneratorPanel") ? 290f : 275f;
+                    baseMachineH = Mathf.Round((isCompactLandscape ? Mathf.Min(fallbackPt, 230f) : fallbackPt) * u);
+                }
+
                 float machineH = baseMachineH;
                 float invH = desiredInvH;
                 if (machineH + spacing + invH > maxBudgetH)
-                {
                     invH = Mathf.Max(minInvH, maxBudgetH - spacing - machineH);
-                }
                 if (machineH + spacing + invH > maxBudgetH)
-                {
-                    machineH = Mathf.Max(220f, maxBudgetH - spacing - invH);
-                }
+                    machineH = Mathf.Max(Mathf.Round(180f * u), maxBudgetH - spacing - invH);
 
-                // Synchronize EXACT shared width + fitted heights on BOTH Child 0 (Machine) & Child 1 (Inventory)
-                // Keep minWidth <= 320px so PortraitWidthGuard can always fit narrow Portrait screens!
-                var mLe = _currentMachineCard.GetComponent<LayoutElement>();
-                if (mLe == null) mLe = _currentMachineCard.gameObject.AddComponent<LayoutElement>();
-                mLe.minWidth = Mathf.Min(280f, sharedW);
-                mLe.preferredWidth = sharedW;
                 mLe.minHeight = machineH;
                 mLe.preferredHeight = machineH;
                 _currentMachineCard.sizeDelta = new Vector2(sharedW, machineH);
 
-                _panelLe.minWidth = Mathf.Min(280f, sharedW);
+                _panelLe.minWidth = sharedW;
                 _panelLe.preferredWidth = sharedW;
                 _panelLe.minHeight = invH;
                 _panelLe.preferredHeight = invH;
                 _panelRt.sizeDelta = new Vector2(sharedW, invH);
 
-                // Ensure Close (X) button is crisp 48x48 px
-                if (_closeButton != null && _closeButton.GetComponent<LayoutElement>() is LayoutElement closeLe)
-                {
-                    closeLe.minWidth = 48f; closeLe.preferredWidth = 48f;
-                    closeLe.minHeight = 48f; closeLe.preferredHeight = 48f;
-                }
-
-                ConfigureScrollAndGrid(cols, cellSize, GRID_SPACING, isCompactLandscape);
+                ConfigureScrollAndGrid(cols, cellSize, gridSpacing, isCompactLandscape, rm);
 
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_panelRt);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_currentMachineCard);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_dualContainerRt);
 
-                var dualCompact = CompactWindowScaler.EnsureOn(_dualContainerRt.gameObject, sharedW, respectTopHud: true);
+                var dualCompact = CompactWindowScaler.EnsureOn(_dualContainerRt.gameObject, PortraitLayoutManager.LANDSCAPE_WINDOW_PT, respectTopHud: true);
                 if (dualCompact != null) dualCompact.ApplyCompactNow();
             }
             else if (CurrentMode == InventoryDisplayMode.StandaloneBag)
             {
                 int shownCount = Mathf.Max(1, inventory.MaxSlots);
                 int totalRows = Mathf.Max(1, Mathf.CeilToInt((float)shownCount / cols));
-                float invChromeH = vPad * 2f + headerH + _innerVlg.spacing + 10f;
-                float desiredH = invChromeH + totalRows * cellSize + Mathf.Max(0, totalRows - 1) * GRID_SPACING;
-                float panelH = Mathf.Clamp(desiredH, 190f, isCompactLandscape ? 320f : 440f);
+                float desiredH = invChromeH + totalRows * cellSize + Mathf.Max(0, totalRows - 1) * gridSpacing;
+                float maxH = Mathf.Min(rm.usableHeight * 0.90f, Mathf.Round((rm.isPortrait ? 520f : 320f) * u));
+                float panelH = Mathf.Clamp(desiredH, invChromeH + cellSize, maxH);
 
-                _panelLe.minWidth = Mathf.Min(260f, sharedW);
+                _panelLe.minWidth = sharedW;
                 _panelLe.preferredWidth = sharedW;
                 _panelLe.minHeight = panelH;
                 _panelLe.preferredHeight = panelH;
                 _panelRt.sizeDelta = new Vector2(sharedW, panelH);
 
-                if (_closeButton != null && _closeButton.GetComponent<LayoutElement>() is LayoutElement closeLe)
-                {
-                    closeLe.minWidth = 48f; closeLe.preferredWidth = 48f;
-                    closeLe.minHeight = 48f; closeLe.preferredHeight = 48f;
-                }
-
-                ConfigureScrollAndGrid(cols, cellSize, GRID_SPACING, horizontalSingleRow: false);
+                ConfigureScrollAndGrid(cols, cellSize, gridSpacing, horizontalSingleRow: false, rm: rm);
 
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_panelRt);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_dualContainerRt);
-                var dualCompact = CompactWindowScaler.EnsureOn(_dualContainerRt.gameObject, sharedW, respectTopHud: true);
+                var dualCompact = CompactWindowScaler.EnsureOn(_dualContainerRt.gameObject, PortraitLayoutManager.LANDSCAPE_WINDOW_PT, respectTopHud: true);
                 if (dualCompact != null) dualCompact.ApplyCompactNow();
             }
         }
 
-        private void ComputeGridMetrics(float innerW, ResponsiveWindowMetrics m, float spacing, out int cols, out float cellSize)
+        private void ComputeGridMetrics(float innerW, RetinaLayoutMetrics rm, float spacing, out int cols, out float cellSize)
         {
-            // Ergonomic 56x56 .. 64x64 px slots across Portrait (5 cols) & Compact Landscape/PC (7 cols)
-            float minSlot = CompactWindowScaler.MIN_SLOT_SIZE; // 56px
-            float maxCell = m.profile == DeviceLayoutProfile.MobileLandscape ? 60f : CompactWindowScaler.MAX_SLOT_SIZE; // 60px Landscape (fits 7 full unclipped slots!), 64px max elsewhere
-            int maxFit = Mathf.Max(4, Mathf.FloorToInt((innerW + spacing) / (minSlot + spacing)));
-
-            if (m.profile == DeviceLayoutProfile.MobilePortrait)
-                cols = Mathf.Min(5, maxFit);
-            else
-                cols = Mathf.Clamp(maxFit, 6, 7);
-
+            // Strict 1:1 square slots: 56x56 pt in Portrait (5 cols) & Landscape/PC (7 cols)
+            cols = rm.gridColumns;
+            float maxCell = rm.slotSize;
             float rawCell = Mathf.Floor((innerW - spacing * (cols - 1)) / cols);
-            cellSize = Mathf.Clamp(rawCell, minSlot, maxCell);
+            cellSize = Mathf.Clamp(rawCell, Mathf.Round(44f * rm.uiUnit), maxCell);
 
             while (cols > 4 && (cols * cellSize + (cols - 1) * spacing) > innerW + 2f)
             {
                 cols--;
                 rawCell = Mathf.Floor((innerW - spacing * (cols - 1)) / cols);
-                cellSize = Mathf.Clamp(rawCell, minSlot, maxCell);
+                cellSize = Mathf.Clamp(rawCell, Mathf.Round(44f * rm.uiUnit), maxCell);
             }
         }
 
-        private void ConfigureScrollAndGrid(int cols, float cellSize, float spacing, bool horizontalSingleRow)
+        private void ConfigureScrollAndGrid(int cols, float cellSize, float spacing, bool horizontalSingleRow, RetinaLayoutMetrics rm)
         {
             _currentColumns = cols;
             _currentSlotSize = cellSize;
             if (_gridLayout == null || _scrollRect == null || _gridCsf == null) return;
 
+            // Exact 1:1 square slots!
             _gridLayout.cellSize = new Vector2(cellSize, cellSize);
             _gridLayout.spacing = new Vector2(spacing, spacing);
+            int gpad = Mathf.RoundToInt(4f * rm.uiUnit);
+            _gridLayout.padding = new RectOffset(gpad, gpad, gpad, gpad);
 
             if (horizontalSingleRow)
             {
-                // Single wide horizontal row (8..10 visible slots side-by-side + horizontal scroll if >10 unlocked)
                 _gridLayout.startAxis = GridLayoutGroup.Axis.Vertical;
                 _gridLayout.constraint = GridLayoutGroup.Constraint.FixedRowCount;
                 _gridLayout.constraintCount = 1;
@@ -1339,15 +1364,13 @@ namespace CubicTycoon
                 _scrollRect.verticalNormalizedPosition = 1f;
             }
 
-            int fontSz = cellSize >= 60f ? 16 : 15;
+            int fontSz = rm.counterFontPx;
             for (int i = 0; i < _resourceSlotViews.Count; i++)
             {
                 if (_resourceSlotViews[i].countText != null)
                 {
                     _resourceSlotViews[i].countText.fontSize = fontSz;
-                    var o = _resourceSlotViews[i].countText.GetComponent<Outline>() ?? _resourceSlotViews[i].countText.gameObject.AddComponent<Outline>();
-                    o.effectColor = new Color(0f, 0f, 0f, 0.98f);
-                    o.effectDistance = new Vector2(2f, -2f);
+                    _resourceSlotViews[i].countText.fontStyle = FontStyle.Bold;
                 }
             }
         }

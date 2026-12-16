@@ -196,19 +196,22 @@ namespace CubicTycoon
             RectTransform win = stationPanelRoot.transform.GetChild(0) as RectTransform;
             if (win == null) return;
 
-            bool isPortrait = Screen.height > Screen.width;
+            var rm = PortraitLayoutManager.GetMetrics();
+            float u = rm.uiUnit;
+            bool isPortrait = rm.isPortrait;
 
-            // Ensure UpgradeStation uses CompactWindowScaler with a balanced compact height
-            var cws = CompactWindowScaler.EnsureOn(win.gameObject, 520f, true);
+            // Ensure UpgradeStation uses CompactWindowScaler with native Retina sizeDelta (localScale = 1,1,1!)
+            var cws = CompactWindowScaler.EnsureOn(win.gameObject, PortraitLayoutManager.LANDSCAPE_WINDOW_PT, true);
+            win.localScale = Vector3.one;
 
-            float winH = isPortrait ? 520f : 356f;
-            win.sizeDelta = new Vector2(isPortrait ? 376f : 520f, winH);
+            float winH = Mathf.Min(rm.usableHeight * 0.90f, Mathf.Round((isPortrait ? 520f : 330f) * u));
+            win.sizeDelta = new Vector2(rm.windowWidth, winH);
 
-            // 1. Header Title & 48x48 red Close (X) button
+            // 1. Header Title (17pt Bold) & 44x44pt red Close (X) button
             var titleTr = win.Find("Title") as RectTransform;
             if (titleTr != null)
             {
-                titleTr.anchorMin = new Vector2(0.03f, 0.885f);
+                titleTr.anchorMin = new Vector2(0.04f, 0.885f);
                 titleTr.anchorMax = new Vector2(0.84f, 0.985f);
                 titleTr.offsetMin = Vector2.zero;
                 titleTr.offsetMax = Vector2.zero;
@@ -217,10 +220,10 @@ namespace CubicTycoon
                 {
                     tt.text = "STATION D'AMÉLIORATION";
                     tt.fontStyle = FontStyle.Bold;
-                    tt.fontSize = 19;
+                    tt.fontSize = rm.titleFontPx;
                     tt.resizeTextForBestFit = true;
-                    tt.resizeTextMinSize = 14;
-                    tt.resizeTextMaxSize = 20;
+                    tt.resizeTextMinSize = Mathf.RoundToInt(13f * u);
+                    tt.resizeTextMaxSize = rm.titleFontPx;
                     tt.alignment = TextAnchor.MiddleLeft;
                     tt.horizontalOverflow = HorizontalWrapMode.Wrap;
                     tt.verticalOverflow = VerticalWrapMode.Truncate;
@@ -235,16 +238,16 @@ namespace CubicTycoon
                     crt.anchorMin = new Vector2(1f, 1f);
                     crt.anchorMax = new Vector2(1f, 1f);
                     crt.pivot = new Vector2(1f, 1f);
-                    crt.sizeDelta = new Vector2(48f, 48f);
-                    crt.anchoredPosition = new Vector2(-8f, -6f);
+                    crt.sizeDelta = new Vector2(rm.closeBtnSize, rm.closeBtnSize);
+                    crt.anchoredPosition = new Vector2(-Mathf.Round(10f * u), -Mathf.Round(8f * u));
                 }
             }
 
             // 2. Two active tabs ("COFFRES" | "DISQUES AE") cleanly spanning the header row
             if (tabButtons != null && tabButtons.Length >= 2)
             {
-                ConfigureStationTab(tabButtons[0], "COFFRES",    0.03f, 0.49f);
-                ConfigureStationTab(tabButtons[1], "DISQUES AE", 0.51f, 0.97f);
+                ConfigureStationTab(tabButtons[0], "COFFRES",    0.04f, 0.49f, rm);
+                ConfigureStationTab(tabButtons[1], "DISQUES AE", 0.51f, 0.96f, rm);
             }
 
             // 3. Page bounds cleanly below tabs
@@ -256,8 +259,8 @@ namespace CubicTycoon
                     var prt = tabPages[i].GetComponent<RectTransform>();
                     if (prt != null)
                     {
-                        prt.anchorMin = new Vector2(0.025f, 0.03f);
-                        prt.anchorMax = new Vector2(0.975f, 0.745f);
+                        prt.anchorMin = new Vector2(0.035f, 0.035f);
+                        prt.anchorMax = new Vector2(0.965f, 0.745f);
                         prt.offsetMin = Vector2.zero;
                         prt.offsetMax = Vector2.zero;
                     }
@@ -284,11 +287,11 @@ namespace CubicTycoon
                         card.offsetMin = Vector2.zero;
                         card.offsetMax = Vector2.zero;
 
-                        SetAnchorRect(card.Find("Icon"),  0.02f, 0.14f, 0.22f, 0.86f);
+                        SetAnchorRect(card.Find("Icon"),  0.03f, 0.14f, 0.22f, 0.86f);
                         SetAnchorRect(card.Find("Title"), 0.24f, 0.66f, 0.70f, 0.94f);
                         SetAnchorRect(card.Find("Desc"),  0.24f, 0.36f, 0.70f, 0.66f);
                         SetAnchorRect(card.Find("Cost"),  0.24f, 0.06f, 0.70f, 0.36f);
-                        SetAnchorRect(card.Find("Craft"), 0.72f, 0.22f, 0.97f, 0.78f);
+                        SetAnchorRect(card.Find("Craft"), 0.72f, 0.22f, 0.96f, 0.78f);
                     }
                     else
                     {
@@ -309,10 +312,10 @@ namespace CubicTycoon
                     var icoImg = card.Find("Icon")?.GetComponent<Image>();
                     if (icoImg != null) icoImg.preserveAspect = true;
 
-                    FormatCardText(card.Find("Title"), 14, 12, 15, FontStyle.Bold, isPortrait ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
-                    var descTxt = FormatCardText(card.Find("Desc"), 12, 12, 13, FontStyle.Bold, isPortrait ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+                    FormatCardText(card.Find("Title"), Mathf.RoundToInt(13.5f * u), Mathf.RoundToInt(11f * u), Mathf.RoundToInt(14.5f * u), FontStyle.Bold, isPortrait ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+                    var descTxt = FormatCardText(card.Find("Desc"), Mathf.RoundToInt(11.5f * u), Mathf.RoundToInt(10f * u), Mathf.RoundToInt(12.5f * u), FontStyle.Bold, isPortrait ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
                     if (descTxt != null && cardIdx < shortDescs.Length) descTxt.text = shortDescs[cardIdx];
-                    FormatCardText(card.Find("Cost"), 12, 12, 13, FontStyle.Bold, isPortrait ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+                    FormatCardText(card.Find("Cost"), Mathf.RoundToInt(11.5f * u), Mathf.RoundToInt(10f * u), Mathf.RoundToInt(12.5f * u), FontStyle.Bold, isPortrait ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
 
                     var craftTr = card.Find("Craft");
                     if (craftTr != null)
@@ -322,10 +325,10 @@ namespace CubicTycoon
                         {
                             bt.text = "CRÉER";
                             bt.fontStyle = FontStyle.Bold;
-                            bt.fontSize = 14;
+                            bt.fontSize = rm.buttonFontPx;
                             bt.resizeTextForBestFit = true;
-                            bt.resizeTextMinSize = 12;
-                            bt.resizeTextMaxSize = 15;
+                            bt.resizeTextMinSize = Mathf.RoundToInt(11f * u);
+                            bt.resizeTextMaxSize = rm.buttonFontPx;
                             bt.horizontalOverflow = HorizontalWrapMode.Wrap;
                             bt.verticalOverflow = VerticalWrapMode.Truncate;
                         }
@@ -356,10 +359,10 @@ namespace CubicTycoon
                     {
                         t.text = catNames[i];
                         t.fontStyle = FontStyle.Bold;
-                        t.fontSize = 14;
+                        t.fontSize = rm.buttonFontPx;
                         t.resizeTextForBestFit = true;
-                        t.resizeTextMinSize = 12;
-                        t.resizeTextMaxSize = 15;
+                        t.resizeTextMinSize = Mathf.RoundToInt(11f * u);
+                        t.resizeTextMaxSize = rm.buttonFontPx;
                         t.verticalOverflow = VerticalWrapMode.Truncate;
                     }
                 }
@@ -368,7 +371,7 @@ namespace CubicTycoon
             cws.ApplyCompactNow();
         }
 
-        private static void ConfigureStationTab(Button btn, string label, float xMin, float xMax)
+        private static void ConfigureStationTab(Button btn, string label, float xMin, float xMax, RetinaLayoutMetrics rm)
         {
             if (btn == null) return;
             var rt = btn.GetComponent<RectTransform>();
@@ -384,10 +387,10 @@ namespace CubicTycoon
             {
                 t.text = label;
                 t.fontStyle = FontStyle.Bold;
-                t.fontSize = 15;
+                t.fontSize = rm.buttonFontPx;
                 t.resizeTextForBestFit = true;
-                t.resizeTextMinSize = 12;
-                t.resizeTextMaxSize = 16;
+                t.resizeTextMinSize = Mathf.RoundToInt(11f * rm.uiUnit);
+                t.resizeTextMaxSize = rm.buttonFontPx;
                 t.verticalOverflow = VerticalWrapMode.Truncate;
             }
         }

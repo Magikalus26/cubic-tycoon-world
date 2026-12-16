@@ -85,30 +85,38 @@ namespace CubicTycoon
         public void ApplyResponsiveChestGrid()
         {
             if (chestPanelRoot == null) return;
+            var rm = PortraitLayoutManager.GetMetrics();
             if (_chestGrid == null)
             {
                 var cp = chestPanelRoot.transform.Find("ChestWindow/ChestPane");
                 if (cp == null) cp = InventoryUI.Instance?.ActiveMachineCardRect?.Find("ChestPane");
                 if (cp != null) _chestGrid = cp.GetComponentInChildren<GridLayoutGroup>(true);
             }
-            if (_chestGrid == null) return;
+            if (_chestGrid != null)
+            {
+                _chestGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                _chestGrid.constraintCount = rm.gridColumns; // 5 Portrait, 7 Landscape
+                _chestGrid.cellSize = new Vector2(rm.slotSize, rm.slotSize); // Exact 1:1 square (56x56 pt)!
+                _chestGrid.spacing = new Vector2(rm.spacing, rm.spacing);    // Uniform 8 pt spacing
+                _chestGrid.childAlignment = TextAnchor.UpperCenter;
+            }
 
-            bool isPortrait = Screen.width < Screen.height;
-            _chestGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            _chestGrid.constraintCount = isPortrait ? 5 : 7;
-            _chestGrid.cellSize = isPortrait ? new Vector2(58f, 58f) : new Vector2(60f, 60f);
-            _chestGrid.spacing = new Vector2(6f, 6f);
-            _chestGrid.childAlignment = TextAnchor.UpperCenter;
+            if (chestHeaderText != null)
+            {
+                chestHeaderText.fontSize = rm.titleFontPx;
+                chestHeaderText.fontStyle = FontStyle.Bold;
+            }
 
-            // Enforce 80% icon fill & 16pt bold counter with 2px black outline on every chest slot!
+            // Enforce 80% preserveAspect icon fill & Retina TMP SDF counters on every chest slot!
             if (chestSlotIcons != null)
             {
                 for (int i = 0; i < chestSlotIcons.Length; i++)
                 {
                     if (chestSlotIcons[i] == null) continue;
+                    chestSlotIcons[i].preserveAspect = true;
                     var rt = chestSlotIcons[i].rectTransform;
-                    rt.anchorMin = new Vector2(0.10f, 0.10f);
-                    rt.anchorMax = new Vector2(0.90f, 0.90f);
+                    rt.anchorMin = new Vector2(0.12f, 0.12f);
+                    rt.anchorMax = new Vector2(0.88f, 0.88f);
                     rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
                 }
             }
@@ -118,13 +126,13 @@ namespace CubicTycoon
                 {
                     if (chestSlotCounts[i] == null) continue;
                     chestSlotCounts[i].fontStyle = FontStyle.Bold;
-                    chestSlotCounts[i].fontSize = 16;
+                    chestSlotCounts[i].fontSize = rm.counterFontPx;
                     chestSlotCounts[i].alignment = TextAnchor.LowerRight;
-                    var o = chestSlotCounts[i].GetComponent<Outline>() ?? chestSlotCounts[i].gameObject.AddComponent<Outline>();
-                    o.effectColor = new Color(0f, 0f, 0f, 0.98f);
-                    o.effectDistance = new Vector2(2f, -2f);
                 }
             }
+
+            Transform win = InventoryUI.Instance?.ActiveMachineCardRect ?? chestPanelRoot.transform.Find("ChestWindow");
+            if (win != null) PortraitLayoutManager.PolishWindowRetina(win, rm);
         }
 
         public void OpenChest(StorageChest chest)

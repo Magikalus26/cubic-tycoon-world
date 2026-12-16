@@ -336,20 +336,22 @@ namespace CubicTycoon
                 rt.pivot = new Vector2(0.5f, 0.5f);
                 rt.anchoredPosition = Vector2.zero;
 
-                var compact = CompactWindowScaler.EnsureOn(go, isSkillWindow ? 496f : 512f, respectTopHud: true);
+                var rm = PortraitLayoutManager.GetMetrics();
+                var compact = CompactWindowScaler.EnsureOn(go, isSkillWindow ? 484f : 496f, respectTopHud: true);
+                rt.localScale = Vector3.one;
                 if (go.activeInHierarchy && compact != null)
                 {
                     compact.ApplyCompactNow();
                 }
                 else
                 {
-                    float targetW = CompactWindowScaler.ComputeCompactLogicalWidth(IsPortrait, canvasW * safeRatioW, isSkillWindow ? 496f : 512f);
-                    float targetH = IsPortrait ? 560f : 400f;
+                    float targetW = CompactWindowScaler.ComputeCompactLogicalWidth(IsPortrait, canvasW * safeRatioW, isSkillWindow ? 484f : 496f);
+                    float targetH = Mathf.Min(rm.usableHeight * 0.90f, Mathf.Round((IsPortrait ? 540f : 330f) * rm.uiUnit));
                     rt.sizeDelta = new Vector2(targetW, targetH);
                 }
             }
 
-            // Compact centered cards (SettingsCard, PauseCard): strictly within 460..500 px compact ceiling
+            // Compact centered cards (SettingsCard, PauseCard): strictly within 460..500 pt compact ceiling (localScale = 1,1,1)
             string[] compactCards = { "SettingsCard", "PauseCard" };
             for (int i = 0; i < compactCards.Length; i++)
             {
@@ -357,10 +359,12 @@ namespace CubicTycoon
                 if (go == null) continue;
                 var rt = go.GetComponent<RectTransform>();
                 if (rt == null || !Mathf.Approximately(rt.anchorMin.x, rt.anchorMax.x)) continue;
-                float wantW = compactCards[i] == "SettingsCard" ? 488f : 464f;
+                float wantW = compactCards[i] == "SettingsCard" ? 484f : 464f;
+                rt.localScale = Vector3.one;
+                var rm = PortraitLayoutManager.GetMetrics();
                 var csc = CompactWindowScaler.EnsureOn(go, wantW, respectTopHud: true);
                 if (go.activeInHierarchy && csc != null) csc.ApplyCompactNow();
-                else rt.sizeDelta = new Vector2(CompactWindowScaler.ComputeCompactLogicalWidth(IsPortrait, canvasW * safeRatioW, wantW), Mathf.Min(420f, maxH));
+                else rt.sizeDelta = new Vector2(CompactWindowScaler.ComputeCompactLogicalWidth(IsPortrait, canvasW * safeRatioW, wantW), Mathf.Min(Mathf.Round(360f * rm.uiUnit), maxH));
             }
 
             // Clamp all modal windows strictly inside SafeArea below top HUD bar via ResponsiveUIScaler
