@@ -47,12 +47,12 @@ namespace CubicTycoon
                 ? settingsPanelRoot.transform.GetChild(0)
                 : settingsPanelRoot.transform;
 
-            // Keep SettingsCard width responsive & strictly guarded by PortraitWidthGuard!
+            // Keep SettingsCard width compact & Retina-sharp via CompactWindowScaler
             var cardRt = cardRoot as RectTransform;
             if (cardRt != null)
             {
                 cardRt.sizeDelta = new Vector2(Mathf.Min(cardRt.sizeDelta.x > 100f ? cardRt.sizeDelta.x : 700f, 700f), Mathf.Max(cardRt.sizeDelta.y, 640f));
-                PortraitWidthGuard.EnsureOn(cardRoot.gameObject, 700f, respectTopHud: false);
+                CompactWindowScaler.EnsureOn(cardRoot.gameObject, 484f, respectTopHud: false);
             }
 
             var vlg = cardRoot.GetComponent<VerticalLayoutGroup>();

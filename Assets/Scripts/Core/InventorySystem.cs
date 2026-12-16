@@ -146,13 +146,10 @@ namespace CubicTycoon
 
             if (SkillTreeManager.IsAnyMenuOpen) return;
 
-            if (!PlayerMining.IsWrenchConsumingDigitKeys)
-            {
-                if (kb.digit1Key.wasPressedThisFrame) SelectSlot(0);
-                else if (kb.digit2Key.wasPressedThisFrame) SelectSlot(1);
-                else if (kb.digit3Key.wasPressedThisFrame) SelectSlot(2);
-                else if (kb.digit4Key.wasPressedThisFrame) SelectSlot(3);
-            }
+            if (kb.digit1Key.wasPressedThisFrame) SelectSlot(0);
+            else if (kb.digit2Key.wasPressedThisFrame) SelectSlot(1);
+            else if (kb.digit3Key.wasPressedThisFrame) SelectSlot(2);
+            else if (kb.digit4Key.wasPressedThisFrame) SelectSlot(3);
         }
 
         public void ToggleBackpack()
@@ -953,9 +950,6 @@ namespace CubicTycoon
                 case ResourceType.Building_RoostSingle:
                 case ResourceType.Building_RoostBreeder:
                 case ResourceType.Building_RoostCollector:
-                case ResourceType.Building_FluxPlug:
-                case ResourceType.Building_FluxPoint:
-                case ResourceType.Building_FluxController:
                 case ResourceType.Building_CoalFurnace:
                 case ResourceType.Building_WoodCutter:
                 case ResourceType.Building_StoneCutter:

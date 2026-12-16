@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 7910682601591917495}
   - component: {fileID: 8273241495246338783}
   - component: {fileID: 6905153167409189382}
-  - component: {fileID: 1017218332387449521}
   - component: {fileID: 8039564555457625096}
   - component: {fileID: 6732788542894134754}
   - component: {fileID: 1869951423739765425}
@@ -97,48 +96,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &1017218332387449521
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 105173547408150308}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ea1efb4ef0fe162469594b2a5d688b67, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.NetworkNodeComponent
-  customDisplayName: 
-  scanAdjacentBlock: 0
-  isGlobalEnergyBattery: 0
-  itemBinding:
-    networkId: 
-    subNetworkId: 
-    channelId: 
-    mode: 0
-    filterEnabled: 0
-    filterResource: 3
-    fluidFilter: Eau
-    priority: 5
-  energyBinding:
-    networkId: 
-    subNetworkId: 
-    channelId: 
-    mode: 0
-    filterEnabled: 0
-    filterResource: 3
-    fluidFilter: Eau
-    priority: 5
-  fluidBinding:
-    networkId: 
-    subNetworkId: 
-    channelId: 
-    mode: 0
-    filterEnabled: 0
-    filterResource: 3
-    fluidFilter: Eau
-    priority: 5
 --- !u!114 &8039564555457625096
 MonoBehaviour:
   m_ObjectHideFlags: 0

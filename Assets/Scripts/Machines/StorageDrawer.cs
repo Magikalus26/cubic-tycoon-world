@@ -152,7 +152,7 @@ namespace CubicTycoon
     ///   (including translucent reflective Glass, Stone, Sand, Gravel, Wood, Coal, Copper, Iron, Steel, Diamond)
     ///   directly from its HUD without any extra workbench!
     /// </summary>
-    public class StorageDrawer : NetworkMachineBase, IItemContainer
+    public class StorageDrawer : FactoryMachineBase, IItemContainer
     {
         public const int BASE_CAPACITY    = 80;
         public const int COPPER_CAPACITY  = 1000;

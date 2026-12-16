@@ -93,7 +93,6 @@ namespace CubicTycoon
         public UpgradeStation CurrentStation => _currentStation;
         public ElectricFurnace CurrentFurnace => _currentFurnace;
         public PowerGenerator CurrentGenerator => _currentGenerator;
-        public FluxNode CurrentFlux => _currentFlux;
         public OreCrusher CurrentCrusher => _currentCrusher;
         public AutoSawmill CurrentSawmill => _currentSawmill;
         public RoostSingle CurrentRoostSingle => _currentRoostSingle;
@@ -109,30 +108,11 @@ namespace CubicTycoon
         public Transform heldChickenPivot;
         public GameObject[] heldChickenVisuals;
 
-        [Header("Held 3D LaserWrench & End-Game WifiRemote FPS Viewmodels")]
-        public Transform heldLaserWrenchVisual;
-        public Renderer wrenchIndicatorRenderer;
-        public Transform heldWifiRemoteVisual;
-        public Renderer wifiRemoteScreenRenderer;
-
-        public static bool IsWrenchConsumingDigitKeys { get; private set; }
-        public LaserNode CurrentLaserNode => _currentLaserNode;
-        public LaserNode SelectedLaserNodeA => _selectedLaserNodeA;
-
-        private LaserNode _currentLaserNode;
-        private LaserNode _selectedLaserNodeA;
-        private LaserNodeMode _wrenchIndicatorMode = LaserNodeMode.Extract;
-        private LaserWrenchHUD _laserWrenchHUD;
-        private MaterialPropertyBlock _toolMpb;
-        private static readonly int ToolBaseColorId = Shader.PropertyToID("_BaseColor");
-        private static readonly int ToolEmissionColorId = Shader.PropertyToID("_EmissionColor");
-
         private ResourceNode _currentTarget;
         private StorageChest _currentChest;
         private UpgradeStation _currentStation;
         private ElectricFurnace _currentFurnace;
         private PowerGenerator _currentGenerator;
-        private FluxNode _currentFlux;
         private OreCrusher _currentCrusher;
         private AutoSawmill _currentSawmill;
         private RoostSingle _currentRoostSingle;
@@ -193,20 +173,11 @@ namespace CubicTycoon
             if (mobileTouchHUD == null) mobileTouchHUD = FindAnyObjectByType<MobileTouchHUD>();
             if (interactOpenButton == null && mobileTouchHUD != null)
                 interactOpenButton = mobileTouchHUD.interactButton;
-            _toolMpb = new MaterialPropertyBlock();
-            _laserWrenchHUD = LaserWrenchHUD.EnsureOnSafeArea(this);
-            LogisticsNetworkManager.OnWifiRemoteStateChanged += HandleWifiRemoteVisualState;
-            UpdateWrenchIndicatorVisual();
-            UpdateWifiRemoteScreenVisual();
 
             if (interactOpenButton != null)
             {
                 interactOpenButton.onClick.RemoveAllListeners();
-                interactOpenButton.onClick.AddListener(() =>
-                {
-                    if (IsHoldingWifiRemote()) ToggleWifiRemoteAction();
-                    else OpenCurrentInteractiveTarget();
-                });
+                interactOpenButton.onClick.AddListener(() => OpenCurrentInteractiveTarget());
             }
 
             if (pickaxeRoot != null)
@@ -223,8 +194,6 @@ namespace CubicTycoon
 
         private void OnDestroy()
         {
-            LogisticsNetworkManager.OnWifiRemoteStateChanged -= HandleWifiRemoteVisualState;
-            IsWrenchConsumingDigitKeys = false;
             if (inventory != null)
             {
                 inventory.OnSelectedSlotChanged -= HandleSlotChanged;
@@ -237,44 +206,17 @@ namespace CubicTycoon
             RefreshHeldItemVisual();
         }
 
-        public bool IsHoldingLaserWrench()
-        {
-            return inventory != null && !inventory.IsPickaxeEquipped &&
-                   inventory.TryGetHeldItem(out ResourceType held) && held == ResourceType.LaserWrench;
-        }
-
-        public bool IsHoldingWifiRemote()
-        {
-            return inventory != null && !inventory.IsPickaxeEquipped &&
-                   inventory.TryGetHeldItem(out ResourceType held) && held == ResourceType.WifiRemote;
-        }
-
         public void RefreshHeldItemVisual()
         {
             ResourceType cardType = ResourceType.Wood;
             bool holdingCard = inventory != null && inventory.IsHoldingUpgradeCard(out cardType);
             ResourceType heldItem = ResourceType.Wood;
             bool hasHeld = inventory != null && !inventory.IsPickaxeEquipped && inventory.TryGetHeldItem(out heldItem);
-            bool holdingWrench = !holdingCard && hasHeld && heldItem == ResourceType.LaserWrench;
-            bool holdingWifi = !holdingCard && hasHeld && heldItem == ResourceType.WifiRemote;
-            bool holdingChicken = !holdingCard && !holdingWrench && !holdingWifi && hasHeld && ResourceNode.IsChicken(heldItem);
-            bool showPickaxe = !holdingCard && !holdingChicken && !holdingWrench && !holdingWifi && (inventory == null || inventory.IsPickaxeEquipped);
+            bool holdingChicken = !holdingCard && hasHeld && ResourceNode.IsChicken(heldItem);
+            bool showPickaxe = !holdingCard && !holdingChicken && (inventory == null || inventory.IsPickaxeEquipped);
 
             if (pickaxeRoot != null)
                 pickaxeRoot.gameObject.SetActive(showPickaxe);
-
-            if (heldLaserWrenchVisual != null)
-                heldLaserWrenchVisual.gameObject.SetActive(holdingWrench);
-            if (heldWifiRemoteVisual != null)
-                heldWifiRemoteVisual.gameObject.SetActive(holdingWifi);
-
-            if (!holdingWrench && _selectedLaserNodeA != null)
-            {
-                _selectedLaserNodeA.SetSelectedAsPointA(false);
-                _selectedLaserNodeA = null;
-            }
-            if (holdingWrench) UpdateWrenchIndicatorVisual();
-            if (holdingWifi) UpdateWifiRemoteScreenVisual();
 
             if (heldCardPivot != null)
                 heldCardPivot.gameObject.SetActive(holdingCard);
@@ -308,21 +250,14 @@ namespace CubicTycoon
             bool placing = placementController != null && placementController.IsPlacing;
             if (SkillTreeManager.IsAnyMenuOpen || placing)
             {
-                IsWrenchConsumingDigitKeys = false;
                 if (targetHudRoot != null && targetHudRoot.activeSelf) targetHudRoot.SetActive(false);
                 if (mobileTouchHUD != null)
                     mobileTouchHUD.SetInteractTargetState(false, "INTERAGIR", new Color(0.22f, 0.92f, 1f, 1f));
-                if (_laserWrenchHUD != null)
-                    _laserWrenchHUD.UpdateState(false, null, _selectedLaserNodeA);
                 UpdateToastAnimation();
                 return;
             }
 
             UpdateTargetDetection();
-            bool holdingWrench = IsHoldingLaserWrench();
-            IsWrenchConsumingDigitKeys = holdingWrench && _currentLaserNode != null;
-            if (_laserWrenchHUD != null)
-                _laserWrenchHUD.UpdateState(holdingWrench, _currentLaserNode, _selectedLaserNodeA);
             HandleMineInput();
             UpdatePickaxeMotion();
             UpdateToastAnimation();
@@ -340,39 +275,17 @@ namespace CubicTycoon
                 Vector3 camFwd = playerCamera.transform.forward;
                 Ray ray = new Ray(camPos, camFwd);
 
-                // 0. Check for interactive buildings & LaserNodes within 5.0m first
+                // 0. Check for interactive buildings within 5.0m first
                 int interactHits = Physics.SphereCastNonAlloc(
                     ray, sphereCastRadius, _sphereHits, 5.0f, mineableLayers, QueryTriggerInteraction.Collide);
                 float bestInteractDist = float.MaxValue;
-                bool foundLaserNode = false;
                 for (int i = 0; i < interactHits; i++)
                 {
                     Collider col = _sphereHits[i].collider;
                     if (col == null || col.transform.IsChildOf(transform)) continue;
                     float d = _sphereHits[i].distance;
+                    if (d >= bestInteractDist) continue;
 
-                    LaserNode laserNode = col.GetComponentInParent<LaserNode>() ?? col.GetComponentInChildren<LaserNode>();
-                    if (laserNode != null)
-                    {
-                        if (!foundLaserNode || d < bestInteractDist)
-                        {
-                            foundLaserNode = true;
-                            bestInteractDist = d;
-                            ClearInteractiveTargets();
-                            _currentLaserNode = laserNode;
-                        }
-                        continue;
-                    }
-                    if (foundLaserNode || d >= bestInteractDist) continue;
-
-                    FluxNode flux = col.GetComponentInParent<FluxNode>() ?? col.GetComponentInChildren<FluxNode>();
-                    if (flux != null)
-                    {
-                        bestInteractDist = d;
-                        ClearInteractiveTargets();
-                        _currentFlux = flux;
-                        continue;
-                    }
                     StorageChest chest = col.GetComponentInParent<StorageChest>() ?? col.GetComponentInChildren<StorageChest>();
                     if (chest != null)
                     {
@@ -581,13 +494,7 @@ namespace CubicTycoon
             bool holdingDismantleTool = inventory == null || inventory.CanDismantleWithCurrentTool();
             if (mobileTouchHUD != null)
             {
-                if (IsHoldingWifiRemote())
-                {
-                    bool on = LogisticsNetworkManager.IsWifiRemoteActive;
-                    mobileTouchHUD.SetInteractTargetState(true, on ? "WI-FI\nACTIF" : "WI-FI\nACTIVER",
-                        on ? new Color(0.24f, 0.96f, 0.62f, 1f) : new Color(0.22f, 0.92f, 1f, 1f));
-                }
-                else if (TryGetInteractiveTargetInfo(out string actionLabel, out Color accentColor))
+                if (TryGetInteractiveTargetInfo(out string actionLabel, out Color accentColor))
                     mobileTouchHUD.SetInteractTargetState(true, actionLabel, accentColor);
                 else
                     mobileTouchHUD.SetInteractTargetState(false, "INTERAGIR", new Color(0.22f, 0.92f, 1f, 1f));
@@ -601,26 +508,16 @@ namespace CubicTycoon
 
             if (targetHudRoot != null)
             {
-                bool show = _currentLaserNode != null || HasAnyInteractiveTarget || _currentDismantle != null || _currentTarget != null;
+                bool show = HasAnyInteractiveTarget || _currentDismantle != null || _currentTarget != null;
                 if (targetHudRoot.activeSelf != show) targetHudRoot.SetActive(show);
                 if (show)
                 {
-                    if (_currentLaserNode != null && IsHoldingLaserWrench())
-                    {
-                        if (targetNameText != null) targetNameText.text = _currentLaserNode.GetInteractionPrompt();
-                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1.0f;
-                    }
-                    else if (_currentDismantle != null && !_currentDismantle.IsDismantled && holdingDismantleTool)
+                    if (_currentDismantle != null && !_currentDismantle.IsDismantled && holdingDismantleTool)
                     {
                         if (targetNameText != null)
                             targetNameText.text = $"{_currentDismantle.DisplayName}  {_currentDismantle.currentHealth}/{_currentDismantle.maxHealth}  [MINE: Démonter • E: Ouvrir]";
                         if (targetHealthFill != null)
                             targetHealthFill.fillAmount = (float)_currentDismantle.currentHealth / Mathf.Max(1, _currentDismantle.maxHealth);
-                    }
-                    else if (_currentFlux != null)
-                    {
-                        if (targetNameText != null) targetNameText.text = _currentFlux.GetInteractionPrompt();
-                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1.0f;
                     }
                     else if (_currentFurnace != null)
                     {
@@ -778,8 +675,7 @@ namespace CubicTycoon
             if (_currentDrawer != null)            { shortLabel = _currentDrawer.isFramed ? "DRAWER\nENCADRÉ" : "OUVRIR\nDRAWER"; accentColor = gold; return true; }
             if (_currentRoostCollector != null) { shortLabel = "COLLECTEUR"; accentColor = gold; return true; }
             if (_currentGenerator != null)      { shortLabel = "GÉNÉRATEUR"; accentColor = gold; return true; }
-            if (_currentFlux != null)           { shortLabel = "RÉSEAU\nFLUX"; accentColor = cyan; return true; }
-            if (_currentAEController != null)   { shortLabel = "RÉSEAU\nAE2"; accentColor = cyan; return true; }
+            if (_currentAEController != null)   { shortLabel = "CONTRÔLEUR\nAE2"; accentColor = cyan; return true; }
             if (_currentAEDriveBay != null)     { shortLabel = "BAIE\nDISQUES"; accentColor = cyan; return true; }
             if (_currentAETerminal != null)     { shortLabel = "TERMINAL\nAE2"; accentColor = cyan; return true; }
             if (_currentAEImportBus != null)    { shortLabel = "BUS\nIMPORT"; accentColor = warm; return true; }
@@ -792,7 +688,7 @@ namespace CubicTycoon
         }
 
         private bool HasAnyInteractiveTarget =>
-            _currentFlux != null || _currentChest != null || _currentStation != null || _currentFurnace != null ||
+            _currentChest != null || _currentStation != null || _currentFurnace != null ||
             _currentGenerator != null || _currentCrusher != null || _currentSawmill != null ||
             _currentRoostSingle != null || _currentRoostBreeder != null || _currentRoostCollector != null ||
             _currentAEDriveBay != null || _currentAETerminal != null || _currentAEController != null ||
@@ -802,8 +698,6 @@ namespace CubicTycoon
 
         private void ClearInteractiveTargets()
         {
-            _currentLaserNode = null;
-            _currentFlux = null;
             _currentChest = null;
             _currentStation = null;
             _currentFurnace = null;
@@ -838,8 +732,6 @@ namespace CubicTycoon
 
         private GameObject GetCurrentInteractiveGameObject()
         {
-            if (_currentLaserNode != null) return _currentLaserNode.gameObject;
-            if (_currentFlux != null) return _currentFlux.gameObject;
             if (_currentChest != null) return _currentChest.gameObject;
             if (_currentStation != null) return _currentStation.gameObject;
             if (_currentFurnace != null) return _currentFurnace.gameObject;
@@ -903,63 +795,6 @@ namespace CubicTycoon
             }
 
             Keyboard kb = Keyboard.current;
-
-            // Dedicated LaserWrench controls (PC keyboard + Left-Click):
-            // 1 / E -> MODE ENTRÉE (Orange) | 2 / R -> MODE SORTIE (Bleu Cyan) | Left Click -> RELIER (A -> B)
-            if (IsHoldingLaserWrench())
-            {
-                if (kb != null)
-                {
-                    if ((kb.eKey.wasPressedThisFrame || (kb.digit1Key.wasPressedThisFrame && _currentLaserNode != null)) && _cooldownTimer <= 0f)
-                    {
-                        LaserWrenchSetMode(LaserNodeMode.Insert);
-                        return;
-                    }
-                    if ((kb.rKey.wasPressedThisFrame || (kb.digit2Key.wasPressedThisFrame && _currentLaserNode != null)) && _cooldownTimer <= 0f)
-                    {
-                        LaserWrenchSetMode(LaserNodeMode.Extract);
-                        return;
-                    }
-                    if (kb.fKey.wasPressedThisFrame && _cooldownTimer <= 0f)
-                    {
-                        LaserWrenchLinkAction();
-                        return;
-                    }
-                }
-                Mouse wm = Mouse.current;
-                if (wm != null && !TouchPointerTracker.IsAnyTouchActive() && wm.leftButton.wasPressedThisFrame && _cooldownTimer <= 0f)
-                {
-                    if (!IsPointerOverInteractiveUI(wm.position.ReadValue()))
-                    {
-                        LaserWrenchLinkAction();
-                        return;
-                    }
-                }
-                // Mobile MINE button when holding Wrench also triggers Link safely (no pickaxe swing!)
-                if (fromDedicatedMineBtn && _cooldownTimer <= 0f)
-                {
-                    LaserWrenchLinkAction();
-                    return;
-                }
-                return;
-            }
-
-            // Dedicated End-Game WifiRemote controls: toggles Wi-Fi ON/OFF & opens global Wi-Fi panel when ON
-            if (IsHoldingWifiRemote())
-            {
-                bool triggerWifi = fromDedicatedMineBtn;
-                if (kb != null && (kb.fKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) triggerWifi = true;
-                Mouse rm = Mouse.current;
-                if (rm != null && !TouchPointerTracker.IsAnyTouchActive() && rm.leftButton.wasPressedThisFrame && !IsPointerOverInteractiveUI(rm.position.ReadValue()))
-                    triggerWifi = true;
-
-                if (triggerWifi && _cooldownTimer <= 0f)
-                {
-                    ToggleWifiRemoteAction();
-                    return;
-                }
-                return;
-            }
 
             // 0. Dedicated Interact / Open Machine key (E on PC; mobile taps dedicated Touch_Btn_Interact button)
             if (kb != null && kb.eKey.wasPressedThisFrame && HasAnyInteractiveTarget && _cooldownTimer <= 0f)
@@ -1044,126 +879,11 @@ namespace CubicTycoon
             }
         }
 
-        public void LaserWrenchSetMode(LaserNodeMode newMode)
-        {
-            _cooldownTimer = 0.22f;
-            _wrenchIndicatorMode = newMode;
-            UpdateWrenchIndicatorVisual();
-
-            if (_currentLaserNode == null)
-            {
-                ShowExternalToast("Visez un Nœud Laser pour changer son mode !", new Color(1.0f, 0.78f, 0.28f));
-                return;
-            }
-
-            _currentLaserNode.SetMode(newMode, saveImmediately: true);
-            string label = newMode == LaserNodeMode.Insert
-                ? $"Nœud configuré : ENTRÉE (Orange) • {_currentLaserNode.HostDisplayName}"
-                : $"Nœud configuré : SORTIE (Bleu Cyan) • {_currentLaserNode.HostDisplayName}";
-            ShowExternalToast(label, _currentLaserNode.GetModeColor());
-            PlayHitAudio(ResourceType.Iron, false);
-        }
-
-        public void LaserWrenchLinkAction()
-        {
-            _cooldownTimer = 0.25f;
-
-            if (_currentLaserNode == null)
-            {
-                if (_selectedLaserNodeA != null)
-                {
-                    _selectedLaserNodeA.SetSelectedAsPointA(false);
-                    _selectedLaserNodeA = null;
-                    ShowExternalToast("Sélection du Nœud A annulée.", new Color(0.82f, 0.88f, 0.96f));
-                }
-                else
-                {
-                    ShowExternalToast("Visez un Nœud Laser pour le sélectionner !", new Color(1.0f, 0.78f, 0.28f));
-                }
-                return;
-            }
-
-            if (_selectedLaserNodeA == null)
-            {
-                _selectedLaserNodeA = _currentLaserNode;
-                _selectedLaserNodeA.SetSelectedAsPointA(true);
-                ShowExternalToast("Nœud A sélectionné — Visez le nœud cible", new Color(1.0f, 0.90f, 0.22f));
-                PlayHitAudio(ResourceType.Copper, false);
-                return;
-            }
-
-            if (_selectedLaserNodeA == _currentLaserNode)
-            {
-                _selectedLaserNodeA.SetSelectedAsPointA(false);
-                _selectedLaserNodeA = null;
-                ShowExternalToast("Nœud A désélectionné.", new Color(0.82f, 0.88f, 0.96f));
-                return;
-            }
-
-            LaserNode nodeA = _selectedLaserNodeA;
-            nodeA.SetSelectedAsPointA(false);
-            _selectedLaserNodeA = null;
-
-            bool ok = LaserLogisticsManager.EnsureInstance().ToggleLink(nodeA, _currentLaserNode, out string msg, out bool linkedNow);
-            ShowExternalToast(msg, ok ? (linkedNow ? new Color(0.24f, 0.96f, 0.62f) : new Color(1.0f, 0.65f, 0.25f)) : new Color(1.0f, 0.35f, 0.28f));
-            PlayHitAudio(ResourceType.Diamond, linkedNow);
-        }
-
-        public void ToggleWifiRemoteAction()
-        {
-            _cooldownTimer = 0.35f;
-            bool nowActive = LogisticsNetworkManager.ToggleWifiRemote();
-            UpdateWifiRemoteScreenVisual();
-            ShowExternalToast(
-                nowActive ? "Réseau Wi-Fi : ACTIVÉ" : "Réseau Wi-Fi : DÉSACTIVÉ",
-                nowActive ? new Color(0.24f, 0.96f, 0.62f) : new Color(1.0f, 0.62f, 0.26f));
-            PlayHitAudio(ResourceType.Diamond, nowActive);
-
-            if (nowActive)
-            {
-                var netUI = FindAnyObjectByType<LogisticsNetworkUIManager>();
-                if (netUI != null) netUI.OpenGlobalManager();
-            }
-        }
-
-        private void HandleWifiRemoteVisualState(bool active)
-        {
-            UpdateWifiRemoteScreenVisual();
-        }
-
-        private void UpdateWrenchIndicatorVisual()
-        {
-            if (wrenchIndicatorRenderer == null) return;
-            if (_toolMpb == null) _toolMpb = new MaterialPropertyBlock();
-            Color col = _wrenchIndicatorMode == LaserNodeMode.Insert ? LaserNode.InsertColor : LaserNode.ExtractColor;
-            wrenchIndicatorRenderer.GetPropertyBlock(_toolMpb);
-            _toolMpb.SetColor(ToolBaseColorId, col);
-            _toolMpb.SetColor(ToolEmissionColorId, col * 2.0f);
-            wrenchIndicatorRenderer.SetPropertyBlock(_toolMpb);
-        }
-
-        private void UpdateWifiRemoteScreenVisual()
-        {
-            if (wifiRemoteScreenRenderer == null) return;
-            if (_toolMpb == null) _toolMpb = new MaterialPropertyBlock();
-            bool on = LogisticsNetworkManager.IsWifiRemoteActive;
-            Color col = on ? new Color(0.16f, 0.98f, 0.72f, 1f) : new Color(0.45f, 0.16f, 0.18f, 1f);
-            wifiRemoteScreenRenderer.GetPropertyBlock(_toolMpb);
-            _toolMpb.SetColor(ToolBaseColorId, col);
-            _toolMpb.SetColor(ToolEmissionColorId, on ? col * 2.2f : col * 0.25f);
-            wifiRemoteScreenRenderer.SetPropertyBlock(_toolMpb);
-        }
-
         public bool OpenCurrentInteractiveTarget()
         {
             if (!HasAnyInteractiveTarget) return false;
             _cooldownTimer = 0.35f;
 
-            if (_currentFlux != null)
-            {
-                if (machineUIManager == null) machineUIManager = FindAnyObjectByType<MachineUIManager>();
-                if (machineUIManager != null) { machineUIManager.OpenFluxNode(_currentFlux); return true; }
-            }
             if (_currentFurnace != null) return InteractWithCurrentFurnace();
             if (_currentGenerator != null) return InteractWithCurrentGenerator();
             if (_currentCrusher != null)
@@ -1200,16 +920,6 @@ namespace CubicTycoon
             {
                 var aeu = FindAnyObjectByType<AEUIManager>();
                 if (aeu != null) { aeu.OpenTerminal(_currentAETerminal); return true; }
-            }
-            if (_currentAEController != null)
-            {
-                var nui = FindAnyObjectByType<LogisticsNetworkUIManager>();
-                if (nui != null) { nui.OpenForMachine(_currentAEController.NetworkNode); return true; }
-            }
-            if (_currentAEImportBus != null)
-            {
-                var nui = FindAnyObjectByType<LogisticsNetworkUIManager>();
-                if (nui != null) { nui.OpenForMachine(_currentAEImportBus.NetworkNode); return true; }
             }
             if (_currentAEExportBus != null)
             {
@@ -1332,13 +1042,6 @@ namespace CubicTycoon
             }
             else
             {
-                // Solar, Wind & WaterWheel open the Logistics Network UI directly focused on this generator!
-                var netUI = FindAnyObjectByType<LogisticsNetworkUIManager>();
-                if (netUI != null)
-                {
-                    netUI.OpenForMachine(NetworkNodeComponent.EnsureOn(_currentGenerator.gameObject));
-                    return true;
-                }
                 ShowExternalToast(_currentGenerator.GetInteractionPrompt(), new Color(0.45f, 0.96f, 1.0f));
             }
             return true;

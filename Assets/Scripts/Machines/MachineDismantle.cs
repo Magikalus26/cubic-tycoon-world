@@ -91,15 +91,6 @@ namespace CubicTycoon
             if (GetComponent<RoostSingle>() != null)    return ResourceType.Building_RoostSingle;
             if (GetComponent<RoostBreeder>() != null)   return ResourceType.Building_RoostBreeder;
             if (GetComponent<RoostCollector>() != null) return ResourceType.Building_RoostCollector;
-            if (GetComponent<FluxNode>() is FluxNode fn)
-            {
-                switch (fn.nodeKind)
-                {
-                    case FluxNodeKind.Point:      return ResourceType.Building_FluxPoint;
-                    case FluxNodeKind.Controller: return ResourceType.Building_FluxController;
-                    default:                      return ResourceType.Building_FluxPlug;
-                }
-            }
             if (GetComponent<AEController>() != null)     return ResourceType.Building_AEController;
             if (GetComponent<AEDriveBay>() != null)       return ResourceType.Building_AEDriveBay;
             if (GetComponent<AETerminal>() != null)       return ResourceType.Building_AETerminal;
@@ -109,8 +100,6 @@ namespace CubicTycoon
             if (GetComponent<CoalFurnace>() != null)      return ResourceType.Building_CoalFurnace;
             if (GetComponent<WoodCutter>() != null)       return ResourceType.Building_WoodCutter;
             if (GetComponent<StoneCutter>() != null)      return ResourceType.Building_StoneCutter;
-            if (GetComponent<LaserNode>() is LaserNode ln)
-                return ln.isAdvancedNode ? ResourceType.Building_LaserAdvancedNode : ResourceType.Building_LaserNode;
             if (GetComponent<ChickenIncubator>() != null)    return ResourceType.Building_ChickenIncubator;
             if (GetComponent<ChickenBreederBlock>() != null) return ResourceType.Building_ChickenBreeder;
             if (GetComponent<StorageDrawer>() is StorageDrawer dr)
@@ -261,13 +250,9 @@ namespace CubicTycoon
                 if (col != null) col.enabled = false;
             SkillTreeManager.CloseAllMenusExcept(null);
 
-            // 2. Immediately unregister from FactoryTickManager, LogisticsNetworkManager & AENetworkManager BEFORE destruction!
+            // 2. Immediately unregister from FactoryTickManager & AENetworkManager BEFORE destruction!
             foreach (var tickable in GetComponents<IFactoryTickable>())
                 FactoryTickManager.Unregister(tickable);
-
-            var netNode = GetComponent<NetworkNodeComponent>();
-            if (netNode != null && LogisticsNetworkManager.Instance != null)
-                LogisticsNetworkManager.Instance.UnregisterNode(netNode);
 
             var aeBay = GetComponent<AEDriveBay>();
             var aeCtrl = GetComponent<AEController>();
@@ -382,11 +367,10 @@ namespace CubicTycoon
                 }
             }
 
-            // 5. Destroy cleanly & refresh physics/logistics links + auto-save
+            // 5. Destroy cleanly & refresh physics + auto-save
             gameObject.SetActive(false);
             Physics.SyncTransforms();
             Destroy(gameObject);
-            LogisticsNetworkManager.RefreshAllNodeLinks();
             SaveSystem.RequestImmediateSave();
         }
 

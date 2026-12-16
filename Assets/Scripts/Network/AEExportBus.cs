@@ -14,20 +14,24 @@ namespace CubicTycoon
 
     /// <summary>
     /// Applied Energistics 2 Passive Export Bus (0.55 x 0.55 x 0.55m, Blue):
-    /// Placed against or on top of any machine/chest; supports up to 4 configurable target resources/fluids
-    /// and passively keeps injecting them from AE Storage Disks into the adjacent machine at 5 Hz!
+    /// Placed directly against an adjacent machine/chest; supports up to 4 configurable filters
+    /// and injects items/fluids from AE Storage Disks into the touching block at 5 Hz.
     /// </summary>
-    public class AEExportBus : NetworkMachineBase
+    public class AEExportBus : FactoryMachineBase
     {
         public const int MAX_FILTERS = 4;
         public AEExportFilterSlot[] filters = new AEExportFilterSlot[MAX_FILTERS];
 
+        public string AdjacentBlockLabel => _adjLabel;
+
+        private IItemContainer _adjItem;
+        private IFluidContainer _adjFluid;
+        private string _adjLabel = "Aucun bloc";
         private int _rescanTicks;
 
         protected override void Awake()
         {
             base.Awake();
-            if (NetworkNode != null) NetworkNode.scanAdjacentBlock = true;
             if (filters == null || filters.Length != MAX_FILTERS)
                 filters = new AEExportFilterSlot[MAX_FILTERS];
 
@@ -45,8 +49,7 @@ namespace CubicTycoon
         {
             int active = 0;
             for (int i = 0; i < MAX_FILTERS; i++) if (filters[i].enabled) active++;
-            string target = NetworkNode != null ? NetworkNode.LinkedBlockLabel : "Aucun bloc";
-            return $"Bus d'Export AE2 ({target} • {active}/4 filtres) [F / Clic]";
+            return $"Bus d'Export AE2 ({_adjLabel} • {active}/4 filtres) [F / Clic]";
         }
 
         public void SetFilterSlot(int index, bool enabled, bool isFluid, ResourceType res, string fluidId = "Eau")
@@ -62,39 +65,67 @@ namespace CubicTycoon
             SaveSystem.RequestImmediateSave();
         }
 
+        private void RefreshAdjacentContainer()
+        {
+            _adjItem = null;
+            _adjFluid = null;
+            _adjLabel = "Aucun bloc";
+
+            Vector3 origin = transform.position + Vector3.up * 0.28f;
+            var cols = Physics.OverlapSphere(origin, 1.25f, ~0, QueryTriggerInteraction.Ignore);
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < cols.Length; i++)
+            {
+                var c = cols[i];
+                if (c == null || c.transform.IsChildOf(transform)) continue;
+                var item = c.GetComponentInParent<IItemContainer>();
+                var fluid = c.GetComponentInParent<IFluidContainer>();
+                if (item == null && fluid == null) continue;
+                float d = (c.transform.position - transform.position).sqrMagnitude;
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    _adjItem = item;
+                    _adjFluid = fluid;
+                    var mb = (item as MonoBehaviour) ?? (fluid as MonoBehaviour);
+                    _adjLabel = mb != null ? mb.gameObject.name.Replace("_Saved", "") : "Machine";
+                }
+            }
+        }
+
         public override void OnFactoryTick(float tickDelta)
         {
-            if (NetworkNode == null) return;
             _rescanTicks++;
-            if (_rescanTicks >= 5) { _rescanTicks = 0; NetworkNode.RefreshContainerLinks(); }
+            if (_rescanTicks >= 5 || (_adjItem == null && _adjFluid == null))
+            {
+                _rescanTicks = 0;
+                RefreshAdjacentContainer();
+            }
 
             var ae = AENetworkManager.Instance;
             if (ae == null) return;
-
-            var dstItem = NetworkNode.LinkedItem;
-            var dstFluid = NetworkNode.LinkedFluid;
 
             for (int i = 0; i < MAX_FILTERS; i++)
             {
                 var f = filters[i];
                 if (!f.enabled) continue;
 
-                if (!f.isFluid && dstItem != null)
+                if (!f.isFluid && _adjItem != null)
                 {
                     if (ae.GetItemCount(f.resourceType) <= 0) continue;
                     long taken = ae.ExtractItem(f.resourceType, 1);
                     if (taken > 0)
                     {
-                        if (!dstItem.TryInsertItem(f.resourceType, (int)taken))
-                            ae.InsertItem(f.resourceType, taken); // Machine full -> return safely to AE disk!
+                        if (!_adjItem.TryInsertItem(f.resourceType, (int)taken))
+                            ae.InsertItem(f.resourceType, taken);
                     }
                 }
-                else if (f.isFluid && dstFluid != null && dstFluid.CanReceiveFluid)
+                else if (f.isFluid && _adjFluid != null && _adjFluid.CanReceiveFluid)
                 {
                     double taken = ae.ExtractFluid(f.fluidId, 200d);
                     if (taken > 0.01d)
                     {
-                        float accepted = dstFluid.ReceiveFluid(f.fluidId, (float)taken);
+                        float accepted = _adjFluid.ReceiveFluid(f.fluidId, (float)taken);
                         double leftover = taken - accepted;
                         if (leftover > 0.01d) ae.InsertFluid(f.fluidId, leftover);
                     }

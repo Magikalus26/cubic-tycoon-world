@@ -332,7 +332,7 @@ namespace CubicTycoon
             settingsPanelRoot.SetActive(true);
             settingsPanelRoot.transform.SetAsLastSibling();
             var setCard = settingsPanelRoot.transform.Find("SettingsCard");
-            if (setCard != null) setCard.GetComponent<PortraitWidthGuard>()?.EnforceNow();
+            if (setCard != null) setCard.GetComponent<CompactWindowScaler>()?.ApplyCompactNow();
         }
 
         public void CloseSettings()

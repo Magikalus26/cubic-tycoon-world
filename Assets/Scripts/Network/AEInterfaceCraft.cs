@@ -8,7 +8,7 @@ namespace CubicTycoon
     /// While AE stock < threshold, passively feeds required ingredients from AE disks into the adjacent
     /// ElectricFurnace / OreCrusher and pulls finished output straight back into AE Storage Disks!
     /// </summary>
-    public class AEInterfaceCraft : NetworkMachineBase
+    public class AEInterfaceCraft : FactoryMachineBase
     {
         public static readonly ResourceType[] MaintainableOutputs =
         {
@@ -30,7 +30,6 @@ namespace CubicTycoon
         protected override void Awake()
         {
             base.Awake();
-            if (NetworkNode != null) NetworkNode.scanAdjacentBlock = true;
 
             var col = GetComponent<BoxCollider>();
             if (col == null) col = gameObject.AddComponent<BoxCollider>();
@@ -60,7 +59,6 @@ namespace CubicTycoon
         {
             _adjFurnace = null;
             _adjCrusher = null;
-            if (NetworkNode != null) NetworkNode.RefreshContainerLinks();
 
             Vector3 origin = transform.position + Vector3.up * 0.30f;
             var cols = Physics.OverlapSphere(origin, 1.95f, ~0, QueryTriggerInteraction.Ignore);

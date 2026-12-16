@@ -13,7 +13,7 @@ namespace CubicTycoon
     ///   - Poule de Sable : 16 Sand + 4 Gravel
     /// Higher-tier chickens (Coal, Copper, Iron, Diamond) can ONLY be obtained via genetic crossbreeding in ChickenBreederBlock!
     /// </summary>
-    public class ChickenIncubator : NetworkMachineBase
+    public class ChickenIncubator : FactoryMachineBase
     {
         public static readonly List<ResourceCost> ChickenWoodCosts = new List<ResourceCost>
         {

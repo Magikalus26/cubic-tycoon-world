@@ -15,9 +15,9 @@ namespace CubicTycoon
     /// - Mode 0 (Planches): 1 Wood -> 4 WoodPlank + 1 Sawdust
     /// - Mode 1 (Poutres) : 2 Wood -> 1 ReinforcedBeam
     /// - Spins its child CircularSawBlade during active cutting.
-    /// Inherits NetworkMachineBase (unlimited Network > Sub-Network > Channel routing).
+    /// Inherits FactoryMachineBase (unlimited Network > Sub-Network > Channel routing).
     /// </summary>
-    public class WoodCutter : NetworkMachineBase, IEnergyContainer, IItemContainer
+    public class WoodCutter : FactoryMachineBase, IEnergyContainer, IItemContainer
     {
         public const float FE_PER_TICK = 10f;
         public const float POWERED_DURATION = 2.0f;

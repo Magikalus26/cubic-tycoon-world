@@ -103,7 +103,6 @@ GameObject:
   - component: {fileID: 6235252977202443993}
   - component: {fileID: 3801617823849839520}
   - component: {fileID: 5498496116853710264}
-  - component: {fileID: 5813436897827319644}
   - component: {fileID: 4485498448408578012}
   - component: {fileID: 8317650284681615694}
   m_Layer: 0
@@ -207,48 +206,6 @@ MonoBehaviour:
   maxCoalBuffer: 20
   rotorBlades: {fileID: 0}
   rotorSpinSpeed: 145
---- !u!114 &5813436897827319644
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3568624809911020712}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ea1efb4ef0fe162469594b2a5d688b67, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CubicTycoon.NetworkNodeComponent
-  customDisplayName: 
-  scanAdjacentBlock: 0
-  isGlobalEnergyBattery: 0
-  itemBinding:
-    networkId: 
-    subNetworkId: 
-    channelId: 
-    mode: 0
-    filterEnabled: 0
-    filterResource: 3
-    fluidFilter: Eau
-    priority: 5
-  energyBinding:
-    networkId: 
-    subNetworkId: 
-    channelId: 
-    mode: 0
-    filterEnabled: 0
-    filterResource: 3
-    fluidFilter: Eau
-    priority: 5
-  fluidBinding:
-    networkId: 
-    subNetworkId: 
-    channelId: 
-    mode: 0
-    filterEnabled: 0
-    filterResource: 3
-    fluidFilter: Eau
-    priority: 5
 --- !u!114 &4485498448408578012
 MonoBehaviour:
   m_ObjectHideFlags: 0

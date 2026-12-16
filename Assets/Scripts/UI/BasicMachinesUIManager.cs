@@ -160,14 +160,7 @@ namespace CubicTycoon
             ActiveStoneCutter = null;
         }
 
-        private void OpenNetworkForCurrent()
-        {
-            Component target = (Component)ActiveCoalFurnace ?? (Component)ActiveWoodCutter ?? ActiveStoneCutter;
-            if (target == null) return;
-            var node = NetworkNodeComponent.EnsureOn(target.gameObject);
-            var netUI = FindAnyObjectByType<LogisticsNetworkUIManager>();
-            if (netUI != null) netUI.OpenForMachine(node);
-        }
+        private void OpenNetworkForCurrent() { }
 
         private void EnsureBuiltUI()
         {
@@ -200,7 +193,6 @@ namespace CubicTycoon
             _cardRt.anchoredPosition = Vector2.zero;
             _cardRt.localScale = Vector3.one;
             _cardRt.sizeDelta = new Vector2(rm.windowWidth, Mathf.Round(290f * u));
-            PortraitWidthGuard.EnsureOn(card, PortraitLayoutManager.LANDSCAPE_WINDOW_PT, respectTopHud: true);
             CompactWindowScaler.EnsureOn(card, PortraitLayoutManager.LANDSCAPE_WINDOW_PT, respectTopHud: true);
             _cardFrameImg = card.GetComponent<Image>();
             if (windowFrameSprite != null)

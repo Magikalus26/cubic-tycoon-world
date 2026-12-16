@@ -343,9 +343,6 @@ namespace CubicTycoon
             var mu = FindAnyObjectByType<MachineUIManager>();
             if (mu != null && mu != keepOpen && mu.IsMachineUIOpen) mu.CloseAll();
 
-            var nu = FindAnyObjectByType<LogisticsNetworkUIManager>();
-            if (nu != null && nu != keepOpen && nu.IsNetworkUIOpen) nu.ClosePanel();
-
             var aeu = FindAnyObjectByType<AEUIManager>();
             if (aeu != null && aeu != keepOpen && aeu.IsAEUIOpen) aeu.CloseAll();
 
@@ -367,7 +364,6 @@ namespace CubicTycoon
             var cu = FindAnyObjectByType<ChestUIManager>();
             var us = FindAnyObjectByType<UpgradeStationUIManager>();
             var mu = FindAnyObjectByType<MachineUIManager>();
-            var nu = FindAnyObjectByType<LogisticsNetworkUIManager>();
             var aeu = FindAnyObjectByType<AEUIManager>();
             var bmu = BasicMachinesUIManager.Instance;
             var cmu = ChickenMachinesUIManager.Instance;
@@ -379,7 +375,6 @@ namespace CubicTycoon
                         (cu != null && cu.IsChestUIOpen) ||
                         (us != null && us.IsStationUIOpen) ||
                         (mu != null && mu.IsMachineUIOpen) ||
-                        (nu != null && nu.IsNetworkUIOpen) ||
                         (aeu != null && aeu.IsAEUIOpen) ||
                         (bmu != null && bmu.IsOpen) ||
                         (cmu != null && cmu.IsOpen) ||

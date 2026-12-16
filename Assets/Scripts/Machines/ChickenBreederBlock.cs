@@ -14,7 +14,7 @@ namespace CubicTycoon
     ///     * Identical (X + X)           -> 100% X
     ///     * Mineral A + Mineral B (Coal/Copper/Iron, A != B) -> 25% Diamond | 37.5% ParentA | 37.5% ParentB
     /// </summary>
-    public class ChickenBreederBlock : NetworkMachineBase, IItemContainer
+    public class ChickenBreederBlock : FactoryMachineBase, IItemContainer
     {
         public const float BREED_DURATION = 10.0f;
         public const float BOOSTED_DURATION = 7.0f;

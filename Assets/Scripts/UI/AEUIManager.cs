@@ -209,12 +209,9 @@ namespace CubicTycoon
             }
         }
 
-        private void OpenNetworkFor(Component comp)
-        {
-            if (comp == null) return;
-            var netUI = FindAnyObjectByType<LogisticsNetworkUIManager>();
-            if (netUI != null) netUI.OpenForMachine(NetworkNodeComponent.EnsureOn(comp.gameObject));
-        }
+        private static readonly string[] SupportedFluidTypes = { "Water", "Steam", "Coolant" };
+
+        private void OpenNetworkFor(Component comp) { }
 
         public void OpenDriveBay(AEDriveBay bay)
         {
@@ -533,7 +530,7 @@ namespace CubicTycoon
             var f = ActiveExportBus.filters[i];
             if (f.isFluid)
             {
-                var arr = LogisticsNetworkManager.AllFluidTypes;
+                var arr = SupportedFluidTypes;
                 int idx = System.Array.IndexOf(arr, f.fluidId);
                 idx = (idx < 0 ? 0 : idx + delta + arr.Length) % arr.Length;
                 ActiveExportBus.SetFilterSlot(i, true, true, f.resourceType, arr[idx]);
@@ -552,7 +549,7 @@ namespace CubicTycoon
         {
             if (ActiveExportBus == null) return;
             if (exportBusTargetText != null)
-                exportBusTargetText.text = $"Machine cible : {ActiveExportBus.NetworkNode?.LinkedBlockLabel ?? "Aucune"}";
+                exportBusTargetText.text = $"Machine cible : {ActiveExportBus.AdjacentBlockLabel ?? "Aucune"}";
 
             for (int i = 0; i < AEExportBus.MAX_FILTERS; i++)
             {

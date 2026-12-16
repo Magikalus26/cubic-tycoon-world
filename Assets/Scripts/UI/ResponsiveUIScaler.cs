@@ -278,11 +278,9 @@ namespace CubicTycoon
                 var rt = go.GetComponent<RectTransform>();
                 if (rt == null) continue;
 
-                float prefDesk = modalNames[i] == "SettingsCard" ? 480f : 512f;
-                var guard = PortraitWidthGuard.EnsureOn(go, prefDesk, respectTopHud: true);
+                float prefDesk = modalNames[i] == "SettingsCard" ? 480f : 496f;
                 var compact = CompactWindowScaler.EnsureOn(go, prefDesk, respectTopHud: true);
                 if (go.activeInHierarchy && compact != null) compact.ApplyCompactNow();
-                else if (guard != null && go.activeInHierarchy) guard.EnforceNow();
             }
         }
 

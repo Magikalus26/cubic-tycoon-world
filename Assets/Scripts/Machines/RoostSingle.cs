@@ -44,7 +44,6 @@ namespace CubicTycoon
             col.center = new Vector3(0f, 0.60f, 0f);
             col.size = new Vector3(1.24f, 1.22f, 1.24f);
             gameObject.layer = 0;
-            NetworkNodeComponent.EnsureOn(gameObject);
             EnsureAnchor();
             RefreshChickenVisual();
         }

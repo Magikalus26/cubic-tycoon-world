@@ -47,7 +47,6 @@ namespace CubicTycoon
             public int furnaceOutCount;
             public float furnaceProgress;
             public List<SavedSlotData> storedItems = new List<SavedSlotData>();
-            public NetworkNodeSaveData networkConfig;
             public string[] mountedCellUuids;
             public AEExportFilterSlot[] exportFilters;
             // Stage 32 StorageDrawer cosmetic front/side appearance fields
@@ -60,7 +59,7 @@ namespace CubicTycoon
         [Serializable]
         public class WorldSaveData
         {
-            public int version = 3;
+            public int version = 4;
             public float playerX;
             public float playerY;
             public float playerZ;
@@ -68,10 +67,7 @@ namespace CubicTycoon
             public int unlockedSkillTiers;
             public int inventoryMaxSlots = InventorySystem.BASE_SLOTS;
             public int selectedSlotIndex;
-            public LogisticsHierarchySaveData logisticsHierarchy;
             public AECellsSaveContainer aeCells;
-            public bool wifiRemoteActive;
-            public List<SavedLaserLinkData> laserLinks = new List<SavedLaserLinkData>();
             public List<SealedDrawerData> sealedDrawers = new List<SealedDrawerData>();
             public List<SavedSlotData> inventorySlots = new List<SavedSlotData>();
             public List<SavedBuildingData> buildings = new List<SavedBuildingData>();
@@ -99,9 +95,6 @@ namespace CubicTycoon
         public GameObject solarGeneratorPrefab;
         public GameObject windGeneratorPrefab;
         public GameObject waterWheelPrefab;
-        public GameObject fluxPlugPrefab;
-        public GameObject fluxPointPrefab;
-        public GameObject fluxControllerPrefab;
         public GameObject autoSawmillPrefab;
         public GameObject roostSinglePrefab;
         public GameObject roostBreederPrefab;
@@ -116,8 +109,6 @@ namespace CubicTycoon
         public GameObject coalFurnacePrefab;
         public GameObject woodCutterPrefab;
         public GameObject stoneCutterPrefab;
-        public GameObject laserNodePrefab;
-        public GameObject laserAdvancedNodePrefab;
         public GameObject chickenIncubatorPrefab;
         public GameObject chickenBreederPrefab;
         public GameObject woodDrawerPrefab;
@@ -297,7 +288,6 @@ namespace CubicTycoon
                 data.unlockedSkillTiers = skillTree.UnlockedTierCount;
             }
 
-            data.logisticsHierarchy = LogisticsNetworkManager.EnsureInstance().ExportSaveData();
             data.aeCells = AENetworkManager.EnsureInstance().ExportAllCells();
 
             if (inventory != null)
@@ -351,7 +341,6 @@ namespace CubicTycoon
                         });
                     }
                 }
-                b.networkConfig = c.GetComponent<NetworkNodeComponent>()?.ExportSaveData();
                 data.buildings.Add(b);
             }
 
@@ -387,8 +376,7 @@ namespace CubicTycoon
                     tier = (int)g.generatorKind,
                     energyStored = g.EnergyStored,
                     coalStored = g.CoalStored,
-                    burnTime = g.BurnTimeRemaining,
-                    networkConfig = g.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
+                    burnTime = g.BurnTimeRemaining
                 });
             }
 
@@ -411,27 +399,7 @@ namespace CubicTycoon
                     coalStored = f.SecondaryCoalCount,
                     furnaceOutType = (int)f.OutputType,
                     furnaceOutCount = f.OutputCount,
-                    furnaceProgress = f.SmeltProgress,
-                    networkConfig = f.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
-                });
-            }
-
-            // Save all placed FluxNodes (FluxPlug / FluxPoint / FluxController + Battery FE + NetworkConfig)
-            var fluxNodes = FindObjectsByType<FluxNode>();
-            for (int i = 0; i < fluxNodes.Length; i++)
-            {
-                var fn = fluxNodes[i];
-                if (fn == null) continue;
-                data.buildings.Add(new SavedBuildingData
-                {
-                    buildingType = "FluxNode",
-                    posX = fn.transform.position.x,
-                    posY = fn.transform.position.y,
-                    posZ = fn.transform.position.z,
-                    rotY = fn.transform.eulerAngles.y,
-                    tier = (int)fn.nodeKind,
-                    energyStored = fn.EnergyStored,
-                    networkConfig = fn.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
+                    furnaceProgress = f.SmeltProgress
                 });
             }
 
@@ -450,8 +418,7 @@ namespace CubicTycoon
                     rotY = s.transform.eulerAngles.y,
                     energyStored = s.EnergyStored,
                     furnaceOutCount = s.WoodStored,
-                    furnaceProgress = s.Progress,
-                    networkConfig = s.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
+                    furnaceProgress = s.Progress
                 });
             }
 
@@ -471,8 +438,7 @@ namespace CubicTycoon
                     tier = r.HasChicken ? 1 : 0,
                     furnaceInType = (int)r.ChickenType,
                     furnaceOutCount = r.OutputCount,
-                    furnaceProgress = r.LayProgress,
-                    networkConfig = r.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
+                    furnaceProgress = r.LayProgress
                 });
             }
 
@@ -496,8 +462,7 @@ namespace CubicTycoon
                     coalStored = (int)br.ParentB,
                     furnaceOutType = (int)br.OffspringType,
                     furnaceOutCount = br.OffspringCount,
-                    furnaceProgress = br.BreedProgress,
-                    networkConfig = br.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
+                    furnaceProgress = br.BreedProgress
                 });
             }
 
@@ -514,8 +479,7 @@ namespace CubicTycoon
                     posY = cl.transform.position.y,
                     posZ = cl.transform.position.z,
                     rotY = cl.transform.eulerAngles.y,
-                    energyStored = cl.EnergyStored,
-                    networkConfig = cl.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
+                    energyStored = cl.EnergyStored
                 };
                 for (int s = 0; s < RoostCollector.SLOT_COUNT; s++)
                 {
@@ -544,8 +508,7 @@ namespace CubicTycoon
                     furnaceInCount = cr.InputCount,
                     furnaceOutType = (int)cr.OutputType,
                     furnaceOutCount = cr.OutputCount,
-                    furnaceProgress = cr.CrushProgress,
-                    networkConfig = cr.GetComponent<NetworkNodeComponent>()?.ExportSaveData()
+                    furnaceProgress = cr.CrushProgress
                 });
             }
 
@@ -553,52 +516,52 @@ namespace CubicTycoon
             foreach (var aec in FindObjectsByType<AEController>())
             {
                 if (aec == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "AEController", posX = aec.transform.position.x, posY = aec.transform.position.y, posZ = aec.transform.position.z, rotY = aec.transform.eulerAngles.y, energyStored = aec.EnergyStored, networkConfig = aec.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEController", posX = aec.transform.position.x, posY = aec.transform.position.y, posZ = aec.transform.position.z, rotY = aec.transform.eulerAngles.y, energyStored = aec.EnergyStored });
             }
             foreach (var bay in FindObjectsByType<AEDriveBay>())
             {
                 if (bay == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "AEDriveBay", posX = bay.transform.position.x, posY = bay.transform.position.y, posZ = bay.transform.position.z, rotY = bay.transform.eulerAngles.y, mountedCellUuids = bay.ExportMountedUuids(), networkConfig = bay.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEDriveBay", posX = bay.transform.position.x, posY = bay.transform.position.y, posZ = bay.transform.position.z, rotY = bay.transform.eulerAngles.y, mountedCellUuids = bay.ExportMountedUuids() });
             }
             foreach (var tm in FindObjectsByType<AETerminal>())
             {
                 if (tm == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "AETerminal", posX = tm.transform.position.x, posY = tm.transform.position.y, posZ = tm.transform.position.z, rotY = tm.transform.eulerAngles.y, networkConfig = tm.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "AETerminal", posX = tm.transform.position.x, posY = tm.transform.position.y, posZ = tm.transform.position.z, rotY = tm.transform.eulerAngles.y });
             }
             foreach (var ib in FindObjectsByType<AEImportBus>())
             {
                 if (ib == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "AEImportBus", posX = ib.transform.position.x, posY = ib.transform.position.y, posZ = ib.transform.position.z, rotY = ib.transform.eulerAngles.y, networkConfig = ib.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEImportBus", posX = ib.transform.position.x, posY = ib.transform.position.y, posZ = ib.transform.position.z, rotY = ib.transform.eulerAngles.y });
             }
             foreach (var eb in FindObjectsByType<AEExportBus>())
             {
                 if (eb == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "AEExportBus", posX = eb.transform.position.x, posY = eb.transform.position.y, posZ = eb.transform.position.z, rotY = eb.transform.eulerAngles.y, exportFilters = eb.filters, networkConfig = eb.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEExportBus", posX = eb.transform.position.x, posY = eb.transform.position.y, posZ = eb.transform.position.z, rotY = eb.transform.eulerAngles.y, exportFilters = eb.filters });
             }
             foreach (var ifc in FindObjectsByType<AEInterfaceCraft>())
             {
                 if (ifc == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "AEInterfaceCraft", posX = ifc.transform.position.x, posY = ifc.transform.position.y, posZ = ifc.transform.position.z, rotY = ifc.transform.eulerAngles.y, tier = ifc.passiveEnabled ? 1 : 0, furnaceInType = (int)ifc.targetItem, furnaceInCount = ifc.targetStockThreshold, networkConfig = ifc.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "AEInterfaceCraft", posX = ifc.transform.position.x, posY = ifc.transform.position.y, posZ = ifc.transform.position.z, rotY = ifc.transform.eulerAngles.y, tier = ifc.passiveEnabled ? 1 : 0, furnaceInType = (int)ifc.targetItem, furnaceInCount = ifc.targetStockThreshold });
             }
             foreach (var cf in FindObjectsByType<CoalFurnace>())
             {
                 if (cf == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "CoalFurnace", posX = cf.transform.position.x, posY = cf.transform.position.y, posZ = cf.transform.position.z, rotY = cf.transform.eulerAngles.y, subMode = (int)cf.FuelType, coalStored = cf.FuelCount, burnTime = cf.BurnTimeRemaining, furnaceInType = (int)cf.InputType, furnaceInCount = cf.InputCount, furnaceOutType = (int)cf.OutputType, furnaceOutCount = cf.OutputCount, furnaceProgress = cf.SmeltProgress, networkConfig = cf.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "CoalFurnace", posX = cf.transform.position.x, posY = cf.transform.position.y, posZ = cf.transform.position.z, rotY = cf.transform.eulerAngles.y, subMode = (int)cf.FuelType, coalStored = cf.FuelCount, burnTime = cf.BurnTimeRemaining, furnaceInType = (int)cf.InputType, furnaceInCount = cf.InputCount, furnaceOutType = (int)cf.OutputType, furnaceOutCount = cf.OutputCount, furnaceProgress = cf.SmeltProgress });
             }
             foreach (var wc in FindObjectsByType<WoodCutter>())
             {
                 if (wc == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "WoodCutter", posX = wc.transform.position.x, posY = wc.transform.position.y, posZ = wc.transform.position.z, rotY = wc.transform.eulerAngles.y, energyStored = wc.EnergyStored, subMode = (int)wc.Mode, furnaceInCount = wc.InputWoodCount, furnaceOutType = (int)wc.StoredPrimaryType, furnaceOutCount = wc.PrimaryOutputCount, coalStored = wc.SawdustOutputCount, furnaceProgress = wc.CraftProgress, networkConfig = wc.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "WoodCutter", posX = wc.transform.position.x, posY = wc.transform.position.y, posZ = wc.transform.position.z, rotY = wc.transform.eulerAngles.y, energyStored = wc.EnergyStored, subMode = (int)wc.Mode, furnaceInCount = wc.InputWoodCount, furnaceOutType = (int)wc.StoredPrimaryType, furnaceOutCount = wc.PrimaryOutputCount, coalStored = wc.SawdustOutputCount, furnaceProgress = wc.CraftProgress });
             }
             foreach (var sc in FindObjectsByType<StoneCutter>())
             {
                 if (sc == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "StoneCutter", posX = sc.transform.position.x, posY = sc.transform.position.y, posZ = sc.transform.position.z, rotY = sc.transform.eulerAngles.y, energyStored = sc.EnergyStored, subMode = (int)sc.Mode, furnaceInType = (int)sc.InputType, furnaceInCount = sc.InputCount, furnaceOutType = (int)sc.OutputType, furnaceOutCount = sc.OutputCount, furnaceProgress = sc.CutProgress, networkConfig = sc.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "StoneCutter", posX = sc.transform.position.x, posY = sc.transform.position.y, posZ = sc.transform.position.z, rotY = sc.transform.eulerAngles.y, energyStored = sc.EnergyStored, subMode = (int)sc.Mode, furnaceInType = (int)sc.InputType, furnaceInCount = sc.InputCount, furnaceOutType = (int)sc.OutputType, furnaceOutCount = sc.OutputCount, furnaceProgress = sc.CutProgress });
             }
             foreach (var ci in FindObjectsByType<ChickenIncubator>())
             {
                 if (ci == null) continue;
-                data.buildings.Add(new SavedBuildingData { buildingType = "ChickenIncubator", posX = ci.transform.position.x, posY = ci.transform.position.y, posZ = ci.transform.position.z, rotY = ci.transform.eulerAngles.y, networkConfig = ci.NetworkNode?.ExportSaveData() });
+                data.buildings.Add(new SavedBuildingData { buildingType = "ChickenIncubator", posX = ci.transform.position.x, posY = ci.transform.position.y, posZ = ci.transform.position.z, rotY = ci.transform.eulerAngles.y });
             }
             foreach (var cb in FindObjectsByType<ChickenBreederBlock>())
             {
@@ -617,8 +580,7 @@ namespace CubicTycoon
                     furnaceInCount = cb.BeddingCount,
                     furnaceOutType = (int)cb.OffspringType,
                     furnaceOutCount = cb.OffspringCount,
-                    furnaceProgress = cb.BreedProgress,
-                    networkConfig = cb.NetworkNode?.ExportSaveData()
+                    furnaceProgress = cb.BreedProgress
                 });
             }
 
@@ -641,33 +603,10 @@ namespace CubicTycoon
                     drawerHasFrontTex = dr.HasFrontTexture ? 1 : 0,
                     drawerFrontTexType = (int)dr.FrontTextureResource,
                     drawerHasSideTex = dr.HasSideTexture ? 1 : 0,
-                    drawerSideTexType = (int)dr.SideTextureResource,
-                    networkConfig = dr.NetworkNode?.ExportSaveData()
+                    drawerSideTexType = (int)dr.SideTextureResource
                 });
             }
 
-            // Save all physical LaserIO LaserNodes (exact 3D surface rotation, mode, nodeId) + links + WifiRemote state
-            foreach (var ln in FindObjectsByType<LaserNode>())
-            {
-                if (ln == null) continue;
-                Vector3 eul = ln.transform.eulerAngles;
-                data.buildings.Add(new SavedBuildingData
-                {
-                    buildingType = ln.isAdvancedNode ? "LaserAdvancedNode" : "LaserNode",
-                    nodeId = ln.nodeId,
-                    posX = ln.transform.position.x,
-                    posY = ln.transform.position.y,
-                    posZ = ln.transform.position.z,
-                    rotX = eul.x,
-                    rotY = eul.y,
-                    rotZ = eul.z,
-                    subMode = (int)ln.mode
-                });
-            }
-            data.laserLinks = LaserLogisticsManager.Instance != null
-                ? LaserLogisticsManager.Instance.ExportSavedLinks()
-                : new List<SavedLaserLinkData>();
-            data.wifiRemoteActive = LogisticsNetworkManager.IsWifiRemoteActive;
             data.sealedDrawers = SealedDrawerRegistry.ExportAll();
 
             string json = JsonUtility.ToJson(data);
@@ -738,6 +677,7 @@ namespace CubicTycoon
                     for (int i = 0; i < data.inventorySlots.Count; i++)
                     {
                         var sl = data.inventorySlots[i];
+                        if (!Enum.IsDefined(typeof(ResourceType), sl.resourceType)) continue;
                         // Preserve all existing CopperIngot/IronIngot & support RawCopper/RawIron;
                         // migrate legacy pre-v0.32 Copper/Iron items cleanly into smelted ingots so old saves lose nothing!
                         ResourceType migratedType = MigrateLegacyStoredResource((ResourceType)sl.resourceType);
@@ -748,8 +688,7 @@ namespace CubicTycoon
                 inventory.SelectSlot(Mathf.Clamp(data.selectedSlotIndex, 0, inventory.MaxSlots - 1));
             }
 
-            // 4. Restore Unlimited Logistics Hierarchy & AE2 Autonomous Cell Registry FIRST!
-            LogisticsNetworkManager.EnsureInstance().ImportSaveData(data.logisticsHierarchy);
+            // 4. Restore AE2 Autonomous Cell Registry (legacy wireless/laser JSON fields are ignored safely!)
             AENetworkManager.EnsureInstance().ImportAllCells(data.aeCells);
 
             // 5. Destroy any currently placed buildings before spawning saved ones
@@ -760,9 +699,13 @@ namespace CubicTycoon
                 for (int i = 0; i < data.buildings.Count; i++)
                 {
                     var b = data.buildings[i];
+                    // Gracefully skip legacy removed wireless/laser buildings from older save files
+                    if (b.buildingType == "FluxNode" || b.buildingType == "FluxPlug" || b.buildingType == "FluxPoint" ||
+                        b.buildingType == "FluxController" || b.buildingType == "LaserNode" || b.buildingType == "LaserAdvancedNode")
+                        continue;
+
                     // Auto-align ground buildings to current terrain surface if buried or floating from an older map height
-                    bool isSmallAttachable = b.buildingType == "FluxPlug" || b.buildingType == "FluxPoint" ||
-                                             b.buildingType == "AEImportBus" || b.buildingType == "AEExportBus" ||
+                    bool isSmallAttachable = b.buildingType == "AEImportBus" || b.buildingType == "AEExportBus" ||
                                              b.buildingType == "AEInterfaceCraft";
                     float by = b.posY;
                     if (!isSmallAttachable)
@@ -786,9 +729,14 @@ namespace CubicTycoon
                         {
                             if (b.storedItems != null)
                             {
-                                for (int s = 0; s < b.storedItems.Count; s++)
+                                for (int s = b.storedItems.Count - 1; s >= 0; s--)
                                 {
                                     var item = b.storedItems[s];
+                                    if (!Enum.IsDefined(typeof(ResourceType), item.resourceType))
+                                    {
+                                        b.storedItems.RemoveAt(s);
+                                        continue;
+                                    }
                                     item.resourceType = (int)MigrateLegacyStoredResource((ResourceType)item.resourceType);
                                     b.storedItems[s] = item;
                                 }
@@ -822,19 +770,6 @@ namespace CubicTycoon
                         var fur = spawned.GetComponent<ElectricFurnace>();
                         if (fur != null)
                             fur.RestoreState(b.energyStored, (ResourceType)b.furnaceInType, b.furnaceInCount, b.coalStored, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
-                    }
-                    else if (b.buildingType == "FluxNode")
-                    {
-                        FluxNodeKind fk = (FluxNodeKind)Mathf.Clamp(b.tier, 0, 2);
-                        GameObject pref = fk == FluxNodeKind.Point ? fluxPointPrefab
-                            : (fk == FluxNodeKind.Controller ? fluxControllerPrefab : fluxPlugPrefab);
-                        if (pref != null)
-                        {
-                            spawned = Instantiate(pref, pos, rot);
-                            spawned.name = $"Flux_{fk}_Saved";
-                            var fn = spawned.GetComponent<FluxNode>();
-                            if (fn != null) fn.RestoreBatteryEnergy(b.energyStored);
-                        }
                     }
                     else if (b.buildingType == "AutoSawmill" && autoSawmillPrefab != null)
                     {
@@ -950,43 +885,10 @@ namespace CubicTycoon
                                 b.drawerHasSideTex > 0, (ResourceType)b.drawerSideTexType);
                         }
                     }
-                    else if ((b.buildingType == "LaserNode" || b.buildingType == "LaserAdvancedNode") &&
-                             (laserNodePrefab != null || laserAdvancedNodePrefab != null))
-                    {
-                        GameObject lPrefab = (b.buildingType == "LaserAdvancedNode" && laserAdvancedNodePrefab != null)
-                            ? laserAdvancedNodePrefab
-                            : laserNodePrefab;
-                        Quaternion fullRot = Quaternion.Euler(b.rotX, b.rotY, b.rotZ);
-                        spawned = Instantiate(lPrefab, pos, fullRot);
-                        spawned.name = $"{b.buildingType}_Saved";
-                        var ln = spawned.GetComponent<LaserNode>();
-                        if (ln != null)
-                        {
-                            if (!string.IsNullOrEmpty(b.nodeId)) ln.nodeId = b.nodeId;
-                            ln.SetMode((LaserNodeMode)b.subMode, saveImmediately: false);
-                            LaserLogisticsManager.EnsureInstance().RegisterNode(ln);
-                            DismantleableBuilding.EnsureOn(spawned);
-                        }
-                    }
-
-                    if (spawned != null && b.networkConfig != null)
-                    {
-                        var netNode = spawned.GetComponent<NetworkNodeComponent>();
-                        if (netNode != null) netNode.ImportSaveData(b.networkConfig);
-                    }
                 }
             }
 
             Physics.SyncTransforms();
-            LogisticsNetworkManager.SetWifiRemoteActive(data.wifiRemoteActive, save: false);
-            LogisticsNetworkManager.RefreshAllNodeLinks();
-
-            // Resolve every LaserNode host container AFTER all chests/machines are spawned & restore laser beams!
-            foreach (var ln in FindObjectsByType<LaserNode>())
-            {
-                if (ln != null) ln.ResolveHostContainer();
-            }
-            LaserLogisticsManager.EnsureInstance().RestoreSavedLinks(data.laserLinks);
             return true;
         }
 
@@ -1014,9 +916,6 @@ namespace CubicTycoon
             PlayerPrefs.Save();
 
             DestroyAllPlacedBuildings();
-            LogisticsNetworkManager.SetWifiRemoteActive(false, save: false);
-            LogisticsNetworkManager.EnsureInstance().ResetToDefaultHierarchy();
-            if (LaserLogisticsManager.Instance != null) LaserLogisticsManager.Instance.ClearAllLinks();
             AENetworkManager.EnsureInstance().ClearAllCells();
             SealedDrawerRegistry.Clear();
 
@@ -1073,14 +972,6 @@ namespace CubicTycoon
                 Destroy(furnaces[i].gameObject);
             }
 
-            var fluxNodes = FindObjectsByType<FluxNode>();
-            for (int i = 0; i < fluxNodes.Length; i++)
-            {
-                if (fluxNodes[i] == null) continue;
-                fluxNodes[i].gameObject.SetActive(false);
-                Destroy(fluxNodes[i].gameObject);
-            }
-
             var sawmills = FindObjectsByType<AutoSawmill>();
             for (int i = 0; i < sawmills.Length; i++)
             {
@@ -1113,16 +1004,6 @@ namespace CubicTycoon
                 Destroy(collectors[i].gameObject);
             }
 
-            var laserNodes = FindObjectsByType<LaserNode>();
-            for (int i = 0; i < laserNodes.Length; i++)
-            {
-                if (laserNodes[i] == null) continue;
-                laserNodes[i].gameObject.SetActive(false);
-                Destroy(laserNodes[i].gameObject);
-            }
-            if (LaserLogisticsManager.Instance != null)
-                LaserLogisticsManager.Instance.ClearAllLinks();
-
             var crushers = FindObjectsByType<OreCrusher>();
             for (int i = 0; i < crushers.Length; i++)
             {
@@ -1131,7 +1012,7 @@ namespace CubicTycoon
                 Destroy(crushers[i].gameObject);
             }
 
-            foreach (var mb in FindObjectsByType<NetworkMachineBase>())
+            foreach (var mb in FindObjectsByType<FactoryMachineBase>())
             {
                 if (mb == null) continue;
                 mb.gameObject.SetActive(false);

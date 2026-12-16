@@ -4,22 +4,22 @@ namespace CubicTycoon
 {
     /// <summary>
     /// Applied Energistics 2 Passive Import Bus (0.55 x 0.55 x 0.55m, Orange):
-    /// Placed against or on top of any machine/chest; every 5 Hz tick passively pulls
-    /// finished items (up to 4/tick) and fluids (up to 300 mB/tick) into AE Storage Disks!
-    /// Safe against hot-unplugged disks (returns cleanly with zero errors if disks are full/removed).
+    /// Placed directly against or on top of an adjacent machine/chest; passively pulls
+    /// finished items and fluids from the touching block into AE Storage Disks.
     /// </summary>
-    public class AEImportBus : NetworkMachineBase
+    public class AEImportBus : FactoryMachineBase
     {
         public const int ITEMS_PER_TICK = 4;
         public const float FLUID_PER_TICK = 300f;
 
+        private IItemContainer _adjItem;
+        private IFluidContainer _adjFluid;
+        private string _adjLabel = "Aucun bloc";
         private int _rescanTicks;
 
         protected override void Awake()
         {
             base.Awake();
-            if (NetworkNode != null) NetworkNode.scanAdjacentBlock = true;
-
             var col = GetComponent<BoxCollider>();
             if (col == null) col = gameObject.AddComponent<BoxCollider>();
             col.isTrigger = false;
@@ -32,46 +32,71 @@ namespace CubicTycoon
 
         public string GetInteractionPrompt()
         {
-            string target = NetworkNode != null ? NetworkNode.LinkedBlockLabel : "Aucun bloc";
-            return $"Bus d'Import AE2 ({target} → Disques AE) [F / Clic]";
+            return $"Bus d'Import AE2 ({_adjLabel} → Disques AE)";
+        }
+
+        private void RefreshAdjacentContainer()
+        {
+            _adjItem = null;
+            _adjFluid = null;
+            _adjLabel = "Aucun bloc";
+
+            Vector3 origin = transform.position + Vector3.up * 0.28f;
+            var cols = Physics.OverlapSphere(origin, 1.25f, ~0, QueryTriggerInteraction.Ignore);
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < cols.Length; i++)
+            {
+                var c = cols[i];
+                if (c == null || c.transform.IsChildOf(transform)) continue;
+                var item = c.GetComponentInParent<IItemContainer>();
+                var fluid = c.GetComponentInParent<IFluidContainer>();
+                if (item == null && fluid == null) continue;
+                float d = (c.transform.position - transform.position).sqrMagnitude;
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    _adjItem = item;
+                    _adjFluid = fluid;
+                    var mb = (item as MonoBehaviour) ?? (fluid as MonoBehaviour);
+                    _adjLabel = mb != null ? mb.gameObject.name.Replace("_Saved", "") : "Machine";
+                }
+            }
         }
 
         public override void OnFactoryTick(float tickDelta)
         {
-            if (NetworkNode == null) return;
             _rescanTicks++;
-            if (_rescanTicks >= 5) { _rescanTicks = 0; NetworkNode.RefreshContainerLinks(); }
+            if (_rescanTicks >= 5 || (_adjItem == null && _adjFluid == null))
+            {
+                _rescanTicks = 0;
+                RefreshAdjacentContainer();
+            }
 
             var ae = AENetworkManager.Instance;
             if (ae == null) return;
 
-            // 1. Passively pull items from adjacent machine/chest -> AE Item Disks
-            var srcItem = NetworkNode.LinkedItem;
-            if (srcItem != null)
+            if (_adjItem != null)
             {
                 for (int i = 0; i < ITEMS_PER_TICK; i++)
                 {
-                    if (!srcItem.TryExtractItem(out ResourceType t, 1, out int qty) || qty <= 0) break;
+                    if (!_adjItem.TryExtractItem(out ResourceType t, 1, out int qty) || qty <= 0) break;
                     long inserted = ae.InsertItem(t, qty);
                     if (inserted < qty)
                     {
-                        // AE disks full or removed -> safely return remainder to source (ZERO loss, ZERO crash!)
-                        srcItem.TryInsertItem(t, (int)(qty - inserted));
+                        _adjItem.TryInsertItem(t, (int)(qty - inserted));
                         break;
                     }
                 }
             }
 
-            // 2. Passively pull fluids from adjacent tank/pump -> AE Fluid Disks
-            var srcFluid = NetworkNode.LinkedFluid;
-            if (srcFluid != null && srcFluid.CanExtractFluid)
+            if (_adjFluid != null && _adjFluid.CanExtractFluid)
             {
-                float pulled = srcFluid.ExtractFluid(FLUID_PER_TICK, out string fluidId);
+                float pulled = _adjFluid.ExtractFluid(FLUID_PER_TICK, out string fluidId);
                 if (pulled > 0.01f)
                 {
                     double stored = ae.InsertFluid(fluidId, pulled);
                     float leftover = pulled - (float)stored;
-                    if (leftover > 0.01f) srcFluid.ReceiveFluid(fluidId, leftover);
+                    if (leftover > 0.01f) _adjFluid.ReceiveFluid(fluidId, leftover);
                 }
             }
         }

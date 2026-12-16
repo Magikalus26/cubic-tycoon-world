@@ -79,11 +79,7 @@ namespace CubicTycoon
             if (Instance == this) Instance = null;
         }
 
-        [Header("LaserIO Logistics & End-Game Wi-Fi Remote & Chickens Overhaul")]
-        public Sprite laserNodeIcon;
-        public Sprite laserAdvancedNodeIcon;
-        public Sprite laserWrenchIcon;
-        public Sprite wifiRemoteIcon;
+        [Header("Chickens Overhaul")]
         public Sprite chickenIncubatorIcon;
         public Sprite chickenBreederIcon;
         [Header("Storage Drawers & Capacity Cards")]
@@ -141,10 +137,6 @@ namespace CubicTycoon
             Map(ResourceType.CardCopper,     upgradeCardCopperIcon);
             Map(ResourceType.CardIron,       upgradeCardIronIcon);
             Map(ResourceType.CardDiamond,    upgradeCardDiamondIcon);
-            Map(ResourceType.Building_LaserNode,         laserNodeIcon);
-            Map(ResourceType.Building_LaserAdvancedNode, laserAdvancedNodeIcon);
-            Map(ResourceType.LaserWrench,                laserWrenchIcon);
-            Map(ResourceType.WifiRemote,                 wifiRemoteIcon);
             Map(ResourceType.Building_ChickenIncubator,  chickenIncubatorIcon);
             Map(ResourceType.Building_ChickenBreeder,    chickenBreederIcon);
             Map(ResourceType.Building_WoodDrawer,        drawerWoodIcon);

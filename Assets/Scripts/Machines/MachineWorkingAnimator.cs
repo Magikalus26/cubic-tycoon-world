@@ -104,7 +104,7 @@ namespace CubicTycoon
         private bool _initialized;
 
         // Cached machine component references (resolved once in Awake, zero per-frame GetComponent!)
-        private NetworkMachineBase _netBase;
+        private FactoryMachineBase _netBase;
         private CoalFurnace _coalFurnace;
         private ElectricFurnace _electricFurnace;
         private OreCrusher _crusher;
@@ -122,7 +122,6 @@ namespace CubicTycoon
         private AEExportBus _aeExportBus;
         private AEInterfaceCraft _aeInterface;
         private UpgradeStation _upgradeStation;
-        private FluxNode _fluxNode;
 
         // Dynamic chicken hop tracking for RoostSingle / RoostBreeder (direct anchor child refs, zero GC!)
         private readonly List<Transform> _cachedChickenVisuals = new List<Transform>(2);
@@ -139,7 +138,7 @@ namespace CubicTycoon
 
         private void CacheMachineComponents()
         {
-            _netBase = GetComponent<NetworkMachineBase>();
+            _netBase = GetComponent<FactoryMachineBase>();
             _coalFurnace = GetComponent<CoalFurnace>();
             _electricFurnace = GetComponent<ElectricFurnace>();
             _crusher = GetComponent<OreCrusher>();
@@ -157,7 +156,6 @@ namespace CubicTycoon
             _aeExportBus = GetComponent<AEExportBus>();
             _aeInterface = GetComponent<AEInterfaceCraft>();
             _upgradeStation = GetComponent<UpgradeStation>();
-            _fluxNode = GetComponent<FluxNode>();
         }
 
         private void AutoConfigurePreset()
@@ -380,7 +378,7 @@ namespace CubicTycoon
                 particleInterval = 0.50f;
                 BindRootRenderersIfEmpty();
             }
-            else if (_upgradeStation != null || _fluxNode != null)
+            else if (_upgradeStation != null)
             {
                 preset = MachineAnimPreset.UpgradeStation;
                 activeEmissionColor = new Color(0.22f, 0.86f, 1.0f);
@@ -441,7 +439,7 @@ namespace CubicTycoon
             if (_aeTerminal != null) return AENetworkManager.Instance != null && AENetworkManager.Instance.HasPoweredController;
             if (_aeImportBus != null || _aeExportBus != null || _aeInterface != null)
                 return AENetworkManager.Instance != null && AENetworkManager.Instance.HasPoweredController;
-            if (_upgradeStation != null || _fluxNode != null) return true;
+            if (_upgradeStation != null) return true;
             if (_netBase != null)
             {
                 speedScale = _netBase.WorkIntensity;

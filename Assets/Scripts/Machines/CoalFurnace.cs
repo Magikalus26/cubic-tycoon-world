@@ -11,9 +11,9 @@ namespace CubicTycoon
     ///     * Iron / IronDust     -> IronIngot
     ///     * Sand                -> Glass
     ///     * Wood                -> Charcoal
-    /// Inherits NetworkMachineBase (unlimited Network > Sub-Network > Channel routing).
+    /// Inherits FactoryMachineBase (unlimited Network > Sub-Network > Channel routing).
     /// </summary>
-    public class CoalFurnace : NetworkMachineBase, IItemContainer
+    public class CoalFurnace : FactoryMachineBase, IItemContainer
     {
         public const float SMELT_DURATION = 4.0f;
         public const float SAND_SMELT_DURATION = 3.0f;

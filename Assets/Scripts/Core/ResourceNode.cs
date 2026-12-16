@@ -46,10 +46,8 @@ namespace CubicTycoon
         Building_RoostSingle,
         Building_RoostBreeder,
         Building_RoostCollector,
-        Building_FluxPlug,
-        Building_FluxPoint,
-        Building_FluxController,
-        Building_AEController,
+        // Preserve exact enum integer IDs (skipping removed Flux slots 56..58) for 100% save backward compatibility!
+        Building_AEController = 59,
         Building_AEDriveBay,
         Building_AETerminal,
         Building_AEImportBus,
@@ -71,13 +69,8 @@ namespace CubicTycoon
         // Stage 9 Raw Ores (strictly separated from smelted CopperIngot & IronIngot!)
         RawCopper,
         RawIron,
-        // Stage 18 Physical LaserIO Logistics & End-Game Wi-Fi Remote
-        Building_LaserNode,
-        Building_LaserAdvancedNode,
-        LaserWrench,
-        WifiRemote,
-        // Stage 23 Chickens / Roost Progression Overhaul
-        ChickenGravel,
+        // Stage 23 Chickens / Roost Progression Overhaul (skipping removed wireless/laser IDs 80..83)
+        ChickenGravel = 84,
         Building_ChickenIncubator,
         Building_ChickenBreeder,
         // Stage 31 4th Starter Chicken (Sand Chicken)
@@ -439,9 +432,6 @@ namespace CubicTycoon
                 case ResourceType.Building_RoostSingle:     kind = BuildableKind.RoostSingle;      return true;
                 case ResourceType.Building_RoostBreeder:    kind = BuildableKind.RoostBreeder;     return true;
                 case ResourceType.Building_RoostCollector:  kind = BuildableKind.RoostCollector;   return true;
-                case ResourceType.Building_FluxPlug:        kind = BuildableKind.FluxPlug;         return true;
-                case ResourceType.Building_FluxPoint:       kind = BuildableKind.FluxPoint;        return true;
-                case ResourceType.Building_FluxController:  kind = BuildableKind.FluxController;   return true;
                 case ResourceType.Building_AEController:    kind = BuildableKind.AEController;     return true;
                 case ResourceType.Building_AEDriveBay:      kind = BuildableKind.AEDriveBay;       return true;
                 case ResourceType.Building_AETerminal:      kind = BuildableKind.AETerminal;       return true;
@@ -451,8 +441,6 @@ namespace CubicTycoon
                 case ResourceType.Building_CoalFurnace:     kind = BuildableKind.CoalFurnace;      return true;
                 case ResourceType.Building_WoodCutter:      kind = BuildableKind.WoodCutter;       return true;
                 case ResourceType.Building_StoneCutter:     kind = BuildableKind.StoneCutter;      return true;
-                case ResourceType.Building_LaserNode:       kind = BuildableKind.LaserNode;        return true;
-                case ResourceType.Building_LaserAdvancedNode: kind = BuildableKind.LaserAdvancedNode; return true;
                 case ResourceType.Building_ChickenIncubator:  kind = BuildableKind.ChickenIncubator;  return true;
                 case ResourceType.Building_ChickenBreeder:    kind = BuildableKind.ChickenBreeder;    return true;
                 case ResourceType.Building_WoodDrawer:        kind = BuildableKind.WoodDrawer;        return true;
@@ -486,9 +474,6 @@ namespace CubicTycoon
                 case BuildableKind.RoostSingle:      return ResourceType.Building_RoostSingle;
                 case BuildableKind.RoostBreeder:     return ResourceType.Building_RoostBreeder;
                 case BuildableKind.RoostCollector:   return ResourceType.Building_RoostCollector;
-                case BuildableKind.FluxPlug:         return ResourceType.Building_FluxPlug;
-                case BuildableKind.FluxPoint:        return ResourceType.Building_FluxPoint;
-                case BuildableKind.FluxController:   return ResourceType.Building_FluxController;
                 case BuildableKind.AEController:     return ResourceType.Building_AEController;
                 case BuildableKind.AEDriveBay:       return ResourceType.Building_AEDriveBay;
                 case BuildableKind.AETerminal:       return ResourceType.Building_AETerminal;
@@ -498,8 +483,6 @@ namespace CubicTycoon
                 case BuildableKind.CoalFurnace:      return ResourceType.Building_CoalFurnace;
                 case BuildableKind.WoodCutter:       return ResourceType.Building_WoodCutter;
                 case BuildableKind.StoneCutter:      return ResourceType.Building_StoneCutter;
-                case BuildableKind.LaserNode:         return ResourceType.Building_LaserNode;
-                case BuildableKind.LaserAdvancedNode: return ResourceType.Building_LaserAdvancedNode;
                 case BuildableKind.ChickenIncubator:  return ResourceType.Building_ChickenIncubator;
                 case BuildableKind.ChickenBreeder:    return ResourceType.Building_ChickenBreeder;
                 case BuildableKind.WoodDrawer:        return ResourceType.Building_WoodDrawer;
@@ -560,9 +543,6 @@ namespace CubicTycoon
                 case ResourceType.Building_RoostSingle:     return "Poulailler";
                 case ResourceType.Building_RoostBreeder:    return "Éleveur Poules";
                 case ResourceType.Building_RoostCollector:  return "Collecteur";
-                case ResourceType.Building_FluxPlug:        return "Flux Plug";
-                case ResourceType.Building_FluxPoint:       return "Flux Point";
-                case ResourceType.Building_FluxController:  return "Flux Controller";
                 case ResourceType.Building_AEController:    return "Contrôleur AE2";
                 case ResourceType.Building_AEDriveBay:      return "Baie Disques AE2";
                 case ResourceType.Building_AETerminal:      return "Terminal AE2";
@@ -583,10 +563,6 @@ namespace CubicTycoon
                 case ResourceType.Building_StoneCutter:     return "Tailleuse de Pierre";
                 case ResourceType.RawCopper:                  return "Minerai Cuivre Brut";
                 case ResourceType.RawIron:                    return "Minerai Fer Brut";
-                case ResourceType.Building_LaserNode:         return "Nœud Laser";
-                case ResourceType.Building_LaserAdvancedNode: return "Nœud Laser Avancé";
-                case ResourceType.LaserWrench:                return "Clé Laser";
-                case ResourceType.WifiRemote:                 return "Télécommande Wi-Fi";
                 case ResourceType.Building_ChickenIncubator:  return "Couveuse à Poules";
                 case ResourceType.Building_ChickenBreeder:    return "Nid de Reproduction";
                 default:                          return "Ressource";

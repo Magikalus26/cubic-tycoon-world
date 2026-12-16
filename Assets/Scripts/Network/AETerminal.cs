@@ -7,7 +7,7 @@ namespace CubicTycoon
     /// - Consumes 20 FE/t via the linked AE_Controller / Energy Disks
     /// - Opens the unified 3-tab AE Terminal UI (ITEMS | FLUIDES | ÉNERGIE + RÉSEAU button).
     /// </summary>
-    public class AETerminal : NetworkMachineBase
+    public class AETerminal : FactoryMachineBase
     {
         public const float FE_PER_TICK = 20f;
         public bool IsPowered { get; private set; }

@@ -19,9 +19,9 @@ namespace CubicTycoon
     ///     * Mode 2: 1 Stone      -> 2 Sand (smelts into Glass in CoalFurnace!)
     ///     * Mode 3: 2 SteelIngot -> 4 SteelPlate
     /// - Spins its child DiamondBlade during active cutting.
-    /// Inherits NetworkMachineBase (unlimited Network > Sub-Network > Channel routing).
+    /// Inherits FactoryMachineBase (unlimited Network > Sub-Network > Channel routing).
     /// </summary>
-    public class StoneCutter : NetworkMachineBase, IEnergyContainer, IItemContainer
+    public class StoneCutter : FactoryMachineBase, IEnergyContainer, IItemContainer
     {
         public const float FE_PER_TICK = 12f;
         public const float CUT_DURATION = 2.0f;

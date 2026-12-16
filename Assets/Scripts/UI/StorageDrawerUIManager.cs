@@ -182,7 +182,6 @@ namespace CubicTycoon
             cardCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             cardCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            PortraitWidthGuard.EnsureOn(cardGo, PortraitLayoutManager.LANDSCAPE_WINDOW_PT);
             CompactWindowScaler.EnsureOn(cardGo, PortraitLayoutManager.LANDSCAPE_WINDOW_PT);
 
             // 1. HEADER ROW (Icon + Title/Subtitle + detached 44x44pt Red Close X)

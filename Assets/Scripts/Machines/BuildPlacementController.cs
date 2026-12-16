@@ -15,10 +15,7 @@ namespace CubicTycoon
         CoalGenerator,
         SolarGenerator,
         WindGenerator,
-        FluxPlug,
-        FluxPoint,
-        FluxController,
-        WaterWheel,
+        WaterWheel = 9,
         AutoSawmill,
         RoostSingle,
         RoostBreeder,
@@ -33,9 +30,7 @@ namespace CubicTycoon
         CoalFurnace,
         WoodCutter,
         StoneCutter,
-        LaserNode,
-        LaserAdvancedNode,
-        ChickenIncubator,
+        ChickenIncubator = 26,
         ChickenBreeder,
         WoodDrawer,
         FramedDrawer
@@ -64,9 +59,6 @@ namespace CubicTycoon
         public GameObject coalGeneratorPrefab;
         public GameObject solarGeneratorPrefab;
         public GameObject windGeneratorPrefab;
-        public GameObject fluxPlugPrefab;
-        public GameObject fluxPointPrefab;
-        public GameObject fluxControllerPrefab;
         public GameObject waterWheelPrefab;
         public GameObject autoSawmillPrefab;
         public GameObject roostSinglePrefab;
@@ -82,8 +74,6 @@ namespace CubicTycoon
         public GameObject coalFurnacePrefab;
         public GameObject woodCutterPrefab;
         public GameObject stoneCutterPrefab;
-        public GameObject laserNodePrefab;
-        public GameObject laserAdvancedNodePrefab;
         public GameObject chickenIncubatorPrefab;
         public GameObject chickenBreederPrefab;
         public GameObject woodDrawerPrefab;
@@ -108,7 +98,6 @@ namespace CubicTycoon
         public UpgradeStation LastPlacedStation { get; private set; }
         public ElectricFurnace LastPlacedFurnace { get; private set; }
         public PowerGenerator LastPlacedGenerator { get; private set; }
-        public FluxNode LastPlacedFlux { get; private set; }
         public AutoSawmill LastPlacedSawmill { get; private set; }
         public RoostSingle LastPlacedRoostSingle { get; private set; }
         public RoostBreeder LastPlacedRoostBreeder { get; private set; }
@@ -117,7 +106,6 @@ namespace CubicTycoon
         public CoalFurnace LastPlacedCoalFurnace { get; private set; }
         public WoodCutter LastPlacedWoodCutter { get; private set; }
         public StoneCutter LastPlacedStoneCutter { get; private set; }
-        public LaserNode LastPlacedLaserNode { get; private set; }
         public ChickenIncubator LastPlacedIncubator { get; private set; }
         public ChickenBreederBlock LastPlacedBreeder { get; private set; }
         public StorageDrawer LastPlacedDrawer { get; private set; }
@@ -238,10 +226,9 @@ namespace CubicTycoon
 
         public bool BeginChestPlacement() => BeginPlacement(BuildableKind.SmallChest);
 
-        public static bool IsSmallFluxModule(BuildableKind kind)
+        public static bool IsSmallAttachableModule(BuildableKind kind)
         {
-            return kind == BuildableKind.FluxPlug || kind == BuildableKind.FluxPoint ||
-                   kind == BuildableKind.AEImportBus || kind == BuildableKind.AEExportBus || kind == BuildableKind.AEInterfaceCraft;
+            return kind == BuildableKind.AEImportBus || kind == BuildableKind.AEExportBus || kind == BuildableKind.AEInterfaceCraft;
         }
 
         public bool BeginPlacement(BuildableKind kind)
@@ -323,9 +310,6 @@ namespace CubicTycoon
                 case BuildableKind.CoalGenerator:   return coalGeneratorPrefab;
                 case BuildableKind.SolarGenerator:  return solarGeneratorPrefab;
                 case BuildableKind.WindGenerator:   return windGeneratorPrefab;
-                case BuildableKind.FluxPlug:        return fluxPlugPrefab;
-                case BuildableKind.FluxPoint:       return fluxPointPrefab;
-                case BuildableKind.FluxController:  return fluxControllerPrefab;
                 case BuildableKind.WaterWheel:      return waterWheelPrefab;
                 case BuildableKind.AutoSawmill:     return autoSawmillPrefab;
                 case BuildableKind.RoostSingle:     return roostSinglePrefab;
@@ -341,10 +325,10 @@ namespace CubicTycoon
                 case BuildableKind.CoalFurnace:       return coalFurnacePrefab;
                 case BuildableKind.WoodCutter:        return woodCutterPrefab;
                 case BuildableKind.StoneCutter:       return stoneCutterPrefab;
-                case BuildableKind.LaserNode:         return laserNodePrefab;
-                case BuildableKind.LaserAdvancedNode: return laserAdvancedNodePrefab != null ? laserAdvancedNodePrefab : laserNodePrefab;
                 case BuildableKind.ChickenIncubator:  return chickenIncubatorPrefab;
                 case BuildableKind.ChickenBreeder:    return chickenBreederPrefab;
+                case BuildableKind.WoodDrawer:        return woodDrawerPrefab;
+                case BuildableKind.FramedDrawer:      return framedDrawerPrefab;
                 default:                              return ghostVisualPrefab;
             }
         }
@@ -359,9 +343,6 @@ namespace CubicTycoon
                 case BuildableKind.CoalGenerator:   return coalGeneratorPrefab;
                 case BuildableKind.SolarGenerator:  return solarGeneratorPrefab;
                 case BuildableKind.WindGenerator:   return windGeneratorPrefab;
-                case BuildableKind.FluxPlug:        return fluxPlugPrefab;
-                case BuildableKind.FluxPoint:       return fluxPointPrefab;
-                case BuildableKind.FluxController:  return fluxControllerPrefab;
                 case BuildableKind.WaterWheel:      return waterWheelPrefab;
                 case BuildableKind.AutoSawmill:     return autoSawmillPrefab;
                 case BuildableKind.RoostSingle:     return roostSinglePrefab;
@@ -377,8 +358,6 @@ namespace CubicTycoon
                 case BuildableKind.CoalFurnace:       return coalFurnacePrefab;
                 case BuildableKind.WoodCutter:        return woodCutterPrefab;
                 case BuildableKind.StoneCutter:       return stoneCutterPrefab;
-                case BuildableKind.LaserNode:         return laserNodePrefab;
-                case BuildableKind.LaserAdvancedNode: return laserAdvancedNodePrefab != null ? laserAdvancedNodePrefab : laserNodePrefab;
                 case BuildableKind.ChickenIncubator:  return chickenIncubatorPrefab;
                 case BuildableKind.ChickenBreeder:    return chickenBreederPrefab;
                 case BuildableKind.WoodDrawer:        return woodDrawerPrefab;
@@ -526,16 +505,6 @@ namespace CubicTycoon
                     LastPlacedCrusher = placed.GetComponent<OreCrusher>();
                     toast = "Broyeur x2 posé ! (25 FE/t)";
                     break;
-                case BuildableKind.FluxPlug:
-                case BuildableKind.FluxPoint:
-                case BuildableKind.FluxController:
-                    LastPlacedFlux = placed.GetComponent<FluxNode>();
-                    if (LastPlacedFlux != null && LastPlacedFlux.NetworkNode != null)
-                        LastPlacedFlux.NetworkNode.RefreshContainerLinks();
-                    toast = LastPlacedFlux != null
-                        ? $"{FluxNode.GetKindDisplayName(LastPlacedFlux.nodeKind)} posé !"
-                        : "Module Flux posé !";
-                    break;
                 case BuildableKind.AEController:     toast = "Contrôleur AE2 posé !"; break;
                 case BuildableKind.AEDriveBay:       toast = "Baie à Disques AE2 posée ! (8 slots)"; break;
                 case BuildableKind.AETerminal:       toast = "Terminal AE2 posé ! (20 FE/t)"; break;
@@ -553,20 +522,6 @@ namespace CubicTycoon
                 case BuildableKind.StoneCutter:
                     LastPlacedStoneCutter = placed.GetComponent<StoneCutter>();
                     toast = "Tailleuse de Pierre posée ! (Briques, Gravier, Sable & Acier)";
-                    break;
-                case BuildableKind.LaserNode:
-                case BuildableKind.LaserAdvancedNode:
-                    LastPlacedLaserNode = placed.GetComponent<LaserNode>();
-                    if (LastPlacedLaserNode != null)
-                    {
-                        LastPlacedLaserNode.ResolveHostContainer();
-                        DismantleableBuilding.EnsureOn(placed);
-                        toast = $"Nœud Laser posé sur {LastPlacedLaserNode.HostDisplayName} ! (Configurez avec la Clé Laser)";
-                    }
-                    else
-                    {
-                        toast = "Nœud Laser posé !";
-                    }
                     break;
                 case BuildableKind.ChickenIncubator:
                     LastPlacedIncubator = placed.GetComponent<ChickenIncubator>();
@@ -602,9 +557,7 @@ namespace CubicTycoon
                     break;
             }
 
-            // Notify all wireless Logistics Nodes that a new machine/chest/module was placed!
             Physics.SyncTransforms();
-            LogisticsNetworkManager.RefreshAllNodeLinks();
 
             if (_audioSource != null && _placeClip != null)
                 _audioSource.PlayOneShot(_placeClip, 0.8f);
@@ -631,8 +584,7 @@ namespace CubicTycoon
         {
             if (playerCamera == null) return;
 
-            bool isLaserNode = CurrentKind == BuildableKind.LaserNode || CurrentKind == BuildableKind.LaserAdvancedNode;
-            bool isSmallFlux = IsSmallFluxModule(CurrentKind) || isLaserNode;
+            bool isSmallFlux = IsSmallAttachableModule(CurrentKind);
             bool isWaterWheel = CurrentKind == BuildableKind.WaterWheel;
             Vector3 camPos = playerCamera.transform.position;
             Vector3 flatFwd = playerCamera.transform.forward;
@@ -644,23 +596,8 @@ namespace CubicTycoon
             bool snappedToMachine = false;
             _currentPlacementRot = Quaternion.Euler(0f, _yawAngle, 0f);
 
-            // Smart Face Snap for Laser_Node (top & ALL side faces of any Chest or Machine via Quaternion.FromToRotation!)
-            if (isLaserNode && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit laserHit, 5.8f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (laserHit.collider != null && laserHit.collider.GetComponentInParent<PlayerFPSController>() == null &&
-                    laserHit.collider.GetComponentInParent<LaserNode>() == null &&
-                    (laserHit.collider.GetComponentInParent<IItemContainer>() != null ||
-                     laserHit.collider.GetComponentInParent<IEnergyContainer>() != null ||
-                     laserHit.collider.GetComponentInParent<StorageChest>() != null ||
-                     laserHit.collider.GetComponentInParent<DismantleableBuilding>() != null))
-                {
-                    _currentPlacementPos = laserHit.point + laserHit.normal * 0.005f;
-                    _currentPlacementRot = Quaternion.FromToRotation(Vector3.up, laserHit.normal);
-                    snappedToMachine = true;
-                }
-            }
-            // Smart Snap for Flux_Plug & Flux_Point: allow attaching directly on top of or against any machine/chest!
-            else if (isSmallFlux && !isLaserNode && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit hit, 5.5f, ~0, QueryTriggerInteraction.Ignore))
+            // Smart Snap for compact AE2 Bus modules against adjacent machines/chests
+            if (isSmallFlux && Physics.Raycast(camPos, playerCamera.transform.forward, out RaycastHit hit, 5.5f, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (hit.collider != null &&
                     (hit.collider.GetComponentInParent<IEnergyContainer>() != null ||
@@ -729,7 +666,6 @@ namespace CubicTycoon
                         c.GetComponentInParent<RoostBreeder>() != null ||
                         c.GetComponentInParent<RoostCollector>() != null ||
                         c.GetComponentInParent<OreCrusher>() != null ||
-                        c.GetComponentInParent<FluxNode>() != null ||
                         c.GetComponentInParent<ResourceNode>() != null)
                     {
                         clear = false;

@@ -261,7 +261,6 @@ namespace CubicTycoon
             _cardRt.anchoredPosition = Vector2.zero;
             _cardRt.localScale = Vector3.one;
             _cardRt.sizeDelta = new Vector2(rm.windowWidth, Mathf.Round((rm.isPortrait ? 310f : 230f) * u));
-            PortraitWidthGuard.EnsureOn(card, PortraitLayoutManager.LANDSCAPE_WINDOW_PT, respectTopHud: true);
             CompactWindowScaler.EnsureOn(card, PortraitLayoutManager.LANDSCAPE_WINDOW_PT, respectTopHud: true);
             _cardFrameImg = card.GetComponent<Image>();
             _cardFrameImg.color = new Color(0.14f, 0.19f, 0.14f, 0.98f);

@@ -14,7 +14,7 @@ namespace CubicTycoon
     ///   * Off    = Empty slot
     /// - 100% CRASH-PROOF hot-unplugging: removing a full disk preserves all its UUID data cleanly!
     /// </summary>
-    public class AEDriveBay : NetworkMachineBase
+    public class AEDriveBay : FactoryMachineBase
     {
         public const int SLOT_COUNT = 8;
 

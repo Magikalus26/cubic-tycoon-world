@@ -482,19 +482,7 @@ namespace CubicTycoon
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
-        public void OpenFluxNode(FluxNode flux)
-        {
-            if (flux == null) return;
-            OpenMachineNetwork(flux);
-        }
-
-        public void OpenMachineNetwork(Component machineComp)
-        {
-            if (machineComp == null) return;
-            var node = NetworkNodeComponent.EnsureOn(machineComp.gameObject);
-            var netUI = FindAnyObjectByType<LogisticsNetworkUIManager>();
-            if (netUI != null) netUI.OpenForMachine(node);
-        }
+        public void OpenMachineNetwork(Component machineComp) { }
 
         public void CloseAll()
         {

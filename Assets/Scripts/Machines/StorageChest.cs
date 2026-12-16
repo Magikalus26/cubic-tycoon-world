@@ -65,7 +65,6 @@ namespace CubicTycoon
 
             EnsureBoxCollider();
             RebuildVisualForTier(CurrentTier);
-            NetworkNodeComponent.EnsureOn(gameObject);
         }
 
         private void Update()

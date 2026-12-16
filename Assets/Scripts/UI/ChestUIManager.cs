@@ -156,13 +156,7 @@ namespace CubicTycoon
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
-        public void OpenActiveChestNetwork()
-        {
-            if (ActiveChest == null) return;
-            var node = NetworkNodeComponent.EnsureOn(ActiveChest.gameObject);
-            var netUI = FindAnyObjectByType<LogisticsNetworkUIManager>();
-            if (netUI != null) netUI.OpenForMachine(node);
-        }
+        public void OpenActiveChestNetwork() { }
 
         public void CloseChest()
         {

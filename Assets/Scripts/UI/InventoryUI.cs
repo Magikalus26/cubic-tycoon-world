@@ -625,7 +625,6 @@ namespace CubicTycoon
             var dualCsf = dualGo.GetComponent<ContentSizeFitter>();
             dualCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             dualCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            PortraitWidthGuard.EnsureOn(dualGo, 680f, respectTopHud: true);
 
             // Styled Nano Banana 3 Inventory Panel (Child of DualWindowContainer)
             GameObject panel = new GameObject("InventoryPanel", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
@@ -636,7 +635,6 @@ namespace CubicTycoon
             _panelLe.preferredWidth = 680f;
             _panelLe.minHeight = 140f;
             _panelLe.preferredHeight = 240f;
-            PortraitWidthGuard.EnsureOn(panel, 680f, respectTopHud: false);
 
             _panelFrameImg = panel.GetComponent<Image>();
             if (frameSprite != null)

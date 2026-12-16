@@ -4,12 +4,12 @@ namespace CubicTycoon
 {
     /// <summary>
     /// Applied Energistics 2 Digital Network Controller (1.3 x 1.3 x 1.4m):
-    /// - Inherits NetworkMachineBase (5 Hz FactoryTickManager + universal RÉSEAU button)
+    /// - Inherits FactoryMachineBase (5 Hz FactoryTickManager + universal RÉSEAU button)
     /// - Receives FE from LogisticsNetworkManager / generators, buffers up to 20,000 FE,
     ///   stores surplus FE into mounted Energy Disks (1K..64K -> up to 6.4M FE/disk),
     ///   and feeds live Entrée/Consommation FE/t telemetry to AE_Terminal.
     /// </summary>
-    public class AEController : NetworkMachineBase, IEnergyContainer
+    public class AEController : FactoryMachineBase, IEnergyContainer
     {
         public float energyCapacity = 20000f;
 
@@ -28,9 +28,6 @@ namespace CubicTycoon
             col.center = new Vector3(0f, 0.70f, 0f);
             col.size = new Vector3(1.32f, 1.40f, 1.32f);
             gameObject.layer = 0;
-
-            if (NetworkNode != null && NetworkNode.energyBinding.mode == NetworkTransferMode.Disabled)
-                NetworkNode.energyBinding.mode = NetworkTransferMode.Input;
         }
 
         protected override void OnEnable()
