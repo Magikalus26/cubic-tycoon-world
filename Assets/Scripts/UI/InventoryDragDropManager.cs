@@ -545,6 +545,51 @@ namespace CubicTycoon
                             stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = dr.SideTextureResource, count = 1 };
                         return true;
                     }
+                case DragSlotKind.CardAssemblerInput:
+                    {
+                        var ca = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveCardAssembler : null;
+                        if (ca == null) return false;
+                        int cnt = ca.GetIngredientCount(slot.slotIndex);
+                        if (cnt > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = CardAssembler.GetSlotResourceType(slot.slotIndex), count = cnt };
+                        return true;
+                    }
+                case DragSlotKind.CardAssemblerOutput:
+                    {
+                        var ca = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveCardAssembler : null;
+                        if (ca == null) return false;
+                        if (ca.OutputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ca.OutputType, count = ca.OutputCount };
+                        return true;
+                    }
+                case DragSlotKind.SmeltingFactorySlotCard:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null) return false;
+                        if (slot.slotIndex < sf.EquippedSlotCards) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.SlotUpgradeCard, count = 1 };
+                        return true;
+                    }
+                case DragSlotKind.SmeltingFactorySpeedCard:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null) return false;
+                        if (slot.slotIndex < sf.EquippedSpeedCards) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.SpeedUpgradeCard, count = 1 };
+                        return true;
+                    }
+                case DragSlotKind.SmeltingFactoryInput:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null) return false;
+                        var c = sf.GetColumn(slot.slotIndex);
+                        if (c.inputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = c.inputType, count = c.inputCount };
+                        return true;
+                    }
+                case DragSlotKind.SmeltingFactoryOutput:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null) return false;
+                        var c = sf.GetColumn(slot.slotIndex);
+                        if (c.outputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = c.outputType, count = c.outputCount };
+                        return true;
+                    }
             }
             return false;
         }
@@ -575,7 +620,7 @@ namespace CubicTycoon
             // 3. Machine Input / Output Pair (Player <-> Furnace / Crusher / CoalGen / RoostSingle / RoostBreeder)
             else if (src.slotKind == DragSlotKind.PlayerResource && IsMachineSlot(dst.slotKind))
             {
-                moved = TransferPlayerToMachine(src.slotIndex, srcStack, dst.slotKind);
+                moved = TransferPlayerToMachine(src.slotIndex, srcStack, dst.slotKind, dst.slotIndex);
             }
             else if (IsMachineSlot(src.slotKind) && dst.slotKind == DragSlotKind.PlayerResource)
             {
@@ -606,7 +651,10 @@ namespace CubicTycoon
             k == DragSlotKind.ChickenBreederBedding || k == DragSlotKind.ChickenBreederOutput ||
             k == DragSlotKind.AutoSawmillOutput || k == DragSlotKind.RoostCollectorSlot ||
             k == DragSlotKind.DrawerStorageSlot || k == DragSlotKind.DrawerUpgradeCard ||
-            k == DragSlotKind.DrawerCosmeticFront || k == DragSlotKind.DrawerCosmeticSides;
+            k == DragSlotKind.DrawerCosmeticFront || k == DragSlotKind.DrawerCosmeticSides ||
+            k == DragSlotKind.CardAssemblerInput || k == DragSlotKind.CardAssemblerOutput ||
+            k == DragSlotKind.SmeltingFactorySlotCard || k == DragSlotKind.SmeltingFactorySpeedCard ||
+            k == DragSlotKind.SmeltingFactoryInput || k == DragSlotKind.SmeltingFactoryOutput;
 
         private bool TransferBetweenGeneralSlots(DraggableSlotUI src, DraggableSlotUI dst)
         {
@@ -756,7 +804,7 @@ namespace CubicTycoon
             return false;
         }
 
-        private bool TransferPlayerToMachine(int playerSlotIdx, InventorySystem.ResourceStack srcStack, DragSlotKind dstKind)
+        private bool TransferPlayerToMachine(int playerSlotIdx, InventorySystem.ResourceStack srcStack, DragSlotKind dstKind, int dstIndex = 0)
         {
             if (inventory == null) return false;
             if (!InventoryToMachineDragDrop.CanDropItemOnSlot(srcStack.resourceType, DragSlotKind.PlayerResource, dstKind))
@@ -1027,6 +1075,54 @@ namespace CubicTycoon
                             DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
                             if (hadPrev) inventory.TryAddResource(prevMat, 1);
                         }
+                        return true;
+                    }
+
+                case DragSlotKind.CardAssemblerInput:
+                    {
+                        var ca = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveCardAssembler : null;
+                        if (ca == null) return false;
+                        int added = ca.AddIngredient(srcStack.resourceType, srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
+                        return true;
+                    }
+
+                case DragSlotKind.SmeltingFactorySlotCard:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null || srcStack.resourceType != ResourceType.SlotUpgradeCard) return false;
+                        if (!sf.TryAddSlotCard(out string msg))
+                        {
+                            if (!string.IsNullOrEmpty(msg)) FindAnyObjectByType<PlayerMining>()?.ShowExternalToast(msg, new Color(1.0f, 0.55f, 0.28f));
+                            return false;
+                        }
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                        FindAnyObjectByType<PlayerMining>()?.ShowExternalToast(msg, new Color(0.32f, 0.96f, 0.72f));
+                        return true;
+                    }
+
+                case DragSlotKind.SmeltingFactorySpeedCard:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null || srcStack.resourceType != ResourceType.SpeedUpgradeCard) return false;
+                        if (!sf.TryAddSpeedCard(out string msg))
+                        {
+                            if (!string.IsNullOrEmpty(msg)) FindAnyObjectByType<PlayerMining>()?.ShowExternalToast(msg, new Color(1.0f, 0.55f, 0.28f));
+                            return false;
+                        }
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                        FindAnyObjectByType<PlayerMining>()?.ShowExternalToast(msg, new Color(1.0f, 0.84f, 0.24f));
+                        return true;
+                    }
+
+                case DragSlotKind.SmeltingFactoryInput:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null || !sf.IsColumnUnlocked(dstIndex)) return false;
+                        int added = sf.AddInputToColumn(dstIndex, srcStack.resourceType, srcStack.count);
+                        if (added <= 0) return false;
+                        DeductFromPlayerSlot(playerSlotIdx, srcStack, added);
                         return true;
                     }
             }
@@ -1339,6 +1435,77 @@ namespace CubicTycoon
                         DepositIntoTargetSlot(removed, 1);
                         return true;
                     }
+
+                case DragSlotKind.CardAssemblerInput:
+                    {
+                        var ca = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveCardAssembler : null;
+                        if (ca == null) return false;
+                        ResourceType rt = CardAssembler.GetSlotResourceType(srcSlotIndex);
+                        int sp = CalcSpace(rt);
+                        if (sp <= 0) return false;
+                        int taken = ca.RemoveIngredient(srcSlotIndex, sp, out ResourceType t);
+                        if (taken > 0) { DepositIntoTargetSlot(t, taken); return true; }
+                        return false;
+                    }
+
+                case DragSlotKind.CardAssemblerOutput:
+                    {
+                        var ca = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveCardAssembler : null;
+                        if (ca == null || ca.OutputCount <= 0) return false;
+                        int sp = CalcSpace(ca.OutputType);
+                        if (sp <= 0) return false;
+                        int taken = ca.CollectOutput(sp, out ResourceType t);
+                        if (taken > 0) { DepositIntoTargetSlot(t, taken); return true; }
+                        return false;
+                    }
+
+                case DragSlotKind.SmeltingFactorySlotCard:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null || sf.EquippedSlotCards <= 0 || CalcSpace(ResourceType.SlotUpgradeCard) <= 0) return false;
+                        if (!sf.TryRemoveSlotCard(out string err))
+                        {
+                            if (!string.IsNullOrEmpty(err)) FindAnyObjectByType<PlayerMining>()?.ShowExternalToast(err, new Color(1.0f, 0.36f, 0.28f));
+                            return false;
+                        }
+                        DepositIntoTargetSlot(ResourceType.SlotUpgradeCard, 1);
+                        return true;
+                    }
+
+                case DragSlotKind.SmeltingFactorySpeedCard:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null || sf.EquippedSpeedCards <= 0 || CalcSpace(ResourceType.SpeedUpgradeCard) <= 0) return false;
+                        if (!sf.TryRemoveSpeedCard()) return false;
+                        DepositIntoTargetSlot(ResourceType.SpeedUpgradeCard, 1);
+                        return true;
+                    }
+
+                case DragSlotKind.SmeltingFactoryInput:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null) return false;
+                        var c = sf.GetColumn(srcSlotIndex);
+                        if (c.inputCount <= 0) return false;
+                        int sp = CalcSpace(c.inputType);
+                        if (sp <= 0) return false;
+                        int taken = sf.RemoveInputFromColumn(srcSlotIndex, sp, out ResourceType t);
+                        if (taken > 0) { DepositIntoTargetSlot(t, taken); return true; }
+                        return false;
+                    }
+
+                case DragSlotKind.SmeltingFactoryOutput:
+                    {
+                        var sf = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveSmeltingFactory : null;
+                        if (sf == null) return false;
+                        var c = sf.GetColumn(srcSlotIndex);
+                        if (c.outputCount <= 0) return false;
+                        int sp = CalcSpace(c.outputType);
+                        if (sp <= 0) return false;
+                        int taken = sf.CollectOutputFromColumn(srcSlotIndex, sp, out ResourceType t);
+                        if (taken > 0) { DepositIntoTargetSlot(t, taken); return true; }
+                        return false;
+                    }
             }
             return false;
         }
@@ -1358,6 +1525,7 @@ namespace CubicTycoon
             if (BasicMachinesUIManager.Instance != null && BasicMachinesUIManager.Instance.IsOpen) BasicMachinesUIManager.Instance.RefreshActiveUI();
             if (ChickenMachinesUIManager.Instance != null && ChickenMachinesUIManager.Instance.IsOpen) ChickenMachinesUIManager.Instance.RefreshActiveUI();
             if (StorageDrawerUIManager.Instance != null && StorageDrawerUIManager.Instance.IsOpen) StorageDrawerUIManager.Instance.RefreshUI();
+            if (FactoryMachinesUIManager.Instance != null && FactoryMachinesUIManager.Instance.IsOpen) FactoryMachinesUIManager.Instance.RefreshUI();
             RefreshMachineDock();
         }
 

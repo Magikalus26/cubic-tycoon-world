@@ -35,7 +35,9 @@ namespace CubicTycoon
         ChickenIncubator = 26,
         ChickenBreeder,
         WoodDrawer,
-        FramedDrawer
+        FramedDrawer,
+        CardAssembler,
+        SmeltingFactory
     }
 
     /// <summary>
@@ -82,6 +84,8 @@ namespace CubicTycoon
         public GameObject chickenBreederPrefab;
         public GameObject woodDrawerPrefab;
         public GameObject framedDrawerPrefab;
+        public GameObject cardAssemblerPrefab;
+        public GameObject smeltingFactoryPrefab;
 
         [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
@@ -114,6 +118,8 @@ namespace CubicTycoon
         public ChickenIncubator LastPlacedIncubator { get; private set; }
         public ChickenBreederBlock LastPlacedBreeder { get; private set; }
         public StorageDrawer LastPlacedDrawer { get; private set; }
+        public CardAssembler LastPlacedCardAssembler { get; private set; }
+        public SmeltingFactory LastPlacedSmeltingFactory { get; private set; }
 
         private readonly Dictionary<BuildableKind, GameObject> _ghostCache = new Dictionary<BuildableKind, GameObject>();
         private GameObject _activeGhost;
@@ -336,6 +342,8 @@ namespace CubicTycoon
                 case BuildableKind.ChickenBreeder:    return chickenBreederPrefab;
                 case BuildableKind.WoodDrawer:        return woodDrawerPrefab;
                 case BuildableKind.FramedDrawer:      return framedDrawerPrefab;
+                case BuildableKind.CardAssembler:     return cardAssemblerPrefab;
+                case BuildableKind.SmeltingFactory:   return smeltingFactoryPrefab;
                 default:                              return ghostVisualPrefab;
             }
         }
@@ -371,6 +379,8 @@ namespace CubicTycoon
                 case BuildableKind.ChickenBreeder:    return chickenBreederPrefab;
                 case BuildableKind.WoodDrawer:        return woodDrawerPrefab;
                 case BuildableKind.FramedDrawer:      return framedDrawerPrefab;
+                case BuildableKind.CardAssembler:     return cardAssemblerPrefab;
+                case BuildableKind.SmeltingFactory:   return smeltingFactoryPrefab;
                 default:                              return storageChestPrefab;
             }
         }
@@ -577,6 +587,14 @@ namespace CubicTycoon
                     {
                         toast = "Drawer Encadré posé ! (Personnalisable Avant / Côtés)";
                     }
+                    break;
+                case BuildableKind.CardAssembler:
+                    LastPlacedCardAssembler = placed.GetComponent<CardAssembler>();
+                    toast = "Assembleur de Cartes posé ! (Cartes Slot & Vitesse)";
+                    break;
+                case BuildableKind.SmeltingFactory:
+                    LastPlacedSmeltingFactory = placed.GetComponent<SmeltingFactory>();
+                    toast = "Fonderie Multi-Slots posée ! (1 → 5 slots parallèles)";
                     break;
             }
 

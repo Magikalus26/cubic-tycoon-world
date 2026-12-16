@@ -87,7 +87,12 @@ namespace CubicTycoon
         DrawerCardDiamond,
         // Stage 40 Tungsten Ore & Industrial Ingot
         RawTungsten,
-        TungstenIngot
+        TungstenIngot,
+        // Stage 42 CardAssembler & Mekanism-Style Multi-Slot SmeltingFactory
+        SlotUpgradeCard,
+        SpeedUpgradeCard,
+        Building_CardAssembler,
+        Building_SmeltingFactory
     }
 
     /// <summary>
@@ -500,6 +505,8 @@ namespace CubicTycoon
                 case ResourceType.Building_ChickenBreeder:    kind = BuildableKind.ChickenBreeder;    return true;
                 case ResourceType.Building_WoodDrawer:        kind = BuildableKind.WoodDrawer;        return true;
                 case ResourceType.Building_FramedDrawer:      kind = BuildableKind.FramedDrawer;      return true;
+                case ResourceType.Building_CardAssembler:     kind = BuildableKind.CardAssembler;     return true;
+                case ResourceType.Building_SmeltingFactory:   kind = BuildableKind.SmeltingFactory;   return true;
                 default:
                     kind = BuildableKind.SmallChest;
                     return false;
@@ -544,6 +551,8 @@ namespace CubicTycoon
                 case BuildableKind.ChickenBreeder:    return ResourceType.Building_ChickenBreeder;
                 case BuildableKind.WoodDrawer:        return ResourceType.Building_WoodDrawer;
                 case BuildableKind.FramedDrawer:      return ResourceType.Building_FramedDrawer;
+                case BuildableKind.CardAssembler:     return ResourceType.Building_CardAssembler;
+                case BuildableKind.SmeltingFactory:   return ResourceType.Building_SmeltingFactory;
                 default:                              return ResourceType.Building_Chest_Basic;
             }
         }
@@ -622,6 +631,10 @@ namespace CubicTycoon
                 case ResourceType.RawIron:                    return "Minerai Fer Brut";
                 case ResourceType.RawTungsten:                return "Minerai Tungstène Brut";
                 case ResourceType.TungstenIngot:              return "Lingot de Tungstène";
+                case ResourceType.SlotUpgradeCard:            return "Carte Extension Slot";
+                case ResourceType.SpeedUpgradeCard:           return "Carte de Vitesse";
+                case ResourceType.Building_CardAssembler:     return "Assembleur de Cartes";
+                case ResourceType.Building_SmeltingFactory:   return "Fonderie Multi-Slots";
                 case ResourceType.Building_LaserNode:         return "Nœud Laser";
                 case ResourceType.Building_LaserAdvancedNode: return "Nœud Laser Avancé";
                 case ResourceType.LaserWrench:                return "Clé Laser";

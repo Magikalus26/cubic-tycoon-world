@@ -162,6 +162,8 @@ namespace CubicTycoon
         private ChickenIncubator _currentChickenIncubator;
         private ChickenBreederBlock _currentChickenBreeder;
         private StorageDrawer _currentDrawer;
+        private CardAssembler _currentCardAssembler;
+        private SmeltingFactory _currentSmeltingFactory;
         private DismantleableBuilding _currentDismantle;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
@@ -464,6 +466,10 @@ namespace CubicTycoon
                     if (cb != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentChickenBreeder = cb; RecordDismantleHit(cb.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     StorageDrawer dr = col.GetComponentInParent<StorageDrawer>() ?? col.GetComponentInChildren<StorageDrawer>();
                     if (dr != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentDrawer = dr; RecordDismantleHit(dr.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    CardAssembler ca = col.GetComponentInParent<CardAssembler>() ?? col.GetComponentInChildren<CardAssembler>();
+                    if (ca != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentCardAssembler = ca; RecordDismantleHit(ca.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    SmeltingFactory sf = col.GetComponentInParent<SmeltingFactory>() ?? col.GetComponentInChildren<SmeltingFactory>();
+                    if (sf != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentSmeltingFactory = sf; RecordDismantleHit(sf.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     DismantleableBuilding db = col.GetComponentInParent<DismantleableBuilding>() ?? col.GetComponentInChildren<DismantleableBuilding>();
                     if (db != null && !db.IsDismantled) { bestInteractDist = d; ClearInteractiveTargets(); _currentDismantle = db; _resolvedHitPoint = d > 0.001f ? _sphereHits[i].point : col.ClosestPoint(camPos); _resolvedHitNormal = d > 0.001f ? _sphereHits[i].normal : -camFwd; _hasValidHit = true; }
                 }
@@ -706,6 +712,16 @@ namespace CubicTycoon
                         }
                         if (targetHealthFill != null) targetHealthFill.fillAmount = _currentDrawer.FillNormalized;
                     }
+                    else if (_currentCardAssembler != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentCardAssembler.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentCardAssembler.CraftProgressNormalized;
+                    }
+                    else if (_currentSmeltingFactory != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentSmeltingFactory.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = (float)_currentSmeltingFactory.ActiveSlotCount / SmeltingFactory.MAX_COLUMNS;
+                    }
                     else if (_currentWoodCutter != null)
                     {
                         if (targetNameText != null) targetNameText.text = _currentWoodCutter.GetInteractionPrompt();
@@ -793,6 +809,8 @@ namespace CubicTycoon
                 }
                 return true;
             }
+            if (_currentCardAssembler != null)     { shortLabel = "ASSEMBLEUR\nCARTES"; accentColor = cyan; return true; }
+            if (_currentSmeltingFactory != null)   { shortLabel = "FONDERIE\n5 SLOTS"; accentColor = warm; return true; }
             if (_currentRoostCollector != null) { shortLabel = "COLLECTEUR"; accentColor = gold; return true; }
             if (_currentGenerator != null)      { shortLabel = "GÉNÉRATEUR"; accentColor = gold; return true; }
             if (_currentAEController != null)   { shortLabel = "CONTRÔLEUR\nAE2"; accentColor = cyan; return true; }
@@ -814,7 +832,8 @@ namespace CubicTycoon
             _currentAEDriveBay != null || _currentAETerminal != null || _currentAEController != null ||
             _currentAEExportBus != null || _currentAEImportBus != null || _currentAEInterface != null ||
             _currentCoalFurnace != null || _currentWoodCutter != null || _currentStoneCutter != null ||
-            _currentChickenIncubator != null || _currentChickenBreeder != null || _currentDrawer != null;
+            _currentChickenIncubator != null || _currentChickenBreeder != null || _currentDrawer != null ||
+            _currentCardAssembler != null || _currentSmeltingFactory != null;
 
         private void ClearInteractiveTargets()
         {
@@ -840,6 +859,8 @@ namespace CubicTycoon
             _currentChickenIncubator = null;
             _currentChickenBreeder = null;
             _currentDrawer = null;
+            _currentCardAssembler = null;
+            _currentSmeltingFactory = null;
             _currentDismantle = null;
         }
 
@@ -875,6 +896,8 @@ namespace CubicTycoon
             if (_currentChickenIncubator != null) return _currentChickenIncubator.gameObject;
             if (_currentChickenBreeder != null) return _currentChickenBreeder.gameObject;
             if (_currentDrawer != null) return _currentDrawer.gameObject;
+            if (_currentCardAssembler != null) return _currentCardAssembler.gameObject;
+            if (_currentSmeltingFactory != null) return _currentSmeltingFactory.gameObject;
             return null;
         }
 
@@ -1334,6 +1357,16 @@ namespace CubicTycoon
                 }
                 ShowExternalToast("Main vide ou Clé Laser requise pour configurer le Drawer", new Color(1.0f, 0.82f, 0.30f));
                 return false;
+            }
+            if (_currentCardAssembler != null)
+            {
+                FactoryMachinesUIManager.EnsureInstance().OpenCardAssembler(_currentCardAssembler);
+                return true;
+            }
+            if (_currentSmeltingFactory != null)
+            {
+                FactoryMachinesUIManager.EnsureInstance().OpenSmeltingFactory(_currentSmeltingFactory);
+                return true;
             }
             if (_currentStation != null) return InteractWithCurrentStation();
             if (_currentChest != null) return InteractWithCurrentChest();

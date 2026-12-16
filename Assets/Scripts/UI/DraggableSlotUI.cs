@@ -41,7 +41,14 @@ namespace CubicTycoon
         DrawerStorageSlot,
         DrawerUpgradeCard,
         DrawerCosmeticFront,
-        DrawerCosmeticSides
+        DrawerCosmeticSides,
+        // CardAssembler & Multi-Slot SmeltingFactory
+        CardAssemblerInput,      // slotIndex 0=Copper, 1=Iron, 2=Glass, 3=Tungsten
+        CardAssemblerOutput,     // crafted SlotUpgradeCard / SpeedUpgradeCard
+        SmeltingFactorySlotCard, // 0..3 SlotUpgradeCard upgrade slots
+        SmeltingFactorySpeedCard,// 0..1 SpeedUpgradeCard upgrade slots
+        SmeltingFactoryInput,    // 0..4 parallel column input slots
+        SmeltingFactoryOutput    // 0..4 parallel column output slots
     }
 
     /// <summary>

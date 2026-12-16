@@ -83,6 +83,7 @@ namespace CubicTycoon
             if (BasicMachinesUIManager.Instance != null && BasicMachinesUIManager.Instance.IsOpen) return true;
             if (ChickenMachinesUIManager.Instance != null && ChickenMachinesUIManager.Instance.IsOpen) return true;
             if (StorageDrawerUIManager.Instance != null && StorageDrawerUIManager.Instance.IsOpen) return true;
+            if (FactoryMachinesUIManager.Instance != null && FactoryMachinesUIManager.Instance.IsOpen) return true;
             var ae = FindAnyObjectByType<AEUIManager>();
             if (ae != null && ae.ActiveDriveBay != null && ae.driveBayPanelRoot != null && ae.driveBayPanelRoot.activeSelf) return true;
             return false;
@@ -116,6 +117,8 @@ namespace CubicTycoon
                 case DragSlotKind.ChickenBreederOutput:
                 case DragSlotKind.AutoSawmillOutput:
                 case DragSlotKind.RoostCollectorSlot:
+                case DragSlotKind.CardAssemblerOutput:
+                case DragSlotKind.SmeltingFactoryOutput:
                     return false;
             }
 
@@ -170,6 +173,18 @@ namespace CubicTycoon
                         var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
                         return dr != null && dr.isFramed && StorageDrawer.IsValidCosmeticMaterial(itemType);
                     }
+
+                case DragSlotKind.CardAssemblerInput:
+                    return CardAssembler.IsValidIngredient(itemType);
+
+                case DragSlotKind.SmeltingFactorySlotCard:
+                    return itemType == ResourceType.SlotUpgradeCard;
+
+                case DragSlotKind.SmeltingFactorySpeedCard:
+                    return itemType == ResourceType.SpeedUpgradeCard;
+
+                case DragSlotKind.SmeltingFactoryInput:
+                    return SmeltingFactory.TryGetSmeltResult(itemType, out _);
 
                 default:
                     return false;

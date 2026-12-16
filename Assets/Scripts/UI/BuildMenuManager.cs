@@ -167,6 +167,21 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.IronIngot, 2)
         };
 
+        // --- Stage 42 CardAssembler & Multi-Slot SmeltingFactory (Mekanism 1..5 Slots) ---
+        public static readonly List<ResourceCost> CardAssemblerCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.IronIngot, 12),
+            new ResourceCost(ResourceType.CopperIngot, 8),
+            new ResourceCost(ResourceType.Glass, 4)
+        };
+
+        public static readonly List<ResourceCost> SmeltingFactoryCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.IronIngot, 16),
+            new ResourceCost(ResourceType.TungstenIngot, 8),
+            new ResourceCost(ResourceType.Glass, 4)
+        };
+
         public static readonly List<ResourceCost> DrawerCardCopperCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.CopperIngot, 6),
@@ -321,6 +336,12 @@ namespace CubicTycoon
         public Text framedDrawerCostText;
         public Button placeFramedDrawerButton;
         public Text placeFramedDrawerButtonLabel;
+        public Text cardAssemblerCostText;
+        public Button placeCardAssemblerButton;
+        public Text placeCardAssemblerButtonLabel;
+        public Text smeltingFactoryCostText;
+        public Button placeSmeltingFactoryButton;
+        public Text placeSmeltingFactoryButtonLabel;
         public Text drawerCardCopperCostText;
         public Button craftDrawerCardCopperButton;
         public Text craftDrawerCardCopperButtonLabel;
@@ -462,6 +483,8 @@ namespace CubicTycoon
             if (placeChestButton != null) placeChestButton.onClick.AddListener(() => TryStartPlace(BuildableKind.SmallChest));
             if (placeWoodDrawerButton != null) placeWoodDrawerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WoodDrawer));
             if (placeFramedDrawerButton != null) placeFramedDrawerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FramedDrawer));
+            if (placeCardAssemblerButton != null) placeCardAssemblerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.CardAssembler));
+            if (placeSmeltingFactoryButton != null) placeSmeltingFactoryButton.onClick.AddListener(() => TryStartPlace(BuildableKind.SmeltingFactory));
             if (craftDrawerCardCopperButton != null) craftDrawerCardCopperButton.onClick.AddListener(() => TryCraftDrawerCard(ResourceType.DrawerCardCopper));
             if (craftDrawerCardIronButton != null) craftDrawerCardIronButton.onClick.AddListener(() => TryCraftDrawerCard(ResourceType.DrawerCardIron));
             if (craftDrawerCardDiamondButton != null) craftDrawerCardDiamondButton.onClick.AddListener(() => TryCraftDrawerCard(ResourceType.DrawerCardDiamond));
@@ -929,6 +952,8 @@ namespace CubicTycoon
                 case BuildableKind.ChickenBreeder:    return ChickenBreederCosts;
                 case BuildableKind.WoodDrawer:        return WoodDrawerCosts;
                 case BuildableKind.FramedDrawer:      return FramedDrawerCosts;
+                case BuildableKind.CardAssembler:     return CardAssemblerCosts;
+                case BuildableKind.SmeltingFactory:   return SmeltingFactoryCosts;
                 default:                              return PetitCoffreCosts;
             }
         }
@@ -1143,6 +1168,8 @@ namespace CubicTycoon
             UpdateBuildableTile(PetitCoffreCosts, chestCostText, placeChestButton, placeChestButtonLabel, "CONSTRUIRE", "  •  6 cases");
             UpdateBuildableTile(WoodDrawerCosts, woodDrawerCostText, placeWoodDrawerButton, placeWoodDrawerButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(FramedDrawerCosts, framedDrawerCostText, placeFramedDrawerButton, placeFramedDrawerButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(CardAssemblerCosts, cardAssemblerCostText, placeCardAssemblerButton, placeCardAssemblerButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(SmeltingFactoryCosts, smeltingFactoryCostText, placeSmeltingFactoryButton, placeSmeltingFactoryButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(DrawerCardCopperCosts, drawerCardCopperCostText, craftDrawerCardCopperButton, craftDrawerCardCopperButtonLabel, "FABRIQUER");
             UpdateBuildableTile(DrawerCardIronCosts, drawerCardIronCostText, craftDrawerCardIronButton, craftDrawerCardIronButtonLabel, "FABRIQUER");
             UpdateBuildableTile(DrawerCardDiamondCosts, drawerCardDiamondCostText, craftDrawerCardDiamondButton, craftDrawerCardDiamondButtonLabel, "FABRIQUER");

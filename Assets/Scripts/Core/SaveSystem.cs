@@ -54,6 +54,8 @@ namespace CubicTycoon
             public int drawerFrontTexType;
             public int drawerHasSideTex;
             public int drawerSideTexType;
+            // Stage 42 SmeltingFactory 5-column parallel smelt progress
+            public float[] smelterProgress;
         }
 
         [Serializable]
@@ -128,6 +130,8 @@ namespace CubicTycoon
         public GameObject chickenBreederPrefab;
         public GameObject woodDrawerPrefab;
         public GameObject framedDrawerPrefab;
+        public GameObject cardAssemblerPrefab;
+        public GameObject smeltingFactoryPrefab;
 
         [Header("Manual Save & Reset UI")]
         public Button saveButton;
@@ -622,6 +626,57 @@ namespace CubicTycoon
                 });
             }
 
+            // Save all CardAssemblers (selected recipe, 4 ingredient buffers, output & laser craft progress)
+            foreach (var ca in FindObjectsByType<CardAssembler>())
+            {
+                if (ca == null) continue;
+                var b = new SavedBuildingData
+                {
+                    buildingType = "CardAssembler",
+                    posX = ca.transform.position.x,
+                    posY = ca.transform.position.y,
+                    posZ = ca.transform.position.z,
+                    rotY = ca.transform.eulerAngles.y,
+                    subMode = (int)ca.SelectedRecipe,
+                    furnaceOutType = (int)ca.OutputType,
+                    furnaceOutCount = ca.OutputCount,
+                    furnaceProgress = ca.CraftProgress
+                };
+                b.storedItems.Add(new SavedSlotData { slotIndex = 0, resourceType = (int)ResourceType.CopperIngot, count = ca.CopperBuffer });
+                b.storedItems.Add(new SavedSlotData { slotIndex = 1, resourceType = (int)ResourceType.IronIngot, count = ca.IronBuffer });
+                b.storedItems.Add(new SavedSlotData { slotIndex = 2, resourceType = (int)ResourceType.Glass, count = ca.GlassBuffer });
+                b.storedItems.Add(new SavedSlotData { slotIndex = 3, resourceType = (int)ResourceType.TungstenIngot, count = ca.TungstenBuffer });
+                data.buildings.Add(b);
+            }
+
+            // Save all Multi-Slot SmeltingFactories (equipped Slot/Speed cards + all 5 parallel columns input/output/progress!)
+            foreach (var sf in FindObjectsByType<SmeltingFactory>())
+            {
+                if (sf == null) continue;
+                var progs = new float[SmeltingFactory.MAX_COLUMNS];
+                var b = new SavedBuildingData
+                {
+                    buildingType = "SmeltingFactory",
+                    posX = sf.transform.position.x,
+                    posY = sf.transform.position.y,
+                    posZ = sf.transform.position.z,
+                    rotY = sf.transform.eulerAngles.y,
+                    tier = sf.EquippedSlotCards,
+                    subMode = sf.EquippedSpeedCards,
+                    smelterProgress = progs
+                };
+                for (int c = 0; c < SmeltingFactory.MAX_COLUMNS; c++)
+                {
+                    var col = sf.GetColumn(c);
+                    progs[c] = col.progress;
+                    if (col.inputCount > 0)
+                        b.storedItems.Add(new SavedSlotData { slotIndex = c, resourceType = (int)col.inputType, count = col.inputCount });
+                    if (col.outputCount > 0)
+                        b.storedItems.Add(new SavedSlotData { slotIndex = 10 + c, resourceType = (int)col.outputType, count = col.outputCount });
+                }
+                data.buildings.Add(b);
+            }
+
             // Save all physical LaserIO LaserNodes (exact 3D surface rotation, mode, nodeId) + laser beam links
             foreach (var ln in FindObjectsByType<LaserNode>())
             {
@@ -943,6 +998,56 @@ namespace CubicTycoon
                                 b.drawerHasFrontTex > 0, (ResourceType)b.drawerFrontTexType,
                                 b.drawerHasSideTex > 0, (ResourceType)b.drawerSideTexType);
                         }
+                    }
+                    else if (b.buildingType == "CardAssembler" && cardAssemblerPrefab != null)
+                    {
+                        spawned = Instantiate(cardAssemblerPrefab, pos, rot);
+                        spawned.name = "CardAssembler_Saved";
+                        int cBuf = 0, iBuf = 0, gBuf = 0, tBuf = 0;
+                        if (b.storedItems != null)
+                        {
+                            for (int k = 0; k < b.storedItems.Count; k++)
+                            {
+                                var sl = b.storedItems[k];
+                                if (sl.slotIndex == 0) cBuf = sl.count;
+                                else if (sl.slotIndex == 1) iBuf = sl.count;
+                                else if (sl.slotIndex == 2) gBuf = sl.count;
+                                else if (sl.slotIndex == 3) tBuf = sl.count;
+                            }
+                        }
+                        spawned.GetComponent<CardAssembler>()?.RestoreState(
+                            (CardAssemblerRecipe)b.subMode, cBuf, iBuf, gBuf, tBuf,
+                            (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
+                    }
+                    else if (b.buildingType == "SmeltingFactory" && smeltingFactoryPrefab != null)
+                    {
+                        spawned = Instantiate(smeltingFactoryPrefab, pos, rot);
+                        spawned.name = "SmeltingFactory_Saved";
+                        var cols = new SmeltingFactory.SmeltColumn[SmeltingFactory.MAX_COLUMNS];
+                        if (b.smelterProgress != null)
+                        {
+                            for (int c = 0; c < Mathf.Min(cols.Length, b.smelterProgress.Length); c++)
+                                cols[c].progress = b.smelterProgress[c];
+                        }
+                        if (b.storedItems != null)
+                        {
+                            for (int k = 0; k < b.storedItems.Count; k++)
+                            {
+                                var sl = b.storedItems[k];
+                                if (sl.slotIndex >= 0 && sl.slotIndex < SmeltingFactory.MAX_COLUMNS)
+                                {
+                                    cols[sl.slotIndex].inputType = (ResourceType)sl.resourceType;
+                                    cols[sl.slotIndex].inputCount = sl.count;
+                                }
+                                else if (sl.slotIndex >= 10 && sl.slotIndex < 10 + SmeltingFactory.MAX_COLUMNS)
+                                {
+                                    int c = sl.slotIndex - 10;
+                                    cols[c].outputType = (ResourceType)sl.resourceType;
+                                    cols[c].outputCount = sl.count;
+                                }
+                            }
+                        }
+                        spawned.GetComponent<SmeltingFactory>()?.RestoreState(b.tier, b.subMode, cols);
                     }
                     else if ((b.buildingType == "LaserNode" || b.buildingType == "LaserAdvancedNode") &&
                              (laserNodePrefab != null || laserAdvancedNodePrefab != null))

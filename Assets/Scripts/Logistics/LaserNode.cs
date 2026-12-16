@@ -233,6 +233,8 @@ namespace CubicTycoon
             else if (hostGo.GetComponent<StorageDrawer>() is StorageDrawer dr) HostDisplayName = dr.GetMachineDisplayName();
             else if (hostGo.GetComponent<CoalFurnace>() != null)  HostDisplayName = "Four à Charbon";
             else if (hostGo.GetComponent<ElectricFurnace>() != null) HostDisplayName = "Four à Énergie";
+            else if (hostGo.GetComponent<CardAssembler>() != null)   HostDisplayName = "Assembleur Cartes";
+            else if (hostGo.GetComponent<SmeltingFactory>() != null) HostDisplayName = "Fonderie Multi-Slots";
             else if (hostGo.GetComponent<OreCrusher>() != null)   HostDisplayName = "Broyeur";
             else if (hostGo.GetComponent<WoodCutter>() != null)   HostDisplayName = "Tailleuse Bois";
             else if (hostGo.GetComponent<StoneCutter>() != null)  HostDisplayName = "Tailleuse Pierre";

@@ -354,6 +354,9 @@ namespace CubicTycoon
 
             var sdu = StorageDrawerUIManager.Instance;
             if (sdu != null && sdu != keepOpen && sdu.IsOpen) sdu.CloseDrawer();
+
+            var fmu = FactoryMachinesUIManager.Instance;
+            if (fmu != null && fmu != keepOpen && fmu.IsOpen) fmu.CloseAll();
         }
 
         public static void RefreshGlobalMenuState()
@@ -368,6 +371,7 @@ namespace CubicTycoon
             var bmu = BasicMachinesUIManager.Instance;
             var cmu = ChickenMachinesUIManager.Instance;
             var sdu = StorageDrawerUIManager.Instance;
+            var fmu = FactoryMachinesUIManager.Instance;
             bool open = MainMenuController.IsBlockingGameplay ||
                         (st != null && st.IsSkillTreeOpen) ||
                         (inv != null && inv.IsBackpackOpen) ||
@@ -378,7 +382,8 @@ namespace CubicTycoon
                         (aeu != null && aeu.IsAEUIOpen) ||
                         (bmu != null && bmu.IsOpen) ||
                         (cmu != null && cmu.IsOpen) ||
-                        (sdu != null && sdu.IsOpen);
+                        (sdu != null && sdu.IsOpen) ||
+                        (fmu != null && fmu.IsOpen);
             bool wasOpen = IsAnyMenuOpen;
             IsAnyMenuOpen = open;
             if (wasOpen && !open)

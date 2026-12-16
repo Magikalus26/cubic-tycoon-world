@@ -94,6 +94,11 @@ namespace CubicTycoon
         [Header("Tungsten Ore & Ingot (Nano Banana 3)")]
         public Sprite rawTungstenIcon;
         public Sprite tungstenIngotIcon;
+        [Header("CardAssembler & SmeltingFactory (Nano Banana 3)")]
+        public Sprite cardAssemblerIcon;
+        public Sprite smeltingFactoryIcon;
+        public Sprite slotUpgradeCardIcon;
+        public Sprite speedUpgradeCardIcon;
 
         public static ResourceIconDatabase FindOrGet()
         {
@@ -155,6 +160,10 @@ namespace CubicTycoon
             Map(ResourceType.DrawerCardDiamond,          drawerCardDiamondIcon);
             Map(ResourceType.RawTungsten,                rawTungstenIcon);
             Map(ResourceType.TungstenIngot,              tungstenIngotIcon);
+            Map(ResourceType.SlotUpgradeCard,            slotUpgradeCardIcon);
+            Map(ResourceType.SpeedUpgradeCard,           speedUpgradeCardIcon);
+            Map(ResourceType.Building_CardAssembler,     cardAssemblerIcon);
+            Map(ResourceType.Building_SmeltingFactory,   smeltingFactoryIcon);
         }
 
         public Sprite GetSprite(ResourceType type)

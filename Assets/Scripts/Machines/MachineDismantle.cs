@@ -106,6 +106,8 @@ namespace CubicTycoon
             if (GetComponent<ChickenBreederBlock>() != null) return ResourceType.Building_ChickenBreeder;
             if (GetComponent<StorageDrawer>() is StorageDrawer dr)
                 return dr.isFramed ? ResourceType.Building_FramedDrawer : ResourceType.Building_WoodDrawer;
+            if (GetComponent<CardAssembler>() != null)   return ResourceType.Building_CardAssembler;
+            if (GetComponent<SmeltingFactory>() != null) return ResourceType.Building_SmeltingFactory;
 
             return ResourceType.Building_Chest_Basic;
         }
@@ -551,6 +553,33 @@ namespace CubicTycoon
                     var sl = rc.GetSlot(i);
                     if (sl.hasItem && sl.count > 0)
                         stacksOut.Add(sl);
+                }
+            }
+
+            // CardAssembler (all 4 ingredient buffers + crafted cards output)
+            if (GetComponent<CardAssembler>() is CardAssembler ca)
+            {
+                if (ca.CopperBuffer > 0)   stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.CopperIngot, count = ca.CopperBuffer });
+                if (ca.IronBuffer > 0)     stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.IronIngot, count = ca.IronBuffer });
+                if (ca.GlassBuffer > 0)    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.Glass, count = ca.GlassBuffer });
+                if (ca.TungstenBuffer > 0) stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.TungstenIngot, count = ca.TungstenBuffer });
+                if (ca.OutputCount > 0)    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ca.OutputType, count = ca.OutputCount });
+            }
+
+            // SmeltingFactory (all equipped Slot & Speed upgrade cards + all 5 columns input/output!)
+            if (GetComponent<SmeltingFactory>() is SmeltingFactory sf)
+            {
+                if (sf.EquippedSlotCards > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.SlotUpgradeCard, count = sf.EquippedSlotCards });
+                if (sf.EquippedSpeedCards > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.SpeedUpgradeCard, count = sf.EquippedSpeedCards });
+                for (int i = 0; i < SmeltingFactory.MAX_COLUMNS; i++)
+                {
+                    var col = sf.GetColumn(i);
+                    if (col.inputCount > 0)
+                        stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = col.inputType, count = col.inputCount });
+                    if (col.outputCount > 0)
+                        stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = col.outputType, count = col.outputCount });
                 }
             }
         }
