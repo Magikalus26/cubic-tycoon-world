@@ -247,13 +247,14 @@ namespace CubicTycoon
             _cardRt.pivot = new Vector2(0.5f, 0.5f);
             _cardRt.anchoredPosition = Vector2.zero;
             _cardRt.sizeDelta = new Vector2(680f, 380f);
-            PortraitWidthGuard.EnsureOn(card, 680f, respectTopHud: true);
+            PortraitWidthGuard.EnsureOn(card, 492f, respectTopHud: true);
+            CompactWindowScaler.EnsureOn(card, 492f, respectTopHud: true);
             _cardFrameImg = card.GetComponent<Image>();
             _cardFrameImg.color = new Color(0.14f, 0.19f, 0.14f, 0.98f);
 
             var vlg = card.GetComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(22, 22, 18, 18);
-            vlg.spacing = 8f;
+            vlg.padding = new RectOffset(10, 10, 8, 8);
+            vlg.spacing = 6f;
             vlg.childControlWidth = true; vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = false;
 
@@ -302,7 +303,7 @@ namespace CubicTycoon
             _statusText = stGo.GetComponent<Text>();
             _statusText.font = _font; _statusText.fontSize = 12; _statusText.fontStyle = FontStyle.Bold;
 
-            var closeBtn = CreateButton(header, "X", new Color(0.88f, 0.20f, 0.22f), 54f, 54f, CloseAll);
+            var closeBtn = CreateButton(header, "X", new Color(0.88f, 0.20f, 0.22f), 48f, 48f, CloseAll);
             closeBtn.name = "CloseBtn";
             var closeOut = closeBtn.gameObject.AddComponent<Outline>();
             closeOut.effectColor = new Color(0.06f, 0.03f, 0.03f, 0.98f);
@@ -310,9 +311,9 @@ namespace CubicTycoon
             var cTxt = closeBtn.GetComponentInChildren<Text>();
             if (cTxt != null) cTxt.fontSize = 24;
 
-            _subtitleText = CreateText(card.transform, "", 13, FontStyle.Normal, new Color(0.95f, 0.90f, 0.65f), TextAnchor.MiddleLeft, 20f);
+            _subtitleText = CreateText(card.transform, "", 13, FontStyle.Bold, new Color(0.95f, 0.90f, 0.65f), TextAnchor.MiddleLeft, 20f);
             _subtitleText.resizeTextForBestFit = true;
-            _subtitleText.resizeTextMinSize = 10;
+            _subtitleText.resizeTextMinSize = 12;
             _subtitleText.resizeTextMaxSize = 14;
 
             // =========================================================================

@@ -46,8 +46,8 @@ namespace CubicTycoon
             if (iconImage != null)
             {
                 var irt = iconImage.rectTransform;
-                irt.anchorMin = new Vector2(0.11f, 0.11f);
-                irt.anchorMax = new Vector2(0.89f, 0.89f);
+                irt.anchorMin = new Vector2(0.10f, 0.10f);
+                irt.anchorMax = new Vector2(0.90f, 0.90f);
                 irt.offsetMin = Vector2.zero;
                 irt.offsetMax = Vector2.zero;
                 iconImage.preserveAspect = true;
@@ -55,12 +55,13 @@ namespace CubicTycoon
             if (countText != null)
             {
                 countText.fontStyle = FontStyle.Bold;
+                countText.fontSize = Mathf.Clamp(countText.fontSize, 15, 17);
                 countText.color = Color.white;
                 countText.alignment = TextAnchor.LowerRight;
                 var outline = countText.GetComponent<Outline>();
                 if (outline == null) outline = countText.gameObject.AddComponent<Outline>();
-                outline.effectColor = new Color(0f, 0f, 0f, 0.96f);
-                outline.effectDistance = new Vector2(1.8f, -1.8f);
+                outline.effectColor = new Color(0f, 0f, 0f, 0.98f);
+                outline.effectDistance = new Vector2(2.0f, -2.0f);
             }
         }
 

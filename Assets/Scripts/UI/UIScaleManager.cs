@@ -336,24 +336,20 @@ namespace CubicTycoon
                 rt.pivot = new Vector2(0.5f, 0.5f);
                 rt.anchoredPosition = Vector2.zero;
 
-                if (IsPortrait)
+                var compact = CompactWindowScaler.EnsureOn(go, isSkillWindow ? 496f : 512f, respectTopHud: true);
+                if (go.activeInHierarchy && compact != null)
                 {
-                    float targetW = Mathf.Max(280f, canvasW * safeRatioW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO);
-                    float targetH = isSkillWindow
-                        ? Mathf.Clamp(canvasH * safeRatioH * 0.80f, 460f, maxH)
-                        : Mathf.Clamp(canvasH * safeRatioH * 0.72f, 460f, maxH);
-                    rt.sizeDelta = new Vector2(targetW, targetH);
+                    compact.ApplyCompactNow();
                 }
                 else
                 {
-                    float targetW = Mathf.Clamp(740f, PortraitWidthGuard.DESKTOP_MIN_WIDTH,
-                        Mathf.Min(PortraitWidthGuard.DESKTOP_MAX_WIDTH, canvasW * safeRatioW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO));
-                    float targetH = Mathf.Min(isSkillWindow ? 760f : 740f, maxH);
-                    rt.sizeDelta = new Vector2(targetW, Mathf.Max(340f, targetH));
+                    float targetW = CompactWindowScaler.ComputeCompactLogicalWidth(IsPortrait, canvasW * safeRatioW, isSkillWindow ? 496f : 512f);
+                    float targetH = IsPortrait ? 560f : 400f;
+                    rt.sizeDelta = new Vector2(targetW, targetH);
                 }
             }
 
-            // Compact centered cards (SettingsCard, PauseCard): fit cleanly inside SafeArea without shrinking too small
+            // Compact centered cards (SettingsCard, PauseCard): strictly within 460..500 px compact ceiling
             string[] compactCards = { "SettingsCard", "PauseCard" };
             for (int i = 0; i < compactCards.Length; i++)
             {
@@ -361,9 +357,10 @@ namespace CubicTycoon
                 if (go == null) continue;
                 var rt = go.GetComponent<RectTransform>();
                 if (rt == null || !Mathf.Approximately(rt.anchorMin.x, rt.anchorMax.x)) continue;
-                float wantW = compactCards[i] == "SettingsCard" ? 740f : 520f;
-                float wantH = compactCards[i] == "SettingsCard" ? 680f : 440f;
-                rt.sizeDelta = new Vector2(Mathf.Min(wantW, maxW), Mathf.Min(wantH, maxH));
+                float wantW = compactCards[i] == "SettingsCard" ? 488f : 464f;
+                var csc = CompactWindowScaler.EnsureOn(go, wantW, respectTopHud: true);
+                if (go.activeInHierarchy && csc != null) csc.ApplyCompactNow();
+                else rt.sizeDelta = new Vector2(CompactWindowScaler.ComputeCompactLogicalWidth(IsPortrait, canvasW * safeRatioW, wantW), Mathf.Min(420f, maxH));
             }
 
             // Clamp all modal windows strictly inside SafeArea below top HUD bar via ResponsiveUIScaler

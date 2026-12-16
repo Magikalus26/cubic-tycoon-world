@@ -134,6 +134,7 @@ namespace CubicTycoon
         private void HandleUIScaleChanged(UIScaleManager mgr)
         {
             ApplyScaleToCards(mgr);
+            NormalizeCompactStationLayout();
             if (IsStationUIOpen)
             {
                 RefreshUI();
@@ -144,43 +145,277 @@ namespace CubicTycoon
         private void ApplyScaleToCards(UIScaleManager mgr)
         {
             if (mgr == null || stationPanelRoot == null) return;
-            float cardH = mgr.CardMinHeight;
-            int titleSize = mgr.CardTitleFontSize;
-            int costSize = Mathf.Max(13, mgr.PillFontSize - 1);
+            float cardH = Mathf.Clamp(mgr.CardMinHeight, 74f, 92f);
 
-            if (tabPages != null)
+            if (tabPages != null && tabPages.Length > 1 && tabPages[1] != null)
             {
-                for (int p = 0; p < tabPages.Length; p++)
+                var page = tabPages[1];
+                var sr = page.GetComponentInChildren<ScrollRect>(true);
+                Transform container = (sr != null && sr.content != null) ? sr.content : page.transform;
+                for (int i = 0; i < container.childCount; i++)
                 {
-                    var page = tabPages[p];
-                    if (page == null) continue;
-                    var sr = page.GetComponentInChildren<ScrollRect>(true);
-                    Transform container = (sr != null && sr.content != null) ? sr.content : page.transform;
-                    for (int i = 0; i < container.childCount; i++)
+                    var card = container.GetChild(i);
+                    if (card == null || card.name.StartsWith("DiskCat_")) continue;
+                    var le = card.GetComponent<LayoutElement>();
+                    if (le != null)
                     {
-                        var card = container.GetChild(i);
-                        if (card == null || card.name.StartsWith("DiskCat_")) continue;
-                        var le = card.GetComponent<LayoutElement>();
-                        if (le != null)
+                        le.minHeight = cardH;
+                        le.preferredHeight = cardH;
+                    }
+                    foreach (var txt in card.GetComponentsInChildren<Text>(true))
+                    {
+                        if (txt.GetComponentInParent<Button>() != null) continue;
+                        txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                        txt.verticalOverflow = VerticalWrapMode.Truncate;
+                        txt.resizeTextForBestFit = true;
+                        txt.resizeTextMinSize = 12;
+                        if (txt.name.IndexOf("Cost", System.StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            le.minHeight = cardH * 0.86f;
-                            le.preferredHeight = cardH * 0.90f;
+                            txt.fontSize = 13;
+                            txt.resizeTextMaxSize = 14;
                         }
-                        foreach (var txt in card.GetComponentsInChildren<Text>(true))
+                        else
                         {
-                            if (txt.GetComponentInParent<Button>() != null) continue;
-                            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
-                            txt.verticalOverflow = VerticalWrapMode.Overflow;
-                            if (txt.name.IndexOf("Cost", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                                txt.fontSize = costSize;
-                            else
-                                txt.fontSize = titleSize;
+                            txt.fontSize = 15;
+                            txt.resizeTextMaxSize = 16;
                         }
                     }
-                    if (container is RectTransform crt)
-                        LayoutRebuilder.ForceRebuildLayoutImmediate(crt);
+                }
+                if (container is RectTransform crt)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(crt);
+            }
+        }
+
+        /// <summary>
+        /// Keeps UpgradeStation ultra-clean, centered and 100% overlap-free inside the compact
+        /// 376px (Portrait) / 512px (Landscape) window frame enforced by CompactWindowScaler.
+        /// </summary>
+        public void NormalizeCompactStationLayout()
+        {
+            if (stationPanelRoot == null || stationPanelRoot.transform.childCount == 0) return;
+            RectTransform win = stationPanelRoot.transform.GetChild(0) as RectTransform;
+            if (win == null) return;
+
+            bool isPortrait = Screen.height > Screen.width;
+
+            // Ensure UpgradeStation uses CompactWindowScaler with a balanced compact height
+            var cws = CompactWindowScaler.EnsureOn(win.gameObject, 520f, true);
+
+            float winH = isPortrait ? 520f : 356f;
+            win.sizeDelta = new Vector2(isPortrait ? 376f : 520f, winH);
+
+            // 1. Header Title & 48x48 red Close (X) button
+            var titleTr = win.Find("Title") as RectTransform;
+            if (titleTr != null)
+            {
+                titleTr.anchorMin = new Vector2(0.03f, 0.885f);
+                titleTr.anchorMax = new Vector2(0.84f, 0.985f);
+                titleTr.offsetMin = Vector2.zero;
+                titleTr.offsetMax = Vector2.zero;
+                var tt = titleTr.GetComponent<Text>();
+                if (tt != null)
+                {
+                    tt.text = "STATION D'AMÉLIORATION";
+                    tt.fontStyle = FontStyle.Bold;
+                    tt.fontSize = 19;
+                    tt.resizeTextForBestFit = true;
+                    tt.resizeTextMinSize = 14;
+                    tt.resizeTextMaxSize = 20;
+                    tt.alignment = TextAnchor.MiddleLeft;
+                    tt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    tt.verticalOverflow = VerticalWrapMode.Truncate;
                 }
             }
+
+            if (closeButton != null)
+            {
+                var crt = closeButton.GetComponent<RectTransform>();
+                if (crt != null)
+                {
+                    crt.anchorMin = new Vector2(1f, 1f);
+                    crt.anchorMax = new Vector2(1f, 1f);
+                    crt.pivot = new Vector2(1f, 1f);
+                    crt.sizeDelta = new Vector2(48f, 48f);
+                    crt.anchoredPosition = new Vector2(-8f, -6f);
+                }
+            }
+
+            // 2. Two active tabs ("COFFRES" | "DISQUES AE") cleanly spanning the header row
+            if (tabButtons != null && tabButtons.Length >= 2)
+            {
+                ConfigureStationTab(tabButtons[0], "COFFRES",    0.03f, 0.49f);
+                ConfigureStationTab(tabButtons[1], "DISQUES AE", 0.51f, 0.97f);
+            }
+
+            // 3. Page bounds cleanly below tabs
+            if (tabPages != null)
+            {
+                for (int i = 0; i < tabPages.Length; i++)
+                {
+                    if (tabPages[i] == null) continue;
+                    var prt = tabPages[i].GetComponent<RectTransform>();
+                    if (prt != null)
+                    {
+                        prt.anchorMin = new Vector2(0.025f, 0.03f);
+                        prt.anchorMax = new Vector2(0.975f, 0.745f);
+                        prt.offsetMin = Vector2.zero;
+                        prt.offsetMax = Vector2.zero;
+                    }
+                }
+            }
+
+            // 4. Tab 0 (3 Chest Upgrade Cards): vertical compact rows in Portrait, 3 crisp columns in Landscape
+            if (tabPages != null && tabPages.Length > 0 && tabPages[0] != null)
+            {
+                Transform p0 = tabPages[0].transform;
+                string[] shortDescs = { "Basique → Cuivre\n(+3 slots)", "Cuivre → Fer\n(+3 slots)", "Fer → Diamant\n(+3 slots)" };
+                int cardIdx = 0;
+                for (int i = 0; i < p0.childCount; i++)
+                {
+                    var card = p0.GetChild(i) as RectTransform;
+                    if (card == null || !card.name.StartsWith("Card_")) continue;
+
+                    if (isPortrait)
+                    {
+                        float yMax = 0.985f - cardIdx * 0.33f;
+                        float yMin = yMax - 0.31f;
+                        card.anchorMin = new Vector2(0.01f, Mathf.Max(0.01f, yMin));
+                        card.anchorMax = new Vector2(0.99f, yMax);
+                        card.offsetMin = Vector2.zero;
+                        card.offsetMax = Vector2.zero;
+
+                        SetAnchorRect(card.Find("Icon"),  0.02f, 0.14f, 0.22f, 0.86f);
+                        SetAnchorRect(card.Find("Title"), 0.24f, 0.66f, 0.70f, 0.94f);
+                        SetAnchorRect(card.Find("Desc"),  0.24f, 0.36f, 0.70f, 0.66f);
+                        SetAnchorRect(card.Find("Cost"),  0.24f, 0.06f, 0.70f, 0.36f);
+                        SetAnchorRect(card.Find("Craft"), 0.72f, 0.22f, 0.97f, 0.78f);
+                    }
+                    else
+                    {
+                        float xMin = 0.01f + cardIdx * 0.332f;
+                        float xMax = xMin + 0.316f;
+                        card.anchorMin = new Vector2(xMin, 0.02f);
+                        card.anchorMax = new Vector2(Mathf.Min(0.99f, xMax), 0.98f);
+                        card.offsetMin = Vector2.zero;
+                        card.offsetMax = Vector2.zero;
+
+                        SetAnchorRect(card.Find("Icon"),  0.22f, 0.66f, 0.78f, 0.95f);
+                        SetAnchorRect(card.Find("Title"), 0.05f, 0.52f, 0.95f, 0.65f);
+                        SetAnchorRect(card.Find("Desc"),  0.05f, 0.36f, 0.95f, 0.52f);
+                        SetAnchorRect(card.Find("Cost"),  0.05f, 0.20f, 0.95f, 0.36f);
+                        SetAnchorRect(card.Find("Craft"), 0.08f, 0.04f, 0.92f, 0.18f);
+                    }
+
+                    var icoImg = card.Find("Icon")?.GetComponent<Image>();
+                    if (icoImg != null) icoImg.preserveAspect = true;
+
+                    FormatCardText(card.Find("Title"), 14, 12, 15, FontStyle.Bold, isPortrait ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+                    var descTxt = FormatCardText(card.Find("Desc"), 12, 12, 13, FontStyle.Bold, isPortrait ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+                    if (descTxt != null && cardIdx < shortDescs.Length) descTxt.text = shortDescs[cardIdx];
+                    FormatCardText(card.Find("Cost"), 12, 12, 13, FontStyle.Bold, isPortrait ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+
+                    var craftTr = card.Find("Craft");
+                    if (craftTr != null)
+                    {
+                        var bt = craftTr.GetComponentInChildren<Text>(true);
+                        if (bt != null)
+                        {
+                            bt.text = "CRÉER";
+                            bt.fontStyle = FontStyle.Bold;
+                            bt.fontSize = 14;
+                            bt.resizeTextForBestFit = true;
+                            bt.resizeTextMinSize = 12;
+                            bt.resizeTextMaxSize = 15;
+                            bt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                            bt.verticalOverflow = VerticalWrapMode.Truncate;
+                        }
+                    }
+
+                    cardIdx++;
+                }
+            }
+
+            // 5. Tab 1 (AE Disks): crisp concise category pills ("ITEMS" | "FLUIDES" | "ÉNERGIE")
+            if (diskCategoryButtons != null && diskCategoryButtons.Length >= 3)
+            {
+                string[] catNames = { "ITEMS", "FLUIDES", "ÉNERGIE" };
+                for (int i = 0; i < 3; i++)
+                {
+                    if (diskCategoryButtons[i] == null) continue;
+                    var rt = diskCategoryButtons[i].GetComponent<RectTransform>();
+                    if (rt != null)
+                    {
+                        float xMin = 0.01f + i * 0.332f;
+                        rt.anchorMin = new Vector2(xMin, 0.85f);
+                        rt.anchorMax = new Vector2(Mathf.Min(0.99f, xMin + 0.316f), 0.99f);
+                        rt.offsetMin = Vector2.zero;
+                        rt.offsetMax = Vector2.zero;
+                    }
+                    var t = diskCategoryButtons[i].GetComponentInChildren<Text>(true);
+                    if (t != null)
+                    {
+                        t.text = catNames[i];
+                        t.fontStyle = FontStyle.Bold;
+                        t.fontSize = 14;
+                        t.resizeTextForBestFit = true;
+                        t.resizeTextMinSize = 12;
+                        t.resizeTextMaxSize = 15;
+                        t.verticalOverflow = VerticalWrapMode.Truncate;
+                    }
+                }
+            }
+
+            cws.ApplyCompactNow();
+        }
+
+        private static void ConfigureStationTab(Button btn, string label, float xMin, float xMax)
+        {
+            if (btn == null) return;
+            var rt = btn.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.anchorMin = new Vector2(xMin, 0.765f);
+                rt.anchorMax = new Vector2(xMax, 0.865f);
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+            }
+            var t = btn.GetComponentInChildren<Text>(true);
+            if (t != null)
+            {
+                t.text = label;
+                t.fontStyle = FontStyle.Bold;
+                t.fontSize = 15;
+                t.resizeTextForBestFit = true;
+                t.resizeTextMinSize = 12;
+                t.resizeTextMaxSize = 16;
+                t.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+        }
+
+        private static void SetAnchorRect(Transform tr, float xMin, float yMin, float xMax, float yMax)
+        {
+            var rt = tr as RectTransform;
+            if (rt == null) return;
+            rt.anchorMin = new Vector2(xMin, yMin);
+            rt.anchorMax = new Vector2(xMax, yMax);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private static Text FormatCardText(Transform tr, int size, int minSize, int maxSize, FontStyle style, TextAnchor align)
+        {
+            if (tr == null) return null;
+            var t = tr.GetComponent<Text>();
+            if (t == null) return null;
+            t.fontStyle = style;
+            t.fontSize = size;
+            t.alignment = align;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = minSize;
+            t.resizeTextMaxSize = maxSize;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            return t;
         }
 
         private void ResolveReferences()
@@ -499,6 +734,7 @@ namespace CubicTycoon
             SkillTreeManager.CloseAllMenusExcept(this);
             stationPanelRoot.SetActive(true);
             stationPanelRoot.transform.SetAsLastSibling();
+            NormalizeCompactStationLayout();
             RefreshUI();
             RebuildActiveTabCards();
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);

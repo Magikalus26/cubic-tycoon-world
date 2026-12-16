@@ -95,10 +95,36 @@ namespace CubicTycoon
 
             bool isPortrait = Screen.width < Screen.height;
             _chestGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            _chestGrid.constraintCount = isPortrait ? 5 : 8;
-            _chestGrid.cellSize = isPortrait ? new Vector2(54f, 54f) : new Vector2(64f, 64f);
+            _chestGrid.constraintCount = isPortrait ? 5 : 7;
+            _chestGrid.cellSize = isPortrait ? new Vector2(58f, 58f) : new Vector2(60f, 60f);
             _chestGrid.spacing = new Vector2(6f, 6f);
             _chestGrid.childAlignment = TextAnchor.UpperCenter;
+
+            // Enforce 80% icon fill & 16pt bold counter with 2px black outline on every chest slot!
+            if (chestSlotIcons != null)
+            {
+                for (int i = 0; i < chestSlotIcons.Length; i++)
+                {
+                    if (chestSlotIcons[i] == null) continue;
+                    var rt = chestSlotIcons[i].rectTransform;
+                    rt.anchorMin = new Vector2(0.10f, 0.10f);
+                    rt.anchorMax = new Vector2(0.90f, 0.90f);
+                    rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+                }
+            }
+            if (chestSlotCounts != null)
+            {
+                for (int i = 0; i < chestSlotCounts.Length; i++)
+                {
+                    if (chestSlotCounts[i] == null) continue;
+                    chestSlotCounts[i].fontStyle = FontStyle.Bold;
+                    chestSlotCounts[i].fontSize = 16;
+                    chestSlotCounts[i].alignment = TextAnchor.LowerRight;
+                    var o = chestSlotCounts[i].GetComponent<Outline>() ?? chestSlotCounts[i].gameObject.AddComponent<Outline>();
+                    o.effectColor = new Color(0f, 0f, 0f, 0.98f);
+                    o.effectDistance = new Vector2(2f, -2f);
+                }
+            }
         }
 
         public void OpenChest(StorageChest chest)

@@ -40,11 +40,11 @@ namespace CubicTycoon
         public static ResponsiveUIScaler Instance { get; private set; }
         public static event Action<ResponsiveUIScaler> OnLayoutMetricsChanged;
 
-        public const float TOP_HUD_CLEARANCE_PORTRAIT  = 106f; // Clears HudPause/Skills/Build (74px @ -18px) + margin
-        public const float TOP_HUD_CLEARANCE_LANDSCAPE = 96f;
+        public const float TOP_HUD_CLEARANCE_PORTRAIT  = 104f; // Clears HudPause/Skills/Build + notch
+        public const float TOP_HUD_CLEARANCE_LANDSCAPE = 92f;
         public const float BOTTOM_MARGIN_PORTRAIT      = 24f;  // Clears iOS Home Indicator
         public const float BOTTOM_MARGIN_LANDSCAPE     = 12f;
-        public const float PC_LANDSCAPE_MAX_WIDTH      = 680f;
+        public const float PC_LANDSCAPE_MAX_WIDTH      = 496f; // Strictly within 460..520 px compact ceiling!
 
         public ResponsiveWindowMetrics CurrentMetrics { get; private set; }
 
@@ -171,41 +171,38 @@ namespace CubicTycoon
             switch (profile)
             {
                 case DeviceLayoutProfile.MobilePortrait:
-                    // Strict <= 92% of SafeArea Canvas width (4% left + 4% right margin guaranteed!)
-                    sharedW = Mathf.Max(280f, safeW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO);
-                    // Strictly < 78% of screen height so it never touches top HUD or bottom bar
-                    maxDualH = Mathf.Min(usableH, safeH * 0.78f);
-                    spacing = 12f;
-                    vPad = 14f;
-                    hPad = 16f;
+                    // Compact Portrait layout width (~376px) scaled cleanly by CompactWindowScaler to <= 88% Safe Area!
+                    sharedW = CompactWindowScaler.ComputeCompactLogicalWidth(true, safeW, PC_LANDSCAPE_MAX_WIDTH);
+                    maxDualH = Mathf.Min(usableH, safeH * 0.80f);
+                    spacing = 8f;
+                    vPad = 8f;
+                    hPad = 10f;
                     singleRowInv = false;
                     minCols = 5;
                     maxCols = 5;
                     break;
 
                 case DeviceLayoutProfile.MobileLandscape:
-                    // Compact margins (8px padding & 8px spacing) + wide 1-row inventory (8..9 slots), width 520..760 px
-                    sharedW = Mathf.Clamp(PC_LANDSCAPE_MAX_WIDTH, PortraitWidthGuard.DESKTOP_MIN_WIDTH,
-                        Mathf.Min(PortraitWidthGuard.DESKTOP_MAX_WIDTH, safeW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO));
+                    // Compact centered Landscape width (460..520 px) — NEVER stretched edge-to-edge!
+                    sharedW = CompactWindowScaler.ComputeCompactLogicalWidth(false, safeW, PC_LANDSCAPE_MAX_WIDTH);
                     maxDualH = usableH;
                     spacing = 8f;
                     vPad = 8f;
-                    hPad = 16f;
+                    hPad = 10f;
                     singleRowInv = true;
-                    minCols = 8;
-                    maxCols = 9;
+                    minCols = 7;
+                    maxCols = 7;
                     break;
 
                 default: // DesktopPC
-                    sharedW = Mathf.Clamp(PC_LANDSCAPE_MAX_WIDTH, PortraitWidthGuard.DESKTOP_MIN_WIDTH,
-                        Mathf.Min(PortraitWidthGuard.DESKTOP_MAX_WIDTH, safeW * PortraitWidthGuard.PORTRAIT_MAX_WIDTH_RATIO));
+                    sharedW = CompactWindowScaler.ComputeCompactLogicalWidth(false, safeW, 508f);
                     maxDualH = Mathf.Min(usableH, safeH * 0.86f);
-                    spacing = 12f;
-                    vPad = 16f;
-                    hPad = 20f;
+                    spacing = 8f;
+                    vPad = 8f;
+                    hPad = 10f;
                     singleRowInv = false;
-                    minCols = 8;
-                    maxCols = 9;
+                    minCols = 7;
+                    maxCols = 7;
                     break;
             }
 
@@ -224,7 +221,7 @@ namespace CubicTycoon
                 singleRowInventory = singleRowInv,
                 targetMinCols = minCols,
                 targetMaxCols = maxCols,
-                minSlotSize = profile == DeviceLayoutProfile.MobilePortrait ? 54f : 64f
+                minSlotSize = 58f
             };
 
             return CurrentMetrics;
@@ -281,23 +278,11 @@ namespace CubicTycoon
                 var rt = go.GetComponent<RectTransform>();
                 if (rt == null) continue;
 
-                float prefDesk = modalNames[i] == "SettingsCard" ? 700f : 740f;
+                float prefDesk = modalNames[i] == "SettingsCard" ? 480f : 512f;
                 var guard = PortraitWidthGuard.EnsureOn(go, prefDesk, respectTopHud: true);
-                float maxW = guard != null ? guard.ComputeMaxAllowedWidth(out _, out _) : m.sharedWidth;
-                float maxH = m.usableHeight;
-
-                rt.anchorMin = new Vector2(0.5f, 0.5f);
-                rt.anchorMax = new Vector2(0.5f, 0.5f);
-                rt.pivot = new Vector2(0.5f, 0.5f);
-
-                float targetW = m.profile == DeviceLayoutProfile.MobilePortrait
-                    ? maxW
-                    : Mathf.Clamp(rt.sizeDelta.x > 100f ? rt.sizeDelta.x : maxW, PortraitWidthGuard.DESKTOP_MIN_WIDTH, maxW);
-                float targetH = Mathf.Min(rt.sizeDelta.y > 100f ? rt.sizeDelta.y : maxH, maxH);
-
-                rt.sizeDelta = new Vector2(Mathf.Max(280f, targetW), Mathf.Max(240f, targetH));
-                ClampToSafeArea(rt, 0f);
-                if (go.activeInHierarchy && guard != null) guard.EnforceNow();
+                var compact = CompactWindowScaler.EnsureOn(go, prefDesk, respectTopHud: true);
+                if (go.activeInHierarchy && compact != null) compact.ApplyCompactNow();
+                else if (guard != null && go.activeInHierarchy) guard.EnforceNow();
             }
         }
 

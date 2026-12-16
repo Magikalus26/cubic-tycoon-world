@@ -17,14 +17,14 @@ namespace CubicTycoon
     [DisallowMultipleComponent]
     public class PortraitWidthGuard : MonoBehaviour
     {
-        public const float PORTRAIT_MAX_WIDTH_RATIO = 0.92f;
-        public const float DESKTOP_MIN_WIDTH        = 520f;
-        public const float DESKTOP_MAX_WIDTH        = 760f;
-        public const float MAX_CHILD_MIN_WIDTH      = 320f;
+        public const float PORTRAIT_MAX_WIDTH_RATIO = 0.88f; // <= 88% Safe Area width in Portrait (~343 pt on iPhone 16e)
+        public const float DESKTOP_MIN_WIDTH        = 460f;  // Compact Landscape/PC floor
+        public const float DESKTOP_MAX_WIDTH        = 520f;  // Compact Landscape/PC ceiling (never stretched across screen!)
+        public const float MAX_CHILD_MIN_WIDTH      = 260f;
 
         [Header("Width Bounds")]
-        [Tooltip("Preferred width in Landscape / PC (strictly clamped to 520..760 px).")]
-        public float preferredDesktopWidth = 680f;
+        [Tooltip("Preferred compact width in Landscape / PC (strictly clamped to 460..520 px).")]
+        public float preferredDesktopWidth = 492f;
 
         [Tooltip("Reserve top HUD bar clearance (COMPÉTENCES / BUILD) so header & X never overlap.")]
         public bool respectTopHudBar = true;
@@ -43,13 +43,14 @@ namespace CubicTycoon
         private Vector2 _lastAppliedSize;
         private bool _headerFormatted;
 
-        public static PortraitWidthGuard EnsureOn(GameObject go, float desktopWidth = 680f, bool respectTopHud = true)
+        public static PortraitWidthGuard EnsureOn(GameObject go, float desktopWidth = 492f, bool respectTopHud = true)
         {
             if (go == null) return null;
             var g = go.GetComponent<PortraitWidthGuard>();
             if (g == null) g = go.AddComponent<PortraitWidthGuard>();
             g.preferredDesktopWidth = Mathf.Clamp(desktopWidth, DESKTOP_MIN_WIDTH, DESKTOP_MAX_WIDTH);
             g.respectTopHudBar = respectTopHud;
+            CompactWindowScaler.EnsureOn(go, g.preferredDesktopWidth, respectTopHud);
             return g;
         }
 
@@ -134,7 +135,7 @@ namespace CubicTycoon
 
             if (isPortrait)
             {
-                return Mathf.Max(280f, maxPortraitW);
+                return Mathf.Min(CompactWindowScaler.PORTRAIT_LAYOUT_WIDTH, Mathf.Max(280f, maxPortraitW));
             }
             else
             {
@@ -143,7 +144,7 @@ namespace CubicTycoon
             }
         }
 
-        public static float GetMaxAllowedWidth(RectTransform target, float preferredDesktop = 680f)
+        public static float GetMaxAllowedWidth(RectTransform target, float preferredDesktop = 492f)
         {
             if (target != null)
             {
@@ -178,7 +179,18 @@ namespace CubicTycoon
 
             bool isPortrait = Screen.width < Screen.height;
 
-            // 1. Strip any hardcoded LayoutElement.minWidth > 320px on self & children!
+            // Delegate unified compact scaling, internal spacing (<=8px), padding (10/8) & mobile typography to CompactWindowScaler!
+            var compact = CompactWindowScaler.EnsureOn(gameObject, preferredDesktopWidth, respectTopHudBar);
+            if (compact != null)
+            {
+                compact.ApplyCompactNow();
+                LastMaxAllowedWidth = compact.LastLogicalWidth;
+                LastSafeAreaCanvasWidth = safeW;
+                _lastAppliedSize = _rt.rect.size;
+                return;
+            }
+
+            // 1. Strip any hardcoded LayoutElement.minWidth > 260px on self & children!
             SanitizeChildMinWidths(maxW);
 
             // 2. Auto-size header titles (12..20) & reserve 48x48 Close (X) button

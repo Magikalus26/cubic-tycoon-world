@@ -611,10 +611,11 @@ namespace CubicTycoon
             _dualContainerRt.anchorMax = new Vector2(0.5f, 0.5f);
             _dualContainerRt.pivot = new Vector2(0.5f, 0.5f);
             _dualContainerRt.anchoredPosition = Vector2.zero;
-            _dualContainerRt.sizeDelta = new Vector2(680f, 520f);
+            _dualContainerRt.sizeDelta = new Vector2(492f, 440f);
+            CompactWindowScaler.EnsureOn(dualGo, 496f, respectTopHud: true);
 
             _dualVlg = dualGo.GetComponent<VerticalLayoutGroup>();
-            _dualVlg.spacing = 12f;
+            _dualVlg.spacing = 8f;
             _dualVlg.childAlignment = TextAnchor.UpperCenter;
             _dualVlg.childControlWidth = true;
             _dualVlg.childControlHeight = true;
@@ -901,8 +902,8 @@ namespace CubicTycoon
             GameObject icGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             icGo.transform.SetParent(sGo.transform, false);
             var icRt = icGo.GetComponent<RectTransform>();
-            icRt.anchorMin = new Vector2(0.11f, 0.11f);
-            icRt.anchorMax = new Vector2(0.89f, 0.89f);
+            icRt.anchorMin = new Vector2(0.10f, 0.10f);
+            icRt.anchorMax = new Vector2(0.90f, 0.90f);
             icRt.offsetMin = Vector2.zero;
             icRt.offsetMax = Vector2.zero;
             var icImg = icGo.GetComponent<Image>();
@@ -1137,17 +1138,17 @@ namespace CubicTycoon
             _lastSafeSize = m.safeAreaSize;
 
             bool isCompactLandscape = m.singleRowInventory && CurrentMode == InventoryDisplayMode.MachineAttached;
-            float spacing = m.containerSpacing; // 12px Portrait/PC, 8px Mobile Landscape
+            float spacing = 8f; // Strictly 8px between Machine/Chest/Drawer & Inventory!
             _dualVlg.spacing = spacing;
 
-            // Apply profile vertical & horizontal inner padding cleanly
-            float vPad = m.verticalPadding;   // 18px Portrait, 16px PC, 8px Mobile Landscape
-            float hPad = m.horizontalPadding; // 24px Portrait, 22px PC, 18px Mobile Landscape
+            // Compact internal padding (10px L/R, 8px T/B)
+            float vPad = 8f;
+            float hPad = 10f;
             _innerRt.offsetMin = new Vector2(hPad, vPad);
             _innerRt.offsetMax = new Vector2(-hPad, -vPad);
-            _innerVlg.spacing = isCompactLandscape ? 4f : 6f;
+            _innerVlg.spacing = 4f;
 
-            float headerH = CurrentMode == InventoryDisplayMode.StandaloneBag ? 60f : (isCompactLandscape ? 42f : 50f);
+            float headerH = CurrentMode == InventoryDisplayMode.StandaloneBag ? 52f : (isCompactLandscape ? 38f : 44f);
             _headerLe.minHeight = headerH;
             _headerLe.preferredHeight = headerH;
 
@@ -1155,7 +1156,7 @@ namespace CubicTycoon
             _dualContainerRt.sizeDelta = new Vector2(sharedW, _dualContainerRt.sizeDelta.y);
 
             const float GRID_SPACING = 6f;
-            float innerW = Mathf.Max(220f, sharedW - hPad * 2f - 8f);
+            float innerW = Mathf.Max(220f, sharedW - hPad * 2f - 4f);
             ComputeGridMetrics(innerW, m, GRID_SPACING, out int cols, out float cellSize);
 
             if (CurrentMode == InventoryDisplayMode.MachineAttached && _currentMachineCard != null)
@@ -1220,12 +1221,11 @@ namespace CubicTycoon
                 _panelLe.preferredHeight = invH;
                 _panelRt.sizeDelta = new Vector2(sharedW, invH);
 
-                // Ensure Close (X) button is 48x48 in Portrait, 56x56 in Landscape/PC
+                // Ensure Close (X) button is crisp 48x48 px
                 if (_closeButton != null && _closeButton.GetComponent<LayoutElement>() is LayoutElement closeLe)
                 {
-                    float xSz = m.profile == DeviceLayoutProfile.MobilePortrait ? 48f : 56f;
-                    closeLe.minWidth = xSz; closeLe.preferredWidth = xSz;
-                    closeLe.minHeight = xSz; closeLe.preferredHeight = xSz;
+                    closeLe.minWidth = 48f; closeLe.preferredWidth = 48f;
+                    closeLe.minHeight = 48f; closeLe.preferredHeight = 48f;
                 }
 
                 ConfigureScrollAndGrid(cols, cellSize, GRID_SPACING, isCompactLandscape);
@@ -1234,20 +1234,18 @@ namespace CubicTycoon
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_currentMachineCard);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_dualContainerRt);
 
-                // Strictly clamp DualWindowContainer inside SafeArea below top HUD & above Home bar!
-                scaler.ClampToSafeArea(_dualContainerRt, extraTop);
-                var dualGuard = _dualContainerRt.GetComponent<PortraitWidthGuard>();
-                if (dualGuard != null) dualGuard.EnforceNow();
+                var dualCompact = CompactWindowScaler.EnsureOn(_dualContainerRt.gameObject, sharedW, respectTopHud: true);
+                if (dualCompact != null) dualCompact.ApplyCompactNow();
             }
             else if (CurrentMode == InventoryDisplayMode.StandaloneBag)
             {
                 int shownCount = Mathf.Max(1, inventory.MaxSlots);
                 int totalRows = Mathf.Max(1, Mathf.CeilToInt((float)shownCount / cols));
-                float invChromeH = vPad * 2f + headerH + _innerVlg.spacing + 12f;
+                float invChromeH = vPad * 2f + headerH + _innerVlg.spacing + 10f;
                 float desiredH = invChromeH + totalRows * cellSize + Mathf.Max(0, totalRows - 1) * GRID_SPACING;
-                float panelH = Mathf.Clamp(desiredH, 210f, m.maxDualHeight);
+                float panelH = Mathf.Clamp(desiredH, 190f, isCompactLandscape ? 320f : 440f);
 
-                _panelLe.minWidth = Mathf.Min(280f, sharedW);
+                _panelLe.minWidth = Mathf.Min(260f, sharedW);
                 _panelLe.preferredWidth = sharedW;
                 _panelLe.minHeight = panelH;
                 _panelLe.preferredHeight = panelH;
@@ -1255,39 +1253,31 @@ namespace CubicTycoon
 
                 if (_closeButton != null && _closeButton.GetComponent<LayoutElement>() is LayoutElement closeLe)
                 {
-                    float xSz = m.profile == DeviceLayoutProfile.MobilePortrait ? 48f : 56f;
-                    closeLe.minWidth = xSz; closeLe.preferredWidth = xSz;
-                    closeLe.minHeight = xSz; closeLe.preferredHeight = xSz;
+                    closeLe.minWidth = 48f; closeLe.preferredWidth = 48f;
+                    closeLe.minHeight = 48f; closeLe.preferredHeight = 48f;
                 }
 
                 ConfigureScrollAndGrid(cols, cellSize, GRID_SPACING, horizontalSingleRow: false);
 
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_panelRt);
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_dualContainerRt);
-                scaler.ClampToSafeArea(_dualContainerRt, 0f);
-                var dualGuard = _dualContainerRt.GetComponent<PortraitWidthGuard>();
-                if (dualGuard != null) dualGuard.EnforceNow();
+                var dualCompact = CompactWindowScaler.EnsureOn(_dualContainerRt.gameObject, sharedW, respectTopHud: true);
+                if (dualCompact != null) dualCompact.ApplyCompactNow();
             }
         }
 
         private void ComputeGridMetrics(float innerW, ResponsiveWindowMetrics m, float spacing, out int cols, out float cellSize)
         {
-            float minSlot = m.minSlotSize; // 54px Portrait, 64px Landscape/PC
+            // Ergonomic 56x56 .. 64x64 px slots across Portrait (5 cols) & Compact Landscape/PC (7 cols)
+            float minSlot = CompactWindowScaler.MIN_SLOT_SIZE; // 56px
+            float maxCell = m.profile == DeviceLayoutProfile.MobileLandscape ? 60f : CompactWindowScaler.MAX_SLOT_SIZE; // 60px Landscape (fits 7 full unclipped slots!), 64px max elsewhere
             int maxFit = Mathf.Max(4, Mathf.FloorToInt((innerW + spacing) / (minSlot + spacing)));
 
             if (m.profile == DeviceLayoutProfile.MobilePortrait)
-            {
-                // Strict 5 columns max in Portrait (54..66 px square sculpted cells)
                 cols = Mathf.Min(5, maxFit);
-            }
             else
-            {
-                // 8 to 9 columns in Landscape / PC
-                cols = Mathf.Clamp(maxFit, 6, m.targetMaxCols);
-                if (maxFit >= m.targetMinCols) cols = Mathf.Clamp(maxFit, m.targetMinCols, m.targetMaxCols);
-            }
+                cols = Mathf.Clamp(maxFit, 6, 7);
 
-            float maxCell = m.profile == DeviceLayoutProfile.MobilePortrait ? 66f : 74f;
             float rawCell = Mathf.Floor((innerW - spacing * (cols - 1)) / cols);
             cellSize = Mathf.Clamp(rawCell, minSlot, maxCell);
 
@@ -1349,11 +1339,16 @@ namespace CubicTycoon
                 _scrollRect.verticalNormalizedPosition = 1f;
             }
 
-            int fontSz = cellSize >= 72f ? 18 : 16;
+            int fontSz = cellSize >= 60f ? 16 : 15;
             for (int i = 0; i < _resourceSlotViews.Count; i++)
             {
                 if (_resourceSlotViews[i].countText != null)
+                {
                     _resourceSlotViews[i].countText.fontSize = fontSz;
+                    var o = _resourceSlotViews[i].countText.GetComponent<Outline>() ?? _resourceSlotViews[i].countText.gameObject.AddComponent<Outline>();
+                    o.effectColor = new Color(0f, 0f, 0f, 0.98f);
+                    o.effectDistance = new Vector2(2f, -2f);
+                }
             }
         }
     }

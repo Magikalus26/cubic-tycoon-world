@@ -277,14 +277,15 @@ namespace CubicTycoon
             // Roost Collector
             if (roostCollectorCollectAllBtn != null) roostCollectorCollectAllBtn.onClick.AddListener(CollectAllFromRoostCollector);
 
-            // Hide stray legacy floating side-gauge strips on all machine windows for a single clean frame
-            HideStrayGaugeStrips(furnacePanelRoot);
-            HideStrayGaugeStrips(coalGenPanelRoot);
-            HideStrayGaugeStrips(crusherPanelRoot);
-            HideStrayGaugeStrips(sawmillPanelRoot);
-            HideStrayGaugeStrips(roostSinglePanelRoot);
-            HideStrayGaugeStrips(roostBreederPanelRoot);
-            HideStrayGaugeStrips(roostCollectorPanelRoot);
+            // Hide stray legacy floating side-gauge strips & attach CompactWindowScaler on all 7 machine windows!
+            GameObject[] allRoots = { furnacePanelRoot, coalGenPanelRoot, crusherPanelRoot, sawmillPanelRoot, roostSinglePanelRoot, roostBreederPanelRoot, roostCollectorPanelRoot };
+            for (int i = 0; i < allRoots.Length; i++)
+            {
+                if (allRoots[i] == null) continue;
+                HideStrayGaugeStrips(allRoots[i]);
+                Transform card = allRoots[i].transform.childCount > 0 ? allRoots[i].transform.GetChild(0) : allRoots[i].transform;
+                if (card != null) CompactWindowScaler.EnsureOn(card.gameObject, 492f, respectTopHud: true);
+            }
 
             HideAllPanels();
         }
@@ -420,14 +421,15 @@ namespace CubicTycoon
             ActiveRoostSingle = null;
             ActiveRoostBreeder = null;
             ActiveRoostCollector = null;
-            // Hide stray legacy floating side-gauge strips on all machine windows for a single clean frame
-            HideStrayGaugeStrips(furnacePanelRoot);
-            HideStrayGaugeStrips(coalGenPanelRoot);
-            HideStrayGaugeStrips(crusherPanelRoot);
-            HideStrayGaugeStrips(sawmillPanelRoot);
-            HideStrayGaugeStrips(roostSinglePanelRoot);
-            HideStrayGaugeStrips(roostBreederPanelRoot);
-            HideStrayGaugeStrips(roostCollectorPanelRoot);
+            // Hide stray legacy floating side-gauge strips & attach CompactWindowScaler on all 7 machine windows!
+            GameObject[] allRoots = { furnacePanelRoot, coalGenPanelRoot, crusherPanelRoot, sawmillPanelRoot, roostSinglePanelRoot, roostBreederPanelRoot, roostCollectorPanelRoot };
+            for (int i = 0; i < allRoots.Length; i++)
+            {
+                if (allRoots[i] == null) continue;
+                HideStrayGaugeStrips(allRoots[i]);
+                Transform card = allRoots[i].transform.childCount > 0 ? allRoots[i].transform.GetChild(0) : allRoots[i].transform;
+                if (card != null) CompactWindowScaler.EnsureOn(card.gameObject, 492f, respectTopHud: true);
+            }
 
             HideAllPanels();
             SkillTreeManager.RefreshGlobalMenuState();

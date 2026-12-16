@@ -187,8 +187,9 @@ namespace CubicTycoon
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             cardRt.pivot = new Vector2(0.5f, 0.5f);
             cardRt.anchoredPosition = new Vector2(0f, 20f);
-            cardRt.sizeDelta = new Vector2(680f, 400f);
-            PortraitWidthGuard.EnsureOn(card, 680f, respectTopHud: true);
+            cardRt.sizeDelta = new Vector2(492f, 340f);
+            PortraitWidthGuard.EnsureOn(card, 492f, respectTopHud: true);
+            CompactWindowScaler.EnsureOn(card, 492f, respectTopHud: true);
             _cardFrameImg = card.GetComponent<Image>();
             if (windowFrameSprite != null)
             {
@@ -202,8 +203,8 @@ namespace CubicTycoon
                 _cardFrameImg.color = new Color(0.11f, 0.16f, 0.24f, 0.98f);
             }
             var vlg = card.GetComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(22, 22, 18, 18);
-            vlg.spacing = 8f;
+            vlg.padding = new RectOffset(10, 10, 8, 8);
+            vlg.spacing = 6f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
@@ -265,7 +266,7 @@ namespace CubicTycoon
             // Direct Wi-Fi item transfer removed from machines — physical LaserIO LaserNodes handle item transfer!
             _networkBtn = CreateButton(header, "RÉSEAU", new Color(0.10f, 0.62f, 0.88f), 104f, 48f, OpenNetworkForCurrent);
             if (_networkBtn != null) _networkBtn.gameObject.SetActive(false);
-            var closeBtn = CreateButton(header, "X", new Color(0.88f, 0.20f, 0.22f), 60f, 60f, CloseAll);
+            var closeBtn = CreateButton(header, "X", new Color(0.88f, 0.20f, 0.22f), 48f, 48f, CloseAll);
             if (closeBtn != null)
             {
                 closeBtn.name = "CloseBtn";
@@ -284,15 +285,17 @@ namespace CubicTycoon
             }
 
             // Bars Row (Flame/Energy + Progress)
-            var barsRow = CreateRow(card.transform, "Bars", 30f, 12f);
+            var barsRow = CreateRow(card.transform, "Bars", 28f, 8f);
             (_bar1Fill, _bar1Label) = CreateBar(barsRow, new Color(0.96f, 0.48f, 0.12f));
             (_bar2Fill, _bar2Label) = CreateBar(barsRow, new Color(0.24f, 0.84f, 0.42f));
 
             // Modes Row (for WoodCutter / StoneCutter)
-            _modesRow = CreateRow(card.transform, "Modes", 40f, 8f);
+            _modesRow = CreateRow(card.transform, "Modes", 36f, 6f);
 
-            // Slots + Animated Nano Banana 3 Gauges Row
-            _slotsRow = CreateRow(card.transform, "Slots", 122f, 12f);
+            // Tightly centered Slots + Gauges Row (zero stretched gaps!)
+            _slotsRow = CreateRow(card.transform, "Slots", 104f, 6f);
+            var sHlg = _slotsRow.GetComponent<HorizontalLayoutGroup>();
+            if (sHlg != null) { sHlg.childAlignment = TextAnchor.MiddleCenter; sHlg.childForceExpandWidth = false; }
 
             // Drag & Drop Hint Row (ZERO resource-deposit buttons!)
             _actionsRow = CreateRow(card.transform, "DragHintRow", 32f, 8f);
@@ -311,7 +314,12 @@ namespace CubicTycoon
 
             bool isPortrait = Screen.width < Screen.height;
             var slotsHlg = _slotsRow != null ? _slotsRow.GetComponent<HorizontalLayoutGroup>() : null;
-            if (slotsHlg != null) slotsHlg.spacing = isPortrait ? 6f : 12f;
+            if (slotsHlg != null)
+            {
+                slotsHlg.spacing = 6f;
+                slotsHlg.childAlignment = TextAnchor.MiddleCenter;
+                slotsHlg.childForceExpandWidth = false;
+            }
 
             var hud = MachineHUDController.FindOrGet();
 
@@ -561,10 +569,12 @@ namespace CubicTycoon
             var go = new GameObject("Slot_" + header, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             go.transform.SetParent(parent, false);
             var sle = go.GetComponent<LayoutElement>();
-            sle.flexibleWidth = 1f;
-            sle.minWidth = 56f;
-            sle.minHeight = isPortrait ? 96f : 114f;
-            sle.preferredHeight = isPortrait ? 98f : 114f;
+            float cardW = isPortrait ? 86f : 96f;
+            sle.flexibleWidth = 0f;
+            sle.minWidth = cardW;
+            sle.preferredWidth = cardW;
+            sle.minHeight = 96f;
+            sle.preferredHeight = 100f;
             go.GetComponent<Image>().color = hasItem ? new Color(0.18f, 0.27f, 0.38f) : new Color(0.14f, 0.19f, 0.27f);
             var dragComp = DraggableSlotUI.Bind(go, dragKind, 0);
             go.GetComponent<Button>().onClick.AddListener(() =>
@@ -582,19 +592,21 @@ namespace CubicTycoon
                 slotBg.color = Color.white;
             }
             var vlg = go.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(8, 8, 8, 8);
-            vlg.spacing = 4f;
+            vlg.padding = new RectOffset(4, 4, 5, 5);
+            vlg.spacing = 3f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandHeight = false;
 
-            CreateText(go.transform, header, 11, FontStyle.Bold, new Color(0.75f, 0.85f, 0.96f), TextAnchor.MiddleCenter, 16f);
+            var hdrTxt = CreateText(go.transform, header, 13, FontStyle.Bold, new Color(0.86f, 0.94f, 1.00f), TextAnchor.MiddleCenter, 18f);
+            hdrTxt.resizeTextForBestFit = true; hdrTxt.resizeTextMinSize = 12; hdrTxt.resizeTextMaxSize = 14;
 
             var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             iconGo.transform.SetParent(go.transform, false);
             var ile = iconGo.GetComponent<LayoutElement>();
-            ile.preferredWidth = 42f; ile.preferredHeight = 42f;
+            ile.minWidth = 50f; ile.preferredWidth = 50f;
+            ile.minHeight = 50f; ile.preferredHeight = 50f;
             var img = iconGo.GetComponent<Image>();
             img.preserveAspect = true;
             if (hasItem && inventory != null)
@@ -607,8 +619,11 @@ namespace CubicTycoon
                 img.color = new Color(1f, 1f, 1f, 0.12f);
             }
 
-            string desc = hasItem ? $"{ResourceNode.GetMaterialDisplayName(type)} x{count}" : "(Vide)";
-            CreateText(go.transform, desc, 12, FontStyle.Bold, hasItem ? Color.white : new Color(0.55f, 0.62f, 0.72f), TextAnchor.MiddleCenter, 20f);
+            string desc = hasItem ? $"x{count}" : "Vide";
+            var cntTxt = CreateText(go.transform, desc, 15, FontStyle.Bold, hasItem ? Color.white : new Color(0.62f, 0.68f, 0.78f), TextAnchor.MiddleCenter, 20f);
+            var cntOut = cntTxt.GetComponent<Outline>() ?? cntTxt.gameObject.AddComponent<Outline>();
+            cntOut.effectColor = new Color(0f, 0f, 0f, 0.98f);
+            cntOut.effectDistance = new Vector2(2f, -2f);
         }
 
         private void CreateModeBtn(Transform parent, string label, bool selected, Action onClick)
