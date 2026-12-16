@@ -106,6 +106,20 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.IronIngot, 10)
         };
 
+        public static readonly List<ResourceCost> ChickenIncubatorCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 12),
+            new ResourceCost(ResourceType.Stone, 8),
+            new ResourceCost(ResourceType.CopperIngot, 4)
+        };
+
+        public static readonly List<ResourceCost> ChickenBreederCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 16),
+            new ResourceCost(ResourceType.Stone, 8),
+            new ResourceCost(ResourceType.IronIngot, 4)
+        };
+
         public static readonly List<ResourceCost> RoostCollectorCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.SteelIngot, 15),
@@ -263,6 +277,12 @@ namespace CubicTycoon
         public Text roostBreederCostText;
         public Button placeRoostBreederButton;
         public Text placeRoostBreederButtonLabel;
+        public Text chickenIncubatorCostText;
+        public Button placeChickenIncubatorButton;
+        public Text placeChickenIncubatorButtonLabel;
+        public Text chickenBreederCostText;
+        public Button placeChickenBreederButton;
+        public Text placeChickenBreederButtonLabel;
         public Text roostCollectorCostText;
         public Button placeRoostCollectorButton;
         public Text placeRoostCollectorButtonLabel;
@@ -410,6 +430,8 @@ namespace CubicTycoon
             if (placeSawmillButton != null) placeSawmillButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AutoSawmill));
             if (placeRoostSingleButton != null) placeRoostSingleButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostSingle));
             if (placeRoostBreederButton != null) placeRoostBreederButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostBreeder));
+            if (placeChickenIncubatorButton != null) placeChickenIncubatorButton.onClick.AddListener(() => TryStartPlace(BuildableKind.ChickenIncubator));
+            if (placeChickenBreederButton != null) placeChickenBreederButton.onClick.AddListener(() => TryStartPlace(BuildableKind.ChickenBreeder));
             if (placeRoostCollectorButton != null) placeRoostCollectorButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostCollector));
             if (placeAEControllerButton != null) placeAEControllerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AEController));
             if (placeAEDriveBayButton != null) placeAEDriveBayButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AEDriveBay));
@@ -883,6 +905,8 @@ namespace CubicTycoon
                 case BuildableKind.StoneCutter:       return StoneCutterCosts;
                 case BuildableKind.LaserNode:         return LaserNodeCosts;
                 case BuildableKind.LaserAdvancedNode: return LaserNodeCosts;
+                case BuildableKind.ChickenIncubator:  return ChickenIncubatorCosts;
+                case BuildableKind.ChickenBreeder:    return ChickenBreederCosts;
                 default:                              return PetitCoffreCosts;
             }
         }
@@ -1061,6 +1085,8 @@ namespace CubicTycoon
             UpdateBuildableTile(AutoSawmillCosts, sawmillCostText, placeSawmillButton, placeSawmillButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(RoostSingleCosts, roostSingleCostText, placeRoostSingleButton, placeRoostSingleButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(RoostBreederCosts, roostBreederCostText, placeRoostBreederButton, placeRoostBreederButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(ChickenIncubatorCosts, chickenIncubatorCostText, placeChickenIncubatorButton, placeChickenIncubatorButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(ChickenBreederCosts, chickenBreederCostText, placeChickenBreederButton, placeChickenBreederButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(RoostCollectorCosts, roostCollectorCostText, placeRoostCollectorButton, placeRoostCollectorButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(AEControllerCosts, aeControllerCostText, placeAEControllerButton, placeAEControllerButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(AEDriveBayCosts, aeDriveBayCostText, placeAEDriveBayButton, placeAEDriveBayButtonLabel, "CONSTRUIRE");

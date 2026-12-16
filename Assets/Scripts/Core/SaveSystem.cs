@@ -112,6 +112,8 @@ namespace CubicTycoon
         public GameObject stoneCutterPrefab;
         public GameObject laserNodePrefab;
         public GameObject laserAdvancedNodePrefab;
+        public GameObject chickenIncubatorPrefab;
+        public GameObject chickenBreederPrefab;
 
         [Header("Manual Save & Reset UI")]
         public Button saveButton;
@@ -585,6 +587,32 @@ namespace CubicTycoon
                 if (sc == null) continue;
                 data.buildings.Add(new SavedBuildingData { buildingType = "StoneCutter", posX = sc.transform.position.x, posY = sc.transform.position.y, posZ = sc.transform.position.z, rotY = sc.transform.eulerAngles.y, energyStored = sc.EnergyStored, subMode = (int)sc.Mode, furnaceInType = (int)sc.InputType, furnaceInCount = sc.InputCount, furnaceOutType = (int)sc.OutputType, furnaceOutCount = sc.OutputCount, furnaceProgress = sc.CutProgress, networkConfig = sc.NetworkNode?.ExportSaveData() });
             }
+            foreach (var ci in FindObjectsByType<ChickenIncubator>())
+            {
+                if (ci == null) continue;
+                data.buildings.Add(new SavedBuildingData { buildingType = "ChickenIncubator", posX = ci.transform.position.x, posY = ci.transform.position.y, posZ = ci.transform.position.z, rotY = ci.transform.eulerAngles.y, networkConfig = ci.NetworkNode?.ExportSaveData() });
+            }
+            foreach (var cb in FindObjectsByType<ChickenBreederBlock>())
+            {
+                if (cb == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = "ChickenBreeder",
+                    posX = cb.transform.position.x,
+                    posY = cb.transform.position.y,
+                    posZ = cb.transform.position.z,
+                    rotY = cb.transform.eulerAngles.y,
+                    tier = cb.HasParentA ? 1 : 0,
+                    subMode = cb.HasParentB ? 1 : 0,
+                    furnaceInType = (int)cb.ParentA,
+                    coalStored = (int)cb.ParentB,
+                    furnaceInCount = cb.BeddingCount,
+                    furnaceOutType = (int)cb.OffspringType,
+                    furnaceOutCount = cb.OffspringCount,
+                    furnaceProgress = cb.BreedProgress,
+                    networkConfig = cb.NetworkNode?.ExportSaveData()
+                });
+            }
 
             // Save all physical LaserIO LaserNodes (exact 3D surface rotation, mode, nodeId) + links + WifiRemote state
             foreach (var ln in FindObjectsByType<LaserNode>())
@@ -854,6 +882,20 @@ namespace CubicTycoon
                         spawned = Instantiate(stoneCutterPrefab, pos, rot);
                         spawned.name = "StoneCutter_Saved";
                         spawned.GetComponent<StoneCutter>()?.RestoreState(b.energyStored, b.subMode, (ResourceType)b.furnaceInType, b.furnaceInCount, (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress);
+                    }
+                    else if (b.buildingType == "ChickenIncubator" && chickenIncubatorPrefab != null)
+                    {
+                        spawned = Instantiate(chickenIncubatorPrefab, pos, rot);
+                        spawned.name = "ChickenIncubator_Saved";
+                    }
+                    else if (b.buildingType == "ChickenBreeder" && chickenBreederPrefab != null)
+                    {
+                        spawned = Instantiate(chickenBreederPrefab, pos, rot);
+                        spawned.name = "ChickenBreeder_Saved";
+                        spawned.GetComponent<ChickenBreederBlock>()?.RestoreState(
+                            b.tier > 0, (ResourceType)b.furnaceInType,
+                            b.subMode > 0, (ResourceType)b.coalStored,
+                            (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress, b.furnaceInCount);
                     }
                     else if ((b.buildingType == "LaserNode" || b.buildingType == "LaserAdvancedNode") &&
                              (laserNodePrefab != null || laserAdvancedNodePrefab != null))

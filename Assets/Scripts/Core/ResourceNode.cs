@@ -75,7 +75,11 @@ namespace CubicTycoon
         Building_LaserNode,
         Building_LaserAdvancedNode,
         LaserWrench,
-        WifiRemote
+        WifiRemote,
+        // Stage 23 Chickens / Roost Progression Overhaul
+        ChickenGravel,
+        Building_ChickenIncubator,
+        Building_ChickenBreeder
     }
 
     /// <summary>
@@ -347,6 +351,7 @@ namespace CubicTycoon
         {
             return type == ResourceType.ChickenWood ||
                    type == ResourceType.ChickenStone ||
+                   type == ResourceType.ChickenGravel ||
                    type == ResourceType.ChickenCoal ||
                    type == ResourceType.ChickenCopper ||
                    type == ResourceType.ChickenIron ||
@@ -359,6 +364,7 @@ namespace CubicTycoon
             {
                 case ResourceType.ChickenWood:    return ResourceType.Wood;
                 case ResourceType.ChickenStone:   return ResourceType.Stone;
+                case ResourceType.ChickenGravel:  return ResourceType.Gravel;
                 case ResourceType.ChickenCoal:    return ResourceType.Coal;
                 case ResourceType.ChickenCopper:  return ResourceType.RawCopper;
                 case ResourceType.ChickenIron:    return ResourceType.RawIron;
@@ -437,6 +443,8 @@ namespace CubicTycoon
                 case ResourceType.Building_StoneCutter:     kind = BuildableKind.StoneCutter;      return true;
                 case ResourceType.Building_LaserNode:       kind = BuildableKind.LaserNode;        return true;
                 case ResourceType.Building_LaserAdvancedNode: kind = BuildableKind.LaserAdvancedNode; return true;
+                case ResourceType.Building_ChickenIncubator:  kind = BuildableKind.ChickenIncubator;  return true;
+                case ResourceType.Building_ChickenBreeder:    kind = BuildableKind.ChickenBreeder;    return true;
                 default:
                     kind = BuildableKind.SmallChest;
                     return false;
@@ -478,9 +486,11 @@ namespace CubicTycoon
                 case BuildableKind.CoalFurnace:      return ResourceType.Building_CoalFurnace;
                 case BuildableKind.WoodCutter:       return ResourceType.Building_WoodCutter;
                 case BuildableKind.StoneCutter:      return ResourceType.Building_StoneCutter;
-                case BuildableKind.LaserNode:        return ResourceType.Building_LaserNode;
-                case BuildableKind.LaserAdvancedNode:return ResourceType.Building_LaserAdvancedNode;
-                default:                             return ResourceType.Building_Chest_Basic;
+                case BuildableKind.LaserNode:         return ResourceType.Building_LaserNode;
+                case BuildableKind.LaserAdvancedNode: return ResourceType.Building_LaserAdvancedNode;
+                case BuildableKind.ChickenIncubator:  return ResourceType.Building_ChickenIncubator;
+                case BuildableKind.ChickenBreeder:    return ResourceType.Building_ChickenBreeder;
+                default:                              return ResourceType.Building_Chest_Basic;
             }
         }
 
@@ -510,6 +520,7 @@ namespace CubicTycoon
                 case ResourceType.IronDust:       return "Poudre Fer";
                 case ResourceType.ChickenWood:    return "Poule Bois";
                 case ResourceType.ChickenStone:   return "Poule Pierre";
+                case ResourceType.ChickenGravel:  return "Poule Gravier";
                 case ResourceType.ChickenCoal:    return "Poule Charbon";
                 case ResourceType.ChickenCopper:  return "Poule Cuivre";
                 case ResourceType.ChickenIron:    return "Poule Fer";
@@ -556,6 +567,8 @@ namespace CubicTycoon
                 case ResourceType.Building_LaserAdvancedNode: return "Nœud Laser Avancé";
                 case ResourceType.LaserWrench:                return "Clé Laser";
                 case ResourceType.WifiRemote:                 return "Télécommande Wi-Fi";
+                case ResourceType.Building_ChickenIncubator:  return "Couveuse à Poules";
+                case ResourceType.Building_ChickenBreeder:    return "Nid de Reproduction";
                 default:                          return "Ressource";
             }
         }

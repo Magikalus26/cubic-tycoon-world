@@ -34,7 +34,9 @@ namespace CubicTycoon
         WoodCutter,
         StoneCutter,
         LaserNode,
-        LaserAdvancedNode
+        LaserAdvancedNode,
+        ChickenIncubator,
+        ChickenBreeder
     }
 
     /// <summary>
@@ -80,6 +82,8 @@ namespace CubicTycoon
         public GameObject stoneCutterPrefab;
         public GameObject laserNodePrefab;
         public GameObject laserAdvancedNodePrefab;
+        public GameObject chickenIncubatorPrefab;
+        public GameObject chickenBreederPrefab;
 
         [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
@@ -110,6 +114,8 @@ namespace CubicTycoon
         public WoodCutter LastPlacedWoodCutter { get; private set; }
         public StoneCutter LastPlacedStoneCutter { get; private set; }
         public LaserNode LastPlacedLaserNode { get; private set; }
+        public ChickenIncubator LastPlacedIncubator { get; private set; }
+        public ChickenBreederBlock LastPlacedBreeder { get; private set; }
 
         private readonly Dictionary<BuildableKind, GameObject> _ghostCache = new Dictionary<BuildableKind, GameObject>();
         private GameObject _activeGhost;
@@ -326,6 +332,8 @@ namespace CubicTycoon
                 case BuildableKind.StoneCutter:       return stoneCutterPrefab;
                 case BuildableKind.LaserNode:         return laserNodePrefab;
                 case BuildableKind.LaserAdvancedNode: return laserAdvancedNodePrefab != null ? laserAdvancedNodePrefab : laserNodePrefab;
+                case BuildableKind.ChickenIncubator:  return chickenIncubatorPrefab;
+                case BuildableKind.ChickenBreeder:    return chickenBreederPrefab;
                 default:                              return ghostVisualPrefab;
             }
         }
@@ -360,6 +368,8 @@ namespace CubicTycoon
                 case BuildableKind.StoneCutter:       return stoneCutterPrefab;
                 case BuildableKind.LaserNode:         return laserNodePrefab;
                 case BuildableKind.LaserAdvancedNode: return laserAdvancedNodePrefab != null ? laserAdvancedNodePrefab : laserNodePrefab;
+                case BuildableKind.ChickenIncubator:  return chickenIncubatorPrefab;
+                case BuildableKind.ChickenBreeder:    return chickenBreederPrefab;
                 default:                              return storageChestPrefab;
             }
         }
@@ -543,6 +553,14 @@ namespace CubicTycoon
                     {
                         toast = "Nœud Laser posé !";
                     }
+                    break;
+                case BuildableKind.ChickenIncubator:
+                    LastPlacedIncubator = placed.GetComponent<ChickenIncubator>();
+                    toast = "Couveuse à Poules posée ! (Poules Bois, Pierre & Gravier)";
+                    break;
+                case BuildableKind.ChickenBreeder:
+                    LastPlacedBreeder = placed.GetComponent<ChickenBreederBlock>();
+                    toast = "Nid de Reproduction posé ! (Croisements aléatoires génétiques)";
                     break;
             }
 

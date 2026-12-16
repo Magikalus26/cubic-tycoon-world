@@ -41,9 +41,10 @@ namespace CubicTycoon
         public Sprite stoneBrickIcon;
         public Sprite steelPlateIcon;
 
-        [Header("6 Cubic Resource Chickens")]
+        [Header("7 Cubic Resource Chickens")]
         public Sprite chickenWoodIcon;
         public Sprite chickenStoneIcon;
+        public Sprite chickenGravelIcon;
         public Sprite chickenCoalIcon;
         public Sprite chickenCopperIcon;
         public Sprite chickenIronIcon;
@@ -77,11 +78,13 @@ namespace CubicTycoon
             if (Instance == this) Instance = null;
         }
 
-        [Header("LaserIO Logistics & End-Game Wi-Fi Remote")]
+        [Header("LaserIO Logistics & End-Game Wi-Fi Remote & Chickens Overhaul")]
         public Sprite laserNodeIcon;
         public Sprite laserAdvancedNodeIcon;
         public Sprite laserWrenchIcon;
         public Sprite wifiRemoteIcon;
+        public Sprite chickenIncubatorIcon;
+        public Sprite chickenBreederIcon;
 
         public static ResourceIconDatabase FindOrGet()
         {
@@ -122,6 +125,7 @@ namespace CubicTycoon
             Map(ResourceType.SteelPlate,     steelPlateIcon);
             Map(ResourceType.ChickenWood,    chickenWoodIcon);
             Map(ResourceType.ChickenStone,   chickenStoneIcon);
+            Map(ResourceType.ChickenGravel,  chickenGravelIcon);
             Map(ResourceType.ChickenCoal,    chickenCoalIcon);
             Map(ResourceType.ChickenCopper,  chickenCopperIcon);
             Map(ResourceType.ChickenIron,    chickenIronIcon);
@@ -133,6 +137,8 @@ namespace CubicTycoon
             Map(ResourceType.Building_LaserAdvancedNode, laserAdvancedNodeIcon);
             Map(ResourceType.LaserWrench,                laserWrenchIcon);
             Map(ResourceType.WifiRemote,                 wifiRemoteIcon);
+            Map(ResourceType.Building_ChickenIncubator,  chickenIncubatorIcon);
+            Map(ResourceType.Building_ChickenBreeder,    chickenBreederIcon);
         }
 
         public Sprite GetSprite(ResourceType type)

@@ -22,11 +22,13 @@ namespace CubicTycoon
         public GameObject dropRawIronPrefab;
         public GameObject dropDiamondPrefab;
         public GameObject dropSandPrefab;
+        public GameObject dropGravelPrefab;
 
         private bool _hasLoggedAudit;
 
         private static readonly string[] TreeKeywords = { "tree", "oak", "pine", "birch", "taiga", "cactus" };
         private static readonly string[] SandKeywords = { "sanddeposit", "sand_deposit", "sand" };
+        private static readonly string[] GravelKeywords = { "graveldeposit", "gravel_deposit", "gravel" };
         private static readonly string[] OreCoalKeywords = { "coal" };
         private static readonly string[] OreCopperKeywords = { "copper" };
         private static readonly string[] OreIronKeywords = { "iron" };
@@ -71,6 +73,7 @@ namespace CubicTycoon
             if (dropRawIronPrefab == null) dropRawIronPrefab = mining.dropRawIronPrefab;
             if (dropDiamondPrefab == null) dropDiamondPrefab = mining.dropDiamondPrefab;
             if (dropSandPrefab == null) dropSandPrefab = mining.dropSandPrefab;
+            if (dropGravelPrefab == null) dropGravelPrefab = mining.dropGravelPrefab;
         }
 
         /// <summary>
@@ -95,7 +98,7 @@ namespace CubicTycoon
                 node.currentHealth = hp;
                 node.hitParticleColor = hitColor;
                 node.minDrops = 2;
-                node.maxDrops = type == ResourceType.Sand ? 4 : 3;
+                node.maxDrops = (type == ResourceType.Sand || type == ResourceType.Gravel) ? 4 : 3;
                 node.respawnDelay = 30f;
             }
             else
@@ -250,6 +253,7 @@ namespace CubicTycoon
                 case ResourceType.RawIron:   return dropRawIronPrefab != null ? dropRawIronPrefab : dropIronPrefab;
                 case ResourceType.Diamond:   return dropDiamondPrefab;
                 case ResourceType.Sand:      return dropSandPrefab;
+                case ResourceType.Gravel:    return dropGravelPrefab;
                 default:                   return dropStonePrefab;
             }
         }
@@ -274,6 +278,14 @@ namespace CubicTycoon
                 if (low.Contains(ExcludedKeywords[i])) return false;
             }
 
+            if (ContainsAny(low, GravelKeywords))
+            {
+                type = ResourceType.Gravel;
+                displayName = "Gisement de Gravier";
+                hp = 2;
+                hitColor = new Color(0.64f, 0.58f, 0.49f);
+                return true;
+            }
             if (ContainsAny(low, SandKeywords))
             {
                 type = ResourceType.Sand;

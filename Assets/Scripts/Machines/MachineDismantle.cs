@@ -111,6 +111,8 @@ namespace CubicTycoon
             if (GetComponent<StoneCutter>() != null)      return ResourceType.Building_StoneCutter;
             if (GetComponent<LaserNode>() is LaserNode ln)
                 return ln.isAdvancedNode ? ResourceType.Building_LaserAdvancedNode : ResourceType.Building_LaserNode;
+            if (GetComponent<ChickenIncubator>() != null)    return ResourceType.Building_ChickenIncubator;
+            if (GetComponent<ChickenBreederBlock>() != null) return ResourceType.Building_ChickenBreeder;
 
             return ResourceType.Building_Chest_Basic;
         }
@@ -129,6 +131,8 @@ namespace CubicTycoon
                        t == ResourceType.Building_WaterWheel ||
                        t == ResourceType.Building_RoostSingle ||
                        t == ResourceType.Building_RoostBreeder ||
+                       t == ResourceType.Building_ChickenIncubator ||
+                       t == ResourceType.Building_ChickenBreeder ||
                        t == ResourceType.Building_WoodCutter;
             }
         }
@@ -437,6 +441,17 @@ namespace CubicTycoon
                     stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = rs.ChickenType, count = 1 });
                 if (rs.OutputCount > 0)
                     stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = rs.OutputResourceType, count = rs.OutputCount });
+            }
+
+            // ChickenBreederBlock (both parents + bred offspring)
+            if (GetComponent<ChickenBreederBlock>() is ChickenBreederBlock cb)
+            {
+                if (cb.HasParentA)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = cb.ParentA, count = 1 });
+                if (cb.HasParentB)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = cb.ParentB, count = 1 });
+                if (cb.OffspringCount > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = cb.OffspringType, count = cb.OffspringCount });
             }
 
             // RoostBreeder (parents + offspring)

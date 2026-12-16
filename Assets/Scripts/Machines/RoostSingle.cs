@@ -190,6 +190,7 @@ namespace CubicTycoon
             if (!HasChicken || chickenModelPrefabs == null || chickenModelPrefabs.Length < 6) return;
 
             int idx = GetChickenModelIndex(ChickenType);
+            if (idx >= chickenModelPrefabs.Length) idx = 1;
             GameObject prefab = chickenModelPrefabs[idx];
             if (prefab == null) return;
 
@@ -211,6 +212,7 @@ namespace CubicTycoon
                 case ResourceType.ChickenCopper:  return 3;
                 case ResourceType.ChickenIron:    return 4;
                 case ResourceType.ChickenDiamond: return 5;
+                case ResourceType.ChickenGravel:  return 6;
                 default:                          return 0;
             }
         }

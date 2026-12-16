@@ -54,6 +54,9 @@ namespace CubicTycoon
         [Header("Desert & Beach Sand Deposit Prefab (2-hit Fast Mining -> 2-4 Sand)")]
         public GameObject nodeSandDeposit;
 
+        [Header("River, Plain & Rocky Gravel Deposit Prefab (2-hit Mining -> 2-4 Gravel)")]
+        public GameObject nodeGravelDeposit;
+
         private static readonly Vector2 NEAR_DESERT_CENTER_XZ = new Vector2(330f, 195f);
 
         public bool IsFinishedSpawning { get; private set; }
@@ -139,6 +142,14 @@ namespace CubicTycoon
             TrySpawnExact(oreCopper01,    245f, 237f, 1.00f, rng, starterRoot);
             TrySpawnExact(boulderLarge01, 261f, 266f, 1.00f, rng, starterRoot);
             TrySpawnExact(oreIron01,      230f, 267f, 1.00f, rng, starterRoot);
+
+            // Guaranteed starter Gravel deposits near spawn so players can craft starter chickens immediately!
+            if (nodeGravelDeposit != null)
+            {
+                TrySpawnExact(nodeGravelDeposit, 242f, 232f, 1.04f, rng, starterRoot);
+                TrySpawnExact(nodeGravelDeposit, 259f, 244f, 1.12f, rng, starterRoot);
+                TrySpawnExact(nodeGravelDeposit, 228f, 255f, 1.00f, rng, starterRoot);
+            }
 
             // Guaranteed golden desert sand deposits visible 65m-110m SE of spawn!
             if (nodeSandDeposit != null)
@@ -357,6 +368,31 @@ namespace CubicTycoon
 
                     float scale = Mathf.Lerp(0.92f, 1.26f, (float)rng.NextDouble());
                     GameObject inst = InstantiateResource(nodeSandDeposit, wx, wy, wz, scale, (float)(rng.NextDouble() * 360.0), bucket.root);
+                    bucket.objects.Add(inst);
+                    localPlaced.Add(new Vector2(wx, wz));
+                }
+            }
+
+            // D. Natural Gravel Deposits (Near Rivers/Shores, Plains & Rocky Hills)
+            if (nodeGravelDeposit != null)
+            {
+                int gravelAttempts = 4;
+                for (int i = 0; i < gravelAttempts; i++)
+                {
+                    float wx = minX + (float)rng.NextDouble() * chunkSize;
+                    float wz = minZ + (float)rng.NextDouble() * chunkSize;
+                    if (!SampleTerrainSafe(wx, wz, tPos, td, out float wy, out float slope)) continue;
+                    if (wy < waterElevation + 0.85f || slope > 29f) continue;
+                    if (Vector2.Distance(new Vector2(wx, wz), spawnPointXZ) < spawnClearRadius) continue;
+
+                    BiomeKind biome = GetBiomeAt(wx, wz, wy);
+                    bool nearRiver = wy <= waterElevation + 4.8f;
+                    bool allowed = nearRiver || biome == BiomeKind.Plain || biome == BiomeKind.RockyHills;
+                    if (!allowed) continue;
+                    if (!HasLocalClearance(localPlaced, wx, wz, 7.2f)) continue;
+
+                    float scale = Mathf.Lerp(0.90f, 1.22f, (float)rng.NextDouble());
+                    GameObject inst = InstantiateResource(nodeGravelDeposit, wx, wy, wz, scale, (float)(rng.NextDouble() * 360.0), bucket.root);
                     bucket.objects.Add(inst);
                     localPlaced.Add(new Vector2(wx, wz));
                 }

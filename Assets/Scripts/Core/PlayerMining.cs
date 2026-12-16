@@ -45,6 +45,7 @@ namespace CubicTycoon
         public GameObject dropRawIronPrefab;
         public GameObject dropDiamondPrefab;
         public GameObject dropSandPrefab;
+        public GameObject dropGravelPrefab;
 
         [Header("Diegetic Target HUD")]
         public GameObject targetHudRoot;
@@ -101,6 +102,8 @@ namespace CubicTycoon
         public CoalFurnace CurrentCoalFurnace => _currentCoalFurnace;
         public WoodCutter CurrentWoodCutter => _currentWoodCutter;
         public StoneCutter CurrentStoneCutter => _currentStoneCutter;
+        public ChickenIncubator CurrentChickenIncubator => _currentChickenIncubator;
+        public ChickenBreederBlock CurrentChickenBreeder => _currentChickenBreeder;
 
         [Header("Held 3D Cel-Shaded Chicken Visuals (Optional)")]
         public Transform heldChickenPivot;
@@ -144,6 +147,8 @@ namespace CubicTycoon
         private CoalFurnace _currentCoalFurnace;
         private WoodCutter _currentWoodCutter;
         private StoneCutter _currentStoneCutter;
+        private ChickenIncubator _currentChickenIncubator;
+        private ChickenBreederBlock _currentChickenBreeder;
         private DismantleableBuilding _currentDismantle;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
@@ -457,6 +462,10 @@ namespace CubicTycoon
                     if (wc != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentWoodCutter = wc; RecordDismantleHit(wc.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     StoneCutter sc = col.GetComponentInParent<StoneCutter>() ?? col.GetComponentInChildren<StoneCutter>();
                     if (sc != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentStoneCutter = sc; RecordDismantleHit(sc.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    ChickenIncubator ci = col.GetComponentInParent<ChickenIncubator>() ?? col.GetComponentInChildren<ChickenIncubator>();
+                    if (ci != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentChickenIncubator = ci; RecordDismantleHit(ci.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    ChickenBreederBlock cb = col.GetComponentInParent<ChickenBreederBlock>() ?? col.GetComponentInChildren<ChickenBreederBlock>();
+                    if (cb != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentChickenBreeder = cb; RecordDismantleHit(cb.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     DismantleableBuilding db = col.GetComponentInParent<DismantleableBuilding>() ?? col.GetComponentInChildren<DismantleableBuilding>();
                     if (db != null && !db.IsDismantled) { bestInteractDist = d; ClearInteractiveTargets(); _currentDismantle = db; _resolvedHitPoint = d > 0.001f ? _sphereHits[i].point : col.ClosestPoint(camPos); _resolvedHitNormal = d > 0.001f ? _sphereHits[i].normal : -camFwd; _hasValidHit = true; }
                 }
@@ -680,6 +689,16 @@ namespace CubicTycoon
                         if (targetNameText != null) targetNameText.text = _currentCoalFurnace.GetInteractionPrompt();
                         if (targetHealthFill != null) targetHealthFill.fillAmount = _currentCoalFurnace.IsBurning ? _currentCoalFurnace.BurnNormalized : 0f;
                     }
+                    else if (_currentChickenIncubator != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentChickenIncubator.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = 1f;
+                    }
+                    else if (_currentChickenBreeder != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentChickenBreeder.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentChickenBreeder.BreedProgressNormalized;
+                    }
                     else if (_currentWoodCutter != null)
                     {
                         if (targetNameText != null) targetNameText.text = _currentWoodCutter.GetInteractionPrompt();
@@ -744,8 +763,10 @@ namespace CubicTycoon
             if (_currentStoneCutter != null)    { shortLabel = "TAILLEUSE\nPIERRE"; accentColor = cyan; return true; }
             if (_currentStation != null)        { shortLabel = "STATION\nAMÉLIO."; accentColor = cyan; return true; }
             if (_currentSawmill != null)        { shortLabel = "SCIE\nAUTO"; accentColor = gold; return true; }
-            if (_currentRoostSingle != null)    { shortLabel = "OUVRIR\nPOULAILLER"; accentColor = gold; return true; }
-            if (_currentRoostBreeder != null)   { shortLabel = "OUVRIR\nÉLEVEUR"; accentColor = pink; return true; }
+            if (_currentRoostSingle != null)       { shortLabel = "OUVRIR\nPOULAILLER"; accentColor = gold; return true; }
+            if (_currentRoostBreeder != null)      { shortLabel = "OUVRIR\nÉLEVEUR"; accentColor = pink; return true; }
+            if (_currentChickenIncubator != null)  { shortLabel = "OUVRIR\nCOUVEUSE"; accentColor = gold; return true; }
+            if (_currentChickenBreeder != null)    { shortLabel = "OUVRIR\nNID"; accentColor = pink; return true; }
             if (_currentRoostCollector != null) { shortLabel = "COLLECTEUR"; accentColor = gold; return true; }
             if (_currentGenerator != null)      { shortLabel = "GÉNÉRATEUR"; accentColor = gold; return true; }
             if (_currentFlux != null)           { shortLabel = "RÉSEAU\nFLUX"; accentColor = cyan; return true; }
@@ -767,7 +788,8 @@ namespace CubicTycoon
             _currentRoostSingle != null || _currentRoostBreeder != null || _currentRoostCollector != null ||
             _currentAEDriveBay != null || _currentAETerminal != null || _currentAEController != null ||
             _currentAEExportBus != null || _currentAEImportBus != null || _currentAEInterface != null ||
-            _currentCoalFurnace != null || _currentWoodCutter != null || _currentStoneCutter != null;
+            _currentCoalFurnace != null || _currentWoodCutter != null || _currentStoneCutter != null ||
+            _currentChickenIncubator != null || _currentChickenBreeder != null;
 
         private void ClearInteractiveTargets()
         {
@@ -791,6 +813,8 @@ namespace CubicTycoon
             _currentCoalFurnace = null;
             _currentWoodCutter = null;
             _currentStoneCutter = null;
+            _currentChickenIncubator = null;
+            _currentChickenBreeder = null;
             _currentDismantle = null;
         }
 
@@ -824,6 +848,8 @@ namespace CubicTycoon
             if (_currentCoalFurnace != null) return _currentCoalFurnace.gameObject;
             if (_currentWoodCutter != null) return _currentWoodCutter.gameObject;
             if (_currentStoneCutter != null) return _currentStoneCutter.gameObject;
+            if (_currentChickenIncubator != null) return _currentChickenIncubator.gameObject;
+            if (_currentChickenBreeder != null) return _currentChickenBreeder.gameObject;
             return null;
         }
 
@@ -1199,6 +1225,16 @@ namespace CubicTycoon
                 BasicMachinesUIManager.EnsureInstance().OpenStoneCutter(_currentStoneCutter);
                 return true;
             }
+            if (_currentChickenIncubator != null)
+            {
+                ChickenMachinesUIManager.EnsureInstance().OpenIncubator(_currentChickenIncubator);
+                return true;
+            }
+            if (_currentChickenBreeder != null)
+            {
+                ChickenMachinesUIManager.EnsureInstance().OpenBreeder(_currentChickenBreeder);
+                return true;
+            }
             if (_currentStation != null) return InteractWithCurrentStation();
             if (_currentChest != null) return InteractWithCurrentChest();
             return false;
@@ -1404,6 +1440,7 @@ namespace CubicTycoon
                 case ResourceType.RawIron:   return dropRawIronPrefab != null ? dropRawIronPrefab : dropIronPrefab;
                 case ResourceType.Diamond:   return dropDiamondPrefab;
                 case ResourceType.Sand:      return dropSandPrefab;
+                case ResourceType.Gravel:    return dropGravelPrefab;
                 default:                   return dropStonePrefab;
             }
         }

@@ -226,8 +226,12 @@ namespace CubicTycoon
             if (craftCardCopperButton != null) craftCardCopperButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardCopper));
             if (craftCardIronButton != null) craftCardIronButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardIron));
             if (craftCardDiamondButton != null) craftCardDiamondButton.onClick.AddListener(() => TryCraftCard(ResourceType.CardDiamond));
-            if (craftEggWoodButton != null) craftEggWoodButton.onClick.AddListener(() => TryCraftCard(ResourceType.ChickenWood));
-            if (craftEggStoneButton != null) craftEggStoneButton.onClick.AddListener(() => TryCraftCard(ResourceType.ChickenStone));
+
+            // Chickens Overhaul: ALL chicken recipes removed from UpgradeStation (now exclusively in ChickenIncubator!)
+            if (craftEggWoodButton != null) craftEggWoodButton.transform.parent.gameObject.SetActive(false);
+            if (craftEggStoneButton != null) craftEggStoneButton.transform.parent.gameObject.SetActive(false);
+            if (tabButtons != null && tabButtons.Length > 2 && tabButtons[2] != null) tabButtons[2].gameObject.SetActive(false);
+            if (tabPages != null && tabPages.Length > 2 && tabPages[2] != null) tabPages[2].SetActive(false);
 
             if (inventory != null) inventory.OnInventoryChanged += RefreshUI;
             if (stationPanelRoot != null) stationPanelRoot.SetActive(false);
@@ -556,8 +560,6 @@ namespace CubicTycoon
                 case ResourceType.CardCopper:   return CardCopperCosts;
                 case ResourceType.CardIron:     return CardIronCosts;
                 case ResourceType.CardDiamond:  return CardDiamondCosts;
-                case ResourceType.ChickenWood:  return ChickenWoodEggCosts;
-                case ResourceType.ChickenStone: return ChickenStoneEggCosts;
                 default:                        return CardCopperCosts;
             }
         }
@@ -617,6 +619,9 @@ namespace CubicTycoon
 
         public bool TryCraftCard(ResourceType itemType)
         {
+            // Chickens are NEVER craftable in UpgradeStation (starter chickens live exclusively in ChickenIncubator!)
+            if (ResourceNode.IsChicken(itemType)) return false;
+
             ResolveReferences();
             if (inventory == null) return false;
 
@@ -710,9 +715,9 @@ namespace CubicTycoon
                 }
             }
 
-            // Tab 2 — Machines & Starter Eggs
-            UpdateCardTile(ChickenWoodEggCosts, eggWoodCostText, craftEggWoodButton);
-            UpdateCardTile(ChickenStoneEggCosts, eggStoneCostText, craftEggStoneButton);
+            // Tab 2 (Legacy Starter Eggs) permanently removed — starter chickens live in Couveuse à Poules!
+            if (tabButtons != null && tabButtons.Length > 2 && tabButtons[2] != null) tabButtons[2].gameObject.SetActive(false);
+            if (tabPages != null && tabPages.Length > 2 && tabPages[2] != null) tabPages[2].SetActive(false);
         }
 
         private void UpdateCardTile(List<ResourceCost> costs, Text costLabel, Button btn)
