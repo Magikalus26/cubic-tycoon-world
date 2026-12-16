@@ -8,8 +8,12 @@ namespace CubicTycoon
     /// <summary>
     /// Dedicated Bio-themed mobile HUD (MachineHUDController) for the Chickens/Roost Overhaul:
     /// 1) Couveuse à Poules (ChickenIncubator) : Craft ONLY the 3 starter chickens (Wood, Stone, Gravel)
+    ///    inside a true IncubatorScrollView -> Viewport (RectMask2D + raycastable Image) -> Content
+    ///    (top-anchored VLG + ContentSizeFitter PreferredSize) + permanent styled right-side Scrollbar,
+    ///    ForwardDragToScrollRect on every recipe card & button (ZERO DraggableSlotUI conflict!),
+    ///    in-place updates (NEVER destroys cards during scroll/drag!), and Up/Down Arrow keyboard scrolling!
     /// 2) Nid de Reproduction (ChickenBreederBlock) : 2 Parent Slots + Heart Progress Gauge (10s) + Live Odds + Output Slot
-    /// Fully compatible with iPhone 16e Portrait/Landscape & MobileScrollRectFixer!
+    ///    with live in-place progress bar updates so Drag & Drop is never interrupted.
     /// </summary>
     public class ChickenMachinesUIManager : MonoBehaviour
     {
@@ -20,19 +24,19 @@ namespace CubicTycoon
 
         public ChickenIncubator ActiveIncubator { get; private set; }
         public ChickenBreederBlock ActiveBreeder { get; private set; }
+        public ScrollRect ScrollView => _scrollRect;
+        public Scrollbar VerticalScrollbar => _verticalScrollbar;
 
         public bool IsOpen => _overlayRoot != null && _overlayRoot.activeSelf;
 
-        private static readonly ResourceType[] All7Chickens =
+        private struct IncubatorCardView
         {
-            ResourceType.ChickenWood,
-            ResourceType.ChickenStone,
-            ResourceType.ChickenGravel,
-            ResourceType.ChickenCoal,
-            ResourceType.ChickenCopper,
-            ResourceType.ChickenIron,
-            ResourceType.ChickenDiamond
-        };
+            public ResourceType chicken;
+            public Text costText;
+            public Button craftButton;
+            public Image craftBtnImg;
+            public Text craftBtnLabel;
+        }
 
         private GameObject _overlayRoot;
         private RectTransform _cardRt;
@@ -42,10 +46,25 @@ namespace CubicTycoon
         private Text _statusText;
         private Text _titleText;
         private Text _subtitleText;
+        private RectTransform _viewportRt;
         private RectTransform _contentRoot;
         private ScrollRect _scrollRect;
+        private Scrollbar _verticalScrollbar;
         private Font _font;
         private float _refreshTimer;
+
+        // Cached Incubator card views (updated IN-PLACE so scrolling/dragging is NEVER cancelled!)
+        private readonly List<IncubatorCardView> _incubatorCards = new List<IncubatorCardView>(4);
+        private bool _incubatorCardsBuilt;
+
+        // Cached Breeder progress bar widgets (updated IN-PLACE during ticks!)
+        private Image _breederBarFill;
+        private Text _breederBarLabel;
+        private Image _breederHeartFill;
+        private Image _breederArrowFill;
+        private int _lastBreederSlotHash = -1;
+
+        private const float KEYBOARD_SCROLL_PX_PER_SEC = 440f;
 
         public static ChickenMachinesUIManager EnsureInstance()
         {
@@ -64,24 +83,66 @@ namespace CubicTycoon
             if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
             if (playerMining == null) playerMining = FindAnyObjectByType<PlayerMining>();
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (_font == null) _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        }
+
+        private void Start()
+        {
+            if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
+            if (inventory != null)
+                inventory.OnInventoryChanged += HandleInventoryChanged;
         }
 
         private void OnDestroy()
         {
+            if (inventory != null)
+                inventory.OnInventoryChanged -= HandleInventoryChanged;
             if (Instance == this) Instance = null;
+        }
+
+        private void HandleInventoryChanged()
+        {
+            if (!IsOpen) return;
+            if (ActiveIncubator != null)
+                RefreshIncubatorCardsInPlace();
         }
 
         private void Update()
         {
             if (!IsOpen) return;
+
             var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) { CloseAll(); return; }
+            if (kb != null)
+            {
+                if (kb.escapeKey.wasPressedThisFrame)
+                {
+                    CloseAll();
+                    return;
+                }
+
+                // Bonus PC keyboard navigation: smooth Up / Down Arrow scrolling!
+                if (_scrollRect != null && _contentRoot != null && _viewportRt != null)
+                {
+                    float dir = 0f;
+                    if (kb.upArrowKey.isPressed) dir += 1f;
+                    if (kb.downArrowKey.isPressed) dir -= 1f;
+                    if (Mathf.Abs(dir) > 0.01f)
+                    {
+                        float overflowH = Mathf.Max(1f, _contentRoot.rect.height - _viewportRt.rect.height);
+                        float normDelta = (dir * KEYBOARD_SCROLL_PX_PER_SEC * Time.unscaledDeltaTime) / overflowH;
+                        _scrollRect.verticalNormalizedPosition = Mathf.Clamp01(_scrollRect.verticalNormalizedPosition + normDelta);
+                    }
+                }
+            }
 
             _refreshTimer -= Time.deltaTime;
             if (_refreshTimer <= 0f)
             {
                 _refreshTimer = 0.20f;
-                RefreshPanel();
+                if (ActiveIncubator != null)
+                    RefreshIncubatorCardsInPlace(); // Never destroys cards while scrolling!
+                else if (ActiveBreeder != null)
+                    RefreshBreederSmart();
             }
         }
 
@@ -92,11 +153,13 @@ namespace CubicTycoon
             SkillTreeManager.CloseAllMenusExcept(this);
             ClearActive();
             ActiveIncubator = inc;
-            ActiveIncubator.OnIncubatorChanged += RefreshPanel;
+            ActiveIncubator.OnIncubatorChanged += RefreshIncubatorCardsInPlace;
+
             _overlayRoot.SetActive(true);
             _overlayRoot.transform.SetAsLastSibling();
-            RefreshPanel();
-            if (_scrollRect != null) _scrollRect.verticalNormalizedPosition = 1f;
+
+            RebuildIncubatorOnce();
+            ResetScrollToTop();
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
@@ -107,11 +170,15 @@ namespace CubicTycoon
             SkillTreeManager.CloseAllMenusExcept(this);
             ClearActive();
             ActiveBreeder = breeder;
-            ActiveBreeder.OnBreederChanged += RefreshPanel;
+            ActiveBreeder.OnBreederChanged += RefreshBreederSmart;
+
             _overlayRoot.SetActive(true);
             _overlayRoot.transform.SetAsLastSibling();
-            RefreshPanel();
-            if (_scrollRect != null) _scrollRect.verticalNormalizedPosition = 1f;
+
+            _incubatorCardsBuilt = false;
+            _lastBreederSlotHash = -1;
+            RebuildBreederFull();
+            ResetScrollToTop();
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
@@ -122,12 +189,37 @@ namespace CubicTycoon
             SkillTreeManager.RefreshGlobalMenuState();
         }
 
+        public void RefreshActiveUI()
+        {
+            if (!IsOpen) return;
+            if (ActiveIncubator != null)
+            {
+                if (!_incubatorCardsBuilt) RebuildIncubatorOnce();
+                else RefreshIncubatorCardsInPlace();
+            }
+            else if (ActiveBreeder != null)
+            {
+                RefreshBreederSmart();
+            }
+        }
+
         private void ClearActive()
         {
-            if (ActiveIncubator != null) ActiveIncubator.OnIncubatorChanged -= RefreshPanel;
-            if (ActiveBreeder != null) ActiveBreeder.OnBreederChanged -= RefreshPanel;
+            if (ActiveIncubator != null) ActiveIncubator.OnIncubatorChanged -= RefreshIncubatorCardsInPlace;
+            if (ActiveBreeder != null) ActiveBreeder.OnBreederChanged -= RefreshBreederSmart;
             ActiveIncubator = null;
             ActiveBreeder = null;
+        }
+
+        private void ResetScrollToTop()
+        {
+            if (_scrollRect == null || _contentRoot == null) return;
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_contentRoot);
+            if (_cardRt != null) LayoutRebuilder.ForceRebuildLayoutImmediate(_cardRt);
+            _scrollRect.StopMovement();
+            _scrollRect.verticalNormalizedPosition = 1f;
+            if (_verticalScrollbar != null) _verticalScrollbar.value = 1f;
         }
 
         private void EnsureBuiltUI()
@@ -153,25 +245,25 @@ namespace CubicTycoon
             _cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             _cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             _cardRt.pivot = new Vector2(0.5f, 0.5f);
-            _cardRt.anchoredPosition = new Vector2(0f, 62f);
-            _cardRt.sizeDelta = new Vector2(680f, 430f);
+            _cardRt.anchoredPosition = Vector2.zero;
+            _cardRt.sizeDelta = new Vector2(680f, 380f);
             PortraitWidthGuard.EnsureOn(card, 680f, respectTopHud: true);
             _cardFrameImg = card.GetComponent<Image>();
             _cardFrameImg.color = new Color(0.14f, 0.19f, 0.14f, 0.98f);
 
             var vlg = card.GetComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(24, 24, 20, 20);
-            vlg.spacing = 10f;
+            vlg.padding = new RectOffset(22, 22, 18, 18);
+            vlg.spacing = 8f;
             vlg.childControlWidth = true; vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = false;
 
             // Header
-            var header = CreateRow(card.transform, "Header", 60f, 10f);
+            var header = CreateRow(card.transform, "Header", 56f, 10f);
             var icoBox = new GameObject("IconBadge", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             icoBox.transform.SetParent(header, false);
             icoBox.GetComponent<Image>().color = new Color(0.08f, 0.12f, 0.09f, 0.94f);
             var ibLe = icoBox.GetComponent<LayoutElement>();
-            ibLe.minWidth = 56f; ibLe.preferredWidth = 56f; ibLe.minHeight = 56f; ibLe.preferredHeight = 56f;
+            ibLe.minWidth = 52f; ibLe.preferredWidth = 52f; ibLe.minHeight = 52f; ibLe.preferredHeight = 52f;
             var icoGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             icoGo.transform.SetParent(icoBox.transform, false);
             var irt = icoGo.GetComponent<RectTransform>();
@@ -184,14 +276,17 @@ namespace CubicTycoon
             titleBox.transform.SetParent(header, false);
             titleBox.GetComponent<LayoutElement>().flexibleWidth = 1f;
             var tvlg = titleBox.GetComponent<VerticalLayoutGroup>();
-            tvlg.spacing = 4f; tvlg.childControlWidth = true; tvlg.childControlHeight = true;
+            tvlg.spacing = 2f; tvlg.childControlWidth = true; tvlg.childControlHeight = true;
             tvlg.childForceExpandWidth = true; tvlg.childForceExpandHeight = false;
             tvlg.childAlignment = TextAnchor.MiddleLeft;
-            _titleText = CreateText(titleBox.transform, "POULES", 22, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 28f);
+            _titleText = CreateText(titleBox.transform, "POULES", 20, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 26f);
+            _titleText.resizeTextForBestFit = true;
+            _titleText.resizeTextMinSize = 12;
+            _titleText.resizeTextMaxSize = 20;
 
             var statusRow = new GameObject("StatusRow", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
             statusRow.transform.SetParent(titleBox.transform, false);
-            var srLe = statusRow.GetComponent<LayoutElement>(); srLe.minHeight = 20f; srLe.preferredHeight = 20f;
+            var srLe = statusRow.GetComponent<LayoutElement>(); srLe.minHeight = 18f; srLe.preferredHeight = 18f;
             var shlg = statusRow.GetComponent<HorizontalLayoutGroup>();
             shlg.spacing = 6f; shlg.childAlignment = TextAnchor.MiddleLeft;
             shlg.childControlWidth = false; shlg.childControlHeight = false;
@@ -203,23 +298,51 @@ namespace CubicTycoon
             _statusLedImg = ledGo.GetComponent<Image>(); _statusLedImg.preserveAspect = true;
             var stGo = new GameObject("StatusTxt", typeof(RectTransform), typeof(Text), typeof(LayoutElement));
             stGo.transform.SetParent(statusRow.transform, false);
-            stGo.GetComponent<RectTransform>().sizeDelta = new Vector2(280f, 20f);
+            stGo.GetComponent<RectTransform>().sizeDelta = new Vector2(260f, 18f);
             _statusText = stGo.GetComponent<Text>();
-            _statusText.font = _font; _statusText.fontSize = 13; _statusText.fontStyle = FontStyle.Bold;
+            _statusText.font = _font; _statusText.fontSize = 12; _statusText.fontStyle = FontStyle.Bold;
 
-            CreateButton(header, "✕", new Color(0.84f, 0.22f, 0.22f), 56f, 56f, CloseAll);
+            var closeBtn = CreateButton(header, "X", new Color(0.88f, 0.20f, 0.22f), 54f, 54f, CloseAll);
+            closeBtn.name = "CloseBtn";
+            var closeOut = closeBtn.gameObject.AddComponent<Outline>();
+            closeOut.effectColor = new Color(0.06f, 0.03f, 0.03f, 0.98f);
+            closeOut.effectDistance = new Vector2(2f, -2f);
+            var cTxt = closeBtn.GetComponentInChildren<Text>();
+            if (cTxt != null) cTxt.fontSize = 24;
 
-            _subtitleText = CreateText(card.transform, "", 14, FontStyle.Normal, new Color(0.95f, 0.90f, 0.65f), TextAnchor.MiddleLeft, 24f);
+            _subtitleText = CreateText(card.transform, "", 13, FontStyle.Normal, new Color(0.95f, 0.90f, 0.65f), TextAnchor.MiddleLeft, 20f);
+            _subtitleText.resizeTextForBestFit = true;
+            _subtitleText.resizeTextMinSize = 10;
+            _subtitleText.resizeTextMaxSize = 14;
 
-            // Scrollable body (iPhone 16e touch-friendly with MobileScrollRectFixer!)
-            var svGo = new GameObject("ScrollView", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect), typeof(LayoutElement));
+            // =========================================================================
+            // IncubatorScrollView -> Viewport (RectMask2D + Raycast Image) -> Content
+            //                     -> IncubatorScrollbar (Visible right-edge Scrollbar)
+            // =========================================================================
+            var svGo = new GameObject("IncubatorScrollView", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(LayoutElement));
             svGo.transform.SetParent(card.transform, false);
-            svGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.14f);
+            var svBg = svGo.GetComponent<Image>();
+            svBg.color = new Color(0.04f, 0.08f, 0.06f, 0.45f);
+            svBg.raycastTarget = true;
             var svLe = svGo.GetComponent<LayoutElement>();
-            svLe.flexibleHeight = 1f; svLe.minHeight = 280f;
+            svLe.flexibleHeight = 1f;
+            svLe.minHeight = 160f;
 
+            // Viewport child (RectMask2D + alpha=0.01 raycastable Image, leaves 20px on right for Scrollbar)
+            var vpGo = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+            vpGo.transform.SetParent(svGo.transform, false);
+            _viewportRt = vpGo.GetComponent<RectTransform>();
+            _viewportRt.anchorMin = Vector2.zero;
+            _viewportRt.anchorMax = Vector2.one;
+            _viewportRt.offsetMin = Vector2.zero;
+            _viewportRt.offsetMax = new Vector2(-20f, 0f);
+            var vpImg = vpGo.GetComponent<Image>();
+            vpImg.color = new Color(0f, 0f, 0f, 0.01f);
+            vpImg.raycastTarget = true;
+
+            // Content child (Top-anchored 0,1..1,1, Pivot 0.5,1 + VLG Spacing=10, Padding=8 + CSF PreferredSize)
             var contentGo = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-            contentGo.transform.SetParent(svGo.transform, false);
+            contentGo.transform.SetParent(vpGo.transform, false);
             _contentRoot = contentGo.GetComponent<RectTransform>();
             _contentRoot.anchorMin = new Vector2(0f, 1f);
             _contentRoot.anchorMax = new Vector2(1f, 1f);
@@ -228,84 +351,126 @@ namespace CubicTycoon
             _contentRoot.sizeDelta = Vector2.zero;
 
             var cvlg = contentGo.GetComponent<VerticalLayoutGroup>();
-            cvlg.spacing = 12f; cvlg.padding = new RectOffset(8, 8, 8, 16);
-            cvlg.childControlWidth = true; cvlg.childControlHeight = true;
-            cvlg.childForceExpandWidth = true; cvlg.childForceExpandHeight = false;
+            cvlg.spacing = 10f;
+            cvlg.padding = new RectOffset(8, 8, 8, 12);
+            cvlg.childControlWidth = true;
+            cvlg.childControlHeight = true;
+            cvlg.childForceExpandWidth = true;
+            cvlg.childForceExpandHeight = false;
+
             var csf = contentGo.GetComponent<ContentSizeFitter>();
+            csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            _scrollRect = svGo.GetComponent<ScrollRect>();
-            _scrollRect.viewport = svGo.GetComponent<RectTransform>();
-            _scrollRect.content = _contentRoot;
-            MobileScrollRectFixer.EnsureOn(_scrollRect);
+            // Visible styled vertical Scrollbar on the right edge (draggable on PC & mobile!)
+            var sbGo = new GameObject("IncubatorScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+            sbGo.transform.SetParent(svGo.transform, false);
+            var sbRt = sbGo.GetComponent<RectTransform>();
+            sbRt.anchorMin = new Vector2(1f, 0f);
+            sbRt.anchorMax = new Vector2(1f, 1f);
+            sbRt.pivot = new Vector2(1f, 0.5f);
+            sbRt.anchoredPosition = new Vector2(-2f, 0f);
+            sbRt.sizeDelta = new Vector2(16f, -4f);
+            var sbTrack = sbGo.GetComponent<Image>();
+            sbTrack.color = new Color(0.08f, 0.12f, 0.10f, 0.92f);
 
+            var slideArea = new GameObject("SlidingArea", typeof(RectTransform));
+            slideArea.transform.SetParent(sbGo.transform, false);
+            var saRt = slideArea.GetComponent<RectTransform>();
+            saRt.anchorMin = Vector2.zero; saRt.anchorMax = Vector2.one;
+            saRt.offsetMin = new Vector2(2f, 4f); saRt.offsetMax = new Vector2(-2f, -4f);
+
+            var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+            handleGo.transform.SetParent(slideArea.transform, false);
+            var handleRt = handleGo.GetComponent<RectTransform>();
+            handleRt.anchorMin = Vector2.zero; handleRt.anchorMax = Vector2.one;
+            handleRt.offsetMin = Vector2.zero; handleRt.offsetMax = Vector2.zero;
+            var handleImg = handleGo.GetComponent<Image>();
+            handleImg.color = new Color(0.95f, 0.78f, 0.24f, 0.96f);
+            var hOut = handleGo.AddComponent<Outline>();
+            hOut.effectColor = new Color(0.05f, 0.08f, 0.05f, 0.95f);
+            hOut.effectDistance = new Vector2(1.2f, -1.2f);
+
+            _verticalScrollbar = sbGo.GetComponent<Scrollbar>();
+            _verticalScrollbar.direction = Scrollbar.Direction.BottomToTop;
+            _verticalScrollbar.handleRect = handleRt;
+            _verticalScrollbar.targetGraphic = handleImg;
+            _verticalScrollbar.size = 0.45f;
+            _verticalScrollbar.value = 1f;
+
+            // Wire ScrollRect strictly (vertical = true, horizontal = false, Elastic, scrollSensitivity = 35)
+            _scrollRect = svGo.GetComponent<ScrollRect>();
+            _scrollRect.viewport = _viewportRt;
+            _scrollRect.content = _contentRoot;
+            _scrollRect.vertical = true;
+            _scrollRect.horizontal = false;
+            _scrollRect.movementType = ScrollRect.MovementType.Elastic;
+            _scrollRect.elasticity = 0.1f;
+            _scrollRect.inertia = true;
+            _scrollRect.decelerationRate = 0.135f;
+            _scrollRect.scrollSensitivity = 35f;
+            _scrollRect.verticalScrollbar = _verticalScrollbar;
+            _scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+
+            MobileScrollRectFixer.EnsureOn(_scrollRect);
             _overlayRoot.SetActive(false);
         }
 
-        public void RefreshActiveUI() => RefreshPanel();
-
-        private void RefreshPanel()
+        // =========================================================================
+        // COUVEUSE À POULES (BUILD ONCE + IN-PLACE UPDATES — ZERO SCROLL CANCEL!)
+        // =========================================================================
+        private void RebuildIncubatorOnce()
         {
-            if (!IsOpen || _contentRoot == null) return;
+            if (ActiveIncubator == null || _contentRoot == null) return;
             if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
             if (playerMining == null) playerMining = FindAnyObjectByType<PlayerMining>();
 
-            // Clamp card cleanly above the bottom Player Inventory Dock in BOTH Portrait & Landscape
-            if (_cardRt != null)
-            {
-                bool portrait = Screen.height > Screen.width;
-                _cardRt.anchoredPosition = new Vector2(0f, 62f);
-                _cardRt.sizeDelta = portrait
-                    ? new Vector2(880f, ActiveBreeder != null ? 540f : 720f)
-                    : new Vector2(840f, ActiveBreeder != null ? 430f : 500f);
-            }
-
             ClearChildren(_contentRoot);
+            _incubatorCards.Clear();
+
             var hud = MachineHUDController.FindOrGet();
             if (hud != null) hud.ApplyFrameToImage(_cardFrameImg, MachineHUDCategory.Bio);
 
-            if (ActiveIncubator != null)
-                BuildIncubatorContent(ActiveIncubator, hud);
-            else if (ActiveBreeder != null)
-                BuildBreederContent(ActiveBreeder, hud);
-
-            Canvas.ForceUpdateCanvases();
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_contentRoot);
-            MobileScrollRectFixer.EnsureOn(_scrollRect);
-        }
-
-        private void BuildIncubatorContent(ChickenIncubator inc, MachineHUDController hud)
-        {
             _titleText.text = "COUVEUSE À POULES";
-            _subtitleText.text = "Faites éclore uniquement les 3 poules de départ (Bois, Pierre, Gravier) :";
+            _subtitleText.text = "Faites éclore les 3 poules de départ (Bois, Pierre, Gravier) :";
             if (_machineIconImg != null && inventory != null)
                 _machineIconImg.sprite = inventory.GetIcon(ResourceType.Building_ChickenIncubator);
             hud?.UpdateStatusBadge(_statusLedImg, _statusText, true, "Chaleur active • Prêt à éclore");
 
             foreach (ResourceType chicken in ChickenIncubator.StarterChickens)
             {
-                List<ResourceCost> costs = ChickenIncubator.GetStarterChickenCosts(chicken);
-                bool canAfford = inventory != null && inventory.HasResources(costs);
-
                 var row = new GameObject($"Card_{chicken}", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
                 row.transform.SetParent(_contentRoot, false);
-                row.GetComponent<Image>().color = new Color(0.11f, 0.16f, 0.13f, 0.94f);
+                var rowBg = row.GetComponent<Image>();
+                rowBg.color = new Color(0.11f, 0.17f, 0.13f, 0.96f);
+                rowBg.raycastTarget = true;
+                var rOut = row.AddComponent<Outline>();
+                rOut.effectColor = new Color(0.32f, 0.65f, 0.36f, 0.55f);
+                rOut.effectDistance = new Vector2(1.5f, -1.5f);
+                // Attach ForwardDragToScrollRect so swiping/wheeling anywhere on the card scrolls smoothly!
+                // NEVER attach DraggableSlotUI or InventoryToMachineDragDrop on recipe cards!
+                row.AddComponent<ForwardDragToScrollRect>();
+
                 var rLe = row.GetComponent<LayoutElement>();
-                rLe.minHeight = 96f; rLe.preferredHeight = 98f;
+                rLe.minHeight = 104f;
+                rLe.preferredHeight = 108f;
+
                 var hlg = row.GetComponent<HorizontalLayoutGroup>();
-                hlg.padding = new RectOffset(14, 14, 10, 10); hlg.spacing = 12f;
+                hlg.padding = new RectOffset(12, 12, 10, 10);
+                hlg.spacing = 10f;
                 hlg.childAlignment = TextAnchor.MiddleLeft;
                 hlg.childControlWidth = true; hlg.childControlHeight = true;
                 hlg.childForceExpandWidth = false; hlg.childForceExpandHeight = false;
 
-                // Chicken 3D Icon
+                // Chicken 3D Icon (non-raycast so drags pass smoothly to card/ScrollRect)
                 var icGo = new GameObject("Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
                 icGo.transform.SetParent(row.transform, false);
                 var icImg = icGo.GetComponent<Image>();
                 icImg.sprite = inventory != null ? inventory.GetIcon(chicken) : null;
                 icImg.preserveAspect = true;
+                icImg.raycastTarget = false;
                 var icLe = icGo.GetComponent<LayoutElement>();
-                icLe.minWidth = 72f; icLe.preferredWidth = 72f; icLe.minHeight = 72f; icLe.preferredHeight = 72f;
+                icLe.minWidth = 68f; icLe.preferredWidth = 68f; icLe.minHeight = 68f; icLe.preferredHeight = 68f;
 
                 // Info column
                 var info = new GameObject("Info", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
@@ -314,32 +479,154 @@ namespace CubicTycoon
                 var ivlg = info.GetComponent<VerticalLayoutGroup>();
                 ivlg.spacing = 4f; ivlg.childControlWidth = true; ivlg.childControlHeight = true;
 
-                CreateText(info.transform, ResourceNode.GetMaterialDisplayName(chicken), 20, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 28f);
+                var nameTxt = CreateText(info.transform, ResourceNode.GetMaterialDisplayName(chicken), 18, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 24f);
+                nameTxt.resizeTextForBestFit = true;
+                nameTxt.resizeTextMinSize = 12;
+                nameTxt.resizeTextMaxSize = 19;
+                nameTxt.raycastTarget = false;
 
-                var parts = new string[costs.Count];
-                for (int i = 0; i < costs.Count; i++)
-                {
-                    int owned = inventory != null ? inventory.GetResourceCount(costs[i].resourceType) : 0;
-                    string hex = owned >= costs[i].amount ? "#6DFF7C" : "#FF6E64";
-                    parts[i] = $"<color={hex}>{owned}/{costs[i].amount} {ResourceNode.GetMaterialDisplayName(costs[i].resourceType)}</color>";
-                }
-                var costTxt = CreateText(info.transform, string.Join("  +  ", parts), 15, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 24f);
+                var costTxt = CreateText(info.transform, "", 14, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, 24f);
                 costTxt.supportRichText = true;
+                costTxt.resizeTextForBestFit = true;
+                costTxt.resizeTextMinSize = 10;
+                costTxt.resizeTextMaxSize = 15;
+                costTxt.raycastTarget = false;
 
                 ResourceType captured = chicken;
-                var btn = CreateButton(row.transform, canAfford ? "ÉCLORE" : "MANQUANT",
-                    canAfford ? new Color(0.18f, 0.78f, 0.36f) : new Color(0.32f, 0.35f, 0.40f), 144f, 60f,
+                var btn = CreateButton(row.transform, "ÉCLORE", new Color(0.18f, 0.78f, 0.36f), 116f, 54f,
                     () =>
                     {
-                        inc.TryCraftStarterChicken(captured, inventory, playerMining);
-                        RefreshPanel();
+                        if (ActiveIncubator != null)
+                        {
+                            ActiveIncubator.TryCraftStarterChicken(captured, inventory, playerMining);
+                            RefreshIncubatorCardsInPlace();
+                        }
                     });
-                btn.interactable = canAfford;
+                btn.gameObject.AddComponent<ForwardDragToScrollRect>();
+
+                _incubatorCards.Add(new IncubatorCardView
+                {
+                    chicken = chicken,
+                    costText = costTxt,
+                    craftButton = btn,
+                    craftBtnImg = btn.GetComponent<Image>(),
+                    craftBtnLabel = btn.GetComponentInChildren<Text>()
+                });
+            }
+
+            // Helpful Genetics progression tip card at bottom of list (ensures rich scrollable content!)
+            var tipCard = new GameObject("Tip_GeneticsProgression", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            tipCard.transform.SetParent(_contentRoot, false);
+            var tipImg = tipCard.GetComponent<Image>();
+            tipImg.color = new Color(0.08f, 0.13f, 0.16f, 0.90f);
+            tipImg.raycastTarget = true;
+            tipCard.AddComponent<ForwardDragToScrollRect>();
+            var tipLe = tipCard.GetComponent<LayoutElement>();
+            tipLe.minHeight = 68f; tipLe.preferredHeight = 72f;
+            var tipTxt = CreateText(tipCard.transform,
+                "Astuce Génétique : Croisez vos poules dans le Nid de Reproduction pour découvrir Charbon, Cuivre, Fer et Diamant !",
+                13, FontStyle.Italic, new Color(0.84f, 0.95f, 0.88f), TextAnchor.MiddleCenter);
+            var tipRt = tipTxt.GetComponent<RectTransform>();
+            tipRt.anchorMin = Vector2.zero; tipRt.anchorMax = Vector2.one;
+            tipRt.offsetMin = new Vector2(12f, 6f); tipRt.offsetMax = new Vector2(-12f, -6f);
+            tipTxt.raycastTarget = false;
+
+            _incubatorCardsBuilt = true;
+            RefreshIncubatorCardsInPlace();
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_contentRoot);
+            MobileScrollRectFixer.EnsureOn(_scrollRect);
+        }
+
+        private void RefreshIncubatorCardsInPlace()
+        {
+            if (ActiveIncubator == null || !_incubatorCardsBuilt) return;
+            if (inventory == null) inventory = FindAnyObjectByType<InventorySystem>();
+
+            for (int c = 0; c < _incubatorCards.Count; c++)
+            {
+                var card = _incubatorCards[c];
+                List<ResourceCost> costs = ChickenIncubator.GetStarterChickenCosts(card.chicken);
+                bool canAfford = inventory != null && inventory.HasResources(costs);
+
+                if (card.costText != null && costs != null)
+                {
+                    var parts = new string[costs.Count];
+                    for (int i = 0; i < costs.Count; i++)
+                    {
+                        int owned = inventory != null ? inventory.GetResourceCount(costs[i].resourceType) : 0;
+                        string hex = owned >= costs[i].amount ? "#6DFF7C" : "#FF6E64";
+                        parts[i] = $"<color={hex}>{owned}/{costs[i].amount} {ResourceNode.GetMaterialDisplayName(costs[i].resourceType)}</color>";
+                    }
+                    card.costText.text = string.Join("  +  ", parts);
+                }
+
+                if (card.craftButton != null)
+                    card.craftButton.interactable = canAfford;
+                if (card.craftBtnImg != null)
+                    card.craftBtnImg.color = canAfford ? new Color(0.18f, 0.78f, 0.36f) : new Color(0.32f, 0.35f, 0.40f);
+                if (card.craftBtnLabel != null)
+                    card.craftBtnLabel.text = canAfford ? "ÉCLORE" : "MANQUANT";
             }
         }
 
-        private void BuildBreederContent(ChickenBreederBlock br, MachineHUDController hud)
+        // =========================================================================
+        // NID DE REPRODUCTION GÉNÉTIQUE (SMART IN-PLACE PROGRESS REFRESH!)
+        // =========================================================================
+        private int ComputeBreederSlotHash(ChickenBreederBlock br)
         {
+            if (br == null) return 0;
+            unchecked
+            {
+                int h = 17;
+                h = h * 31 + (br.HasParentA ? ((int)br.ParentA + 1) : 0);
+                h = h * 31 + (br.HasParentB ? ((int)br.ParentB + 1) : 0);
+                h = h * 31 + (br.HasOutput ? ((int)br.OffspringType * 100 + br.OffspringCount) : 0);
+                h = h * 31 + br.BeddingCount;
+                return h;
+            }
+        }
+
+        private void RefreshBreederSmart()
+        {
+            if (ActiveBreeder == null || _contentRoot == null) return;
+            var br = ActiveBreeder;
+            int slotHash = ComputeBreederSlotHash(br);
+            if (slotHash != _lastBreederSlotHash)
+            {
+                RebuildBreederFull();
+                return;
+            }
+
+            // Slots unchanged -> update ONLY progress gauges & status text in-place (zero drag interruption!)
+            var hud = MachineHUDController.FindOrGet();
+            string st = br.CanBreedNow
+                ? $"Reproduction ({Mathf.RoundToInt(br.BreedProgressNormalized * 100f)}% • {br.ActiveCycleDuration:F0}s)"
+                : (!br.HasParentA || !br.HasParentB ? "Placez 2 Poules Parents" : "Sortie pleine");
+            hud?.UpdateStatusBadge(_statusLedImg, _statusText, br.CanBreedNow, st);
+
+            if (_breederBarFill != null) _breederBarFill.fillAmount = br.BreedProgressNormalized;
+            if (_breederBarLabel != null)
+                _breederBarLabel.text = $"CYCLE : {Mathf.RoundToInt(br.BreedProgressNormalized * 100f)}%  •  Litière boost : {br.BeddingCount}/{ChickenBreederBlock.MAX_BEDDING_STACK}";
+            if (_breederHeartFill != null) _breederHeartFill.fillAmount = br.BreedProgressNormalized;
+            if (_breederArrowFill != null) _breederArrowFill.fillAmount = br.BreedProgressNormalized;
+        }
+
+        private void RebuildBreederFull()
+        {
+            if (ActiveBreeder == null || _contentRoot == null) return;
+            var br = ActiveBreeder;
+            _lastBreederSlotHash = ComputeBreederSlotHash(br);
+
+            ClearChildren(_contentRoot);
+            _breederBarFill = null;
+            _breederBarLabel = null;
+            _breederHeartFill = null;
+            _breederArrowFill = null;
+
+            var hud = MachineHUDController.FindOrGet();
+            if (hud != null) hud.ApplyFrameToImage(_cardFrameImg, MachineHUDCategory.Bio);
+
             _titleText.text = "NID DE REPRODUCTION GÉNÉTIQUE";
             _subtitleText.text = ChickenBreederBlock.DescribeOdds(br.HasParentA, br.ParentA, br.HasParentB, br.ParentB);
             if (_machineIconImg != null && inventory != null)
@@ -354,43 +641,42 @@ namespace CubicTycoon
             var barBg = new GameObject("ProgressBarBg", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             barBg.transform.SetParent(_contentRoot, false);
             barBg.GetComponent<Image>().color = new Color(0.08f, 0.11f, 0.14f, 0.95f);
-            barBg.GetComponent<LayoutElement>().minHeight = 32f;
+            barBg.GetComponent<LayoutElement>().minHeight = 30f;
 
             var barFillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             barFillGo.transform.SetParent(barBg.transform, false);
             var bfrt = barFillGo.GetComponent<RectTransform>();
             bfrt.anchorMin = Vector2.zero; bfrt.anchorMax = Vector2.one;
             bfrt.offsetMin = new Vector2(3f, 3f); bfrt.offsetMax = new Vector2(-3f, -3f);
-            var barFill = barFillGo.GetComponent<Image>();
-            barFill.color = new Color(0.95f, 0.28f, 0.44f);
-            barFill.type = Image.Type.Filled;
-            barFill.fillMethod = Image.FillMethod.Horizontal;
-            barFill.fillAmount = br.BreedProgressNormalized;
+            _breederBarFill = barFillGo.GetComponent<Image>();
+            _breederBarFill.color = new Color(0.95f, 0.28f, 0.44f);
+            _breederBarFill.type = Image.Type.Filled;
+            _breederBarFill.fillMethod = Image.FillMethod.Horizontal;
+            _breederBarFill.fillAmount = br.BreedProgressNormalized;
 
-            var barLbl = CreateText(barBg.transform,
+            _breederBarLabel = CreateText(barBg.transform,
                 $"CYCLE : {Mathf.RoundToInt(br.BreedProgressNormalized * 100f)}%  •  Litière boost : {br.BeddingCount}/{ChickenBreederBlock.MAX_BEDDING_STACK}",
-                14, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            var blRt = barLbl.GetComponent<RectTransform>();
+                13, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            var blRt = _breederBarLabel.GetComponent<RectTransform>();
             blRt.anchorMin = Vector2.zero; blRt.anchorMax = Vector2.one;
             blRt.offsetMin = Vector2.zero; blRt.offsetMax = Vector2.zero;
 
-            // Main Slots Row: [Parent A] + [Heart Gauge] + [Parent B] -> [Output Offspring] + [Litière]
-            // 100% Drag & Drop from Player Inventory Dock (ZERO resource/chicken deposit buttons!)
-            var slotsRow = CreateRow(_contentRoot, "BreederSlots", 140f, 10f);
+            bool isPortrait = Screen.width < Screen.height;
+            var slotsRow = CreateRow(_contentRoot, "BreederSlots", isPortrait ? 110f : 132f, isPortrait ? 6f : 10f);
 
             CreateSlotBox(slotsRow, "PARENT A", DragSlotKind.ChickenBreederParentA, br.HasParentA, br.ParentA, br.HasParentA ? 1 : 0, () =>
             {
                 if (inventory != null && br.HasParentA && inventory.CanAddResource(br.ParentA))
                 {
                     if (br.RemoveParentA(out ResourceType t)) inventory.TryAddResource(t, 1);
-                    RefreshPanel();
+                    RebuildBreederFull();
                 }
             });
 
             if (hud != null && hud.heartEmpty != null)
             {
-                hud.CreateHeartGauge(slotsRow, new Vector2(64f, 64f), out Image heartFill);
-                heartFill.fillAmount = br.BreedProgressNormalized;
+                hud.CreateHeartGauge(slotsRow, isPortrait ? new Vector2(36f, 36f) : new Vector2(54f, 54f), out _breederHeartFill);
+                _breederHeartFill.fillAmount = br.BreedProgressNormalized;
             }
 
             CreateSlotBox(slotsRow, "PARENT B", DragSlotKind.ChickenBreederParentB, br.HasParentB, br.ParentB, br.HasParentB ? 1 : 0, () =>
@@ -398,14 +684,14 @@ namespace CubicTycoon
                 if (inventory != null && br.HasParentB && inventory.CanAddResource(br.ParentB))
                 {
                     if (br.RemoveParentB(out ResourceType t)) inventory.TryAddResource(t, 1);
-                    RefreshPanel();
+                    RebuildBreederFull();
                 }
             });
 
             if (hud != null && hud.arrowEmpty != null)
             {
-                hud.CreateArrowGauge(slotsRow, new Vector2(56f, 44f), out Image arrowFill);
-                arrowFill.fillAmount = br.BreedProgressNormalized;
+                hud.CreateArrowGauge(slotsRow, isPortrait ? new Vector2(36f, 28f) : new Vector2(48f, 38f), out _breederArrowFill);
+                _breederArrowFill.fillAmount = br.BreedProgressNormalized;
             }
 
             CreateSlotBox(slotsRow, "SORTIE", DragSlotKind.ChickenBreederOutput, br.HasOutput, br.OffspringType, br.OffspringCount, () =>
@@ -414,7 +700,7 @@ namespace CubicTycoon
                 {
                     int taken = br.CollectOffspring(br.OffspringCount, out ResourceType t);
                     if (taken > 0) inventory.TryAddResource(t, taken);
-                    RefreshPanel();
+                    RebuildBreederFull();
                 }
             });
 
@@ -424,28 +710,37 @@ namespace CubicTycoon
                 {
                     int taken = br.RemoveBedding(br.BeddingCount);
                     if (taken > 0) inventory.TryAddResource(ResourceType.Wood, taken);
-                    RefreshPanel();
+                    RebuildBreederFull();
                 }
             });
 
             CreateText(_contentRoot, "Glissez 2 poules depuis votre inventaire ci-dessous vers Parent A & Parent B (et Bois/Gravier en Litière)",
-                14, FontStyle.Italic, new Color(0.84f, 0.96f, 0.86f), TextAnchor.MiddleCenter, 28f);
+                12, FontStyle.Italic, new Color(0.84f, 0.96f, 0.86f), TextAnchor.MiddleCenter, 28f);
+
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_contentRoot);
+            MobileScrollRectFixer.EnsureOn(_scrollRect);
         }
 
         private void CreateSlotBox(Transform parent, string label, DragSlotKind dragKind, bool hasItem, ResourceType type, int count, UnityEngine.Events.UnityAction onClick)
         {
+            bool isPortrait = Screen.width < Screen.height;
             var box = new GameObject($"Slot_{label}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(VerticalLayoutGroup), typeof(LayoutElement));
             box.transform.SetParent(parent, false);
             box.GetComponent<Image>().color = hasItem ? new Color(0.18f, 0.28f, 0.20f, 0.96f) : new Color(0.10f, 0.13f, 0.16f, 0.92f);
             var le = box.GetComponent<LayoutElement>();
-            le.flexibleWidth = 1f; le.minWidth = 146f; le.preferredWidth = 152f; le.minHeight = 132f;
+            le.flexibleWidth = 1f;
+            le.minWidth = 54f;
+            le.preferredWidth = isPortrait ? 76f : 120f;
+            le.minHeight = isPortrait ? 104f : 124f;
             var vlg = box.GetComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(6, 6, 6, 6); vlg.spacing = 4f;
+            vlg.padding = new RectOffset(4, 4, 4, 4); vlg.spacing = 2f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true; vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = false;
 
-            CreateText(box.transform, label, 12, FontStyle.Bold, new Color(0.86f, 0.92f, 0.80f), TextAnchor.MiddleCenter, 18f);
+            var hdr = CreateText(box.transform, label, 11, FontStyle.Bold, new Color(0.86f, 0.92f, 0.80f), TextAnchor.MiddleCenter, 16f);
+            hdr.resizeTextForBestFit = true; hdr.resizeTextMinSize = 8; hdr.resizeTextMaxSize = 12;
 
             var icoGo = new GameObject("Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             icoGo.transform.SetParent(box.transform, false);
@@ -453,10 +748,12 @@ namespace CubicTycoon
             img.preserveAspect = true;
             img.sprite = (hasItem && inventory != null) ? inventory.GetIcon(type) : null;
             img.enabled = img.sprite != null;
-            var ile = icoGo.GetComponent<LayoutElement>(); ile.minHeight = 62f; ile.preferredHeight = 62f;
+            var ile = icoGo.GetComponent<LayoutElement>();
+            ile.minHeight = isPortrait ? 44f : 56f; ile.preferredHeight = isPortrait ? 44f : 56f;
 
             string sub = hasItem ? $"{ResourceNode.GetMaterialDisplayName(type)} x{count}" : "(Vide)";
-            CreateText(box.transform, sub, 13, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, 22f);
+            var subTxt = CreateText(box.transform, sub, 11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, 20f);
+            subTxt.resizeTextForBestFit = true; subTxt.resizeTextMinSize = 8; subTxt.resizeTextMaxSize = 12;
 
             var dragComp = DraggableSlotUI.Bind(box, dragKind, 0);
             box.GetComponent<Button>().onClick.AddListener(() =>

@@ -108,7 +108,8 @@ namespace CubicTycoon
             _scrollRect.elasticity = 0.1f;
             _scrollRect.inertia = true;
             _scrollRect.decelerationRate = 0.135f;
-            _scrollRect.scrollSensitivity = 25f;
+            if (_scrollRect.scrollSensitivity < 35f)
+                _scrollRect.scrollSensitivity = 35f;
 
             // 2. Ensure ScrollRect and Viewport BOTH have a raycastable Image (alpha >= 0.01f)
             //    so touching in the gap between cards ALWAYS triggers drag on iPhone Safari WebGL!
