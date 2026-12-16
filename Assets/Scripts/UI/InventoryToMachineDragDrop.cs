@@ -82,6 +82,7 @@ namespace CubicTycoon
             if (mu != null && mu.IsMachineUIOpen) return true;
             if (BasicMachinesUIManager.Instance != null && BasicMachinesUIManager.Instance.IsOpen) return true;
             if (ChickenMachinesUIManager.Instance != null && ChickenMachinesUIManager.Instance.IsOpen) return true;
+            if (StorageDrawerUIManager.Instance != null && StorageDrawerUIManager.Instance.IsOpen) return true;
             var ae = FindAnyObjectByType<AEUIManager>();
             if (ae != null && ae.ActiveDriveBay != null && ae.driveBayPanelRoot != null && ae.driveBayPanelRoot.activeSelf) return true;
             return false;
@@ -152,6 +153,23 @@ namespace CubicTycoon
 
                 case DragSlotKind.ChickenBreederBedding:
                     return itemType == ResourceType.Wood || itemType == ResourceType.Gravel;
+
+                case DragSlotKind.DrawerStorageSlot:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null || !StorageDrawer.CanStoreResource(itemType)) return false;
+                        return !dr.HasLockedItem || dr.LockedItemType == itemType;
+                    }
+
+                case DragSlotKind.DrawerUpgradeCard:
+                    return StorageDrawer.IsDrawerUpgradeCard(itemType);
+
+                case DragSlotKind.DrawerCosmeticFront:
+                case DragSlotKind.DrawerCosmeticSides:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        return dr != null && dr.isFramed && StorageDrawer.IsValidCosmeticMaterial(itemType);
+                    }
 
                 default:
                     return false;

@@ -512,6 +512,39 @@ namespace CubicTycoon
                     if (machineUI == null || machineUI.ActiveRoostCollector == null) return false;
                     stack = machineUI.ActiveRoostCollector.GetSlot(slot.slotIndex);
                     return true;
+
+                case DragSlotKind.DrawerStorageSlot:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null) return false;
+                        if (dr.HasLockedItem && dr.StoredCount > 0)
+                            stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = dr.LockedItemType, count = Mathf.Min(dr.StoredCount, inventory != null ? inventory.MaxStackPerSlot : 20) };
+                        return true;
+                    }
+                case DragSlotKind.DrawerUpgradeCard:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null) return false;
+                        if (dr.HasUpgradeCard)
+                            stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = dr.EquippedCardType, count = 1 };
+                        return true;
+                    }
+                case DragSlotKind.DrawerCosmeticFront:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null || !dr.isFramed) return false;
+                        if (dr.HasFrontTexture)
+                            stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = dr.FrontTextureResource, count = 1 };
+                        return true;
+                    }
+                case DragSlotKind.DrawerCosmeticSides:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null || !dr.isFramed) return false;
+                        if (dr.HasSideTexture)
+                            stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = dr.SideTextureResource, count = 1 };
+                        return true;
+                    }
             }
             return false;
         }
@@ -571,7 +604,9 @@ namespace CubicTycoon
             k == DragSlotKind.StoneCutterInput || k == DragSlotKind.StoneCutterOutput ||
             k == DragSlotKind.ChickenBreederParentA || k == DragSlotKind.ChickenBreederParentB ||
             k == DragSlotKind.ChickenBreederBedding || k == DragSlotKind.ChickenBreederOutput ||
-            k == DragSlotKind.AutoSawmillOutput || k == DragSlotKind.RoostCollectorSlot;
+            k == DragSlotKind.AutoSawmillOutput || k == DragSlotKind.RoostCollectorSlot ||
+            k == DragSlotKind.DrawerStorageSlot || k == DragSlotKind.DrawerUpgradeCard ||
+            k == DragSlotKind.DrawerCosmeticFront || k == DragSlotKind.DrawerCosmeticSides;
 
         private bool TransferBetweenGeneralSlots(DraggableSlotUI src, DraggableSlotUI dst)
         {
@@ -921,6 +956,70 @@ namespace CubicTycoon
                     if (!machineUI.ActiveRoostBreeder.SetParentB(srcStack.resourceType)) return false;
                     DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
                     return true;
+
+                case DragSlotKind.DrawerStorageSlot:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null) return false;
+                        if (dr.TryDeposit(srcStack.resourceType, srcStack.count, out int accepted) && accepted > 0)
+                        {
+                            DeductFromPlayerSlot(playerSlotIdx, srcStack, accepted);
+                            return true;
+                        }
+                        return false;
+                    }
+
+                case DragSlotKind.DrawerUpgradeCard:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null) return false;
+                        if (!dr.TryEquipUpgradeCard(srcStack.resourceType, out bool hadPrev, out ResourceType prevCard, out string err))
+                        {
+                            if (!string.IsNullOrEmpty(err))
+                                FindAnyObjectByType<PlayerMining>()?.ShowExternalToast(err, new Color(1.0f, 0.36f, 0.28f));
+                            return false;
+                        }
+                        if (hadPrev && srcStack.count == 1)
+                        {
+                            inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = prevCard, count = 1 });
+                        }
+                        else
+                        {
+                            DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                            if (hadPrev) inventory.TryAddResource(prevCard, 1);
+                        }
+                        return true;
+                    }
+
+                case DragSlotKind.DrawerCosmeticFront:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null || !dr.isFramed) return false;
+                        if (!dr.TrySetFrontTexture(srcStack.resourceType, out bool hadPrev, out ResourceType prevMat)) return false;
+                        if (hadPrev && srcStack.count == 1)
+                            inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = prevMat, count = 1 });
+                        else
+                        {
+                            DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                            if (hadPrev) inventory.TryAddResource(prevMat, 1);
+                        }
+                        return true;
+                    }
+
+                case DragSlotKind.DrawerCosmeticSides:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null || !dr.isFramed) return false;
+                        if (!dr.TrySetSideTexture(srcStack.resourceType, out bool hadPrev, out ResourceType prevMat)) return false;
+                        if (hadPrev && srcStack.count == 1)
+                            inventory.SetResourceSlotAndRefresh(playerSlotIdx, new InventorySystem.ResourceStack { hasItem = true, resourceType = prevMat, count = 1 });
+                        else
+                        {
+                            DeductFromPlayerSlot(playerSlotIdx, srcStack, 1);
+                            if (hadPrev) inventory.TryAddResource(prevMat, 1);
+                        }
+                        return true;
+                    }
             }
             return false;
         }
@@ -1185,6 +1284,52 @@ namespace CubicTycoon
                         DepositIntoTargetSlot(t, taken);
                         return taken > 0;
                     }
+
+                case DragSlotKind.DrawerStorageSlot:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null || !dr.HasLockedItem || dr.StoredCount <= 0) return false;
+                        int sp = CalcSpace(dr.LockedItemType);
+                        if (sp <= 0) return false;
+                        if (dr.TryWithdraw(sp, out ResourceType t, out int taken) && taken > 0)
+                        {
+                            DepositIntoTargetSlot(t, taken);
+                            return true;
+                        }
+                        return false;
+                    }
+
+                case DragSlotKind.DrawerUpgradeCard:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null || !dr.HasUpgradeCard || CalcSpace(dr.EquippedCardType) <= 0) return false;
+                        if (!dr.TryRemoveUpgradeCard(out ResourceType removed, out string err))
+                        {
+                            if (!string.IsNullOrEmpty(err))
+                                FindAnyObjectByType<PlayerMining>()?.ShowExternalToast(err, new Color(1.0f, 0.36f, 0.28f));
+                            return false;
+                        }
+                        DepositIntoTargetSlot(removed, 1);
+                        return true;
+                    }
+
+                case DragSlotKind.DrawerCosmeticFront:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null || !dr.HasFrontTexture || CalcSpace(dr.FrontTextureResource) <= 0) return false;
+                        if (!dr.TryClearFrontTexture(out ResourceType removed)) return false;
+                        DepositIntoTargetSlot(removed, 1);
+                        return true;
+                    }
+
+                case DragSlotKind.DrawerCosmeticSides:
+                    {
+                        var dr = StorageDrawerUIManager.Instance != null ? StorageDrawerUIManager.Instance.ActiveDrawer : null;
+                        if (dr == null || !dr.HasSideTexture || CalcSpace(dr.SideTextureResource) <= 0) return false;
+                        if (!dr.TryClearSideTexture(out ResourceType removed)) return false;
+                        DepositIntoTargetSlot(removed, 1);
+                        return true;
+                    }
             }
             return false;
         }
@@ -1203,6 +1348,7 @@ namespace CubicTycoon
             if (machineUI != null && machineUI.IsMachineUIOpen) machineUI.RefreshActiveUI();
             if (BasicMachinesUIManager.Instance != null && BasicMachinesUIManager.Instance.IsOpen) BasicMachinesUIManager.Instance.RefreshActiveUI();
             if (ChickenMachinesUIManager.Instance != null && ChickenMachinesUIManager.Instance.IsOpen) ChickenMachinesUIManager.Instance.RefreshActiveUI();
+            if (StorageDrawerUIManager.Instance != null && StorageDrawerUIManager.Instance.IsOpen) StorageDrawerUIManager.Instance.RefreshUI();
             RefreshMachineDock();
         }
 

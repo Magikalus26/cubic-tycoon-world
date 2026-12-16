@@ -81,7 +81,13 @@ namespace CubicTycoon
         Building_ChickenIncubator,
         Building_ChickenBreeder,
         // Stage 31 4th Starter Chicken (Sand Chicken)
-        ChickenSand
+        ChickenSand,
+        // Stage 32 Storage Drawers (Wood & Framed Customizable + Capacity Upgrade Cards)
+        Building_WoodDrawer,
+        Building_FramedDrawer,
+        DrawerCardCopper,
+        DrawerCardIron,
+        DrawerCardDiamond
     }
 
     /// <summary>
@@ -449,6 +455,8 @@ namespace CubicTycoon
                 case ResourceType.Building_LaserAdvancedNode: kind = BuildableKind.LaserAdvancedNode; return true;
                 case ResourceType.Building_ChickenIncubator:  kind = BuildableKind.ChickenIncubator;  return true;
                 case ResourceType.Building_ChickenBreeder:    kind = BuildableKind.ChickenBreeder;    return true;
+                case ResourceType.Building_WoodDrawer:        kind = BuildableKind.WoodDrawer;        return true;
+                case ResourceType.Building_FramedDrawer:      kind = BuildableKind.FramedDrawer;      return true;
                 default:
                     kind = BuildableKind.SmallChest;
                     return false;
@@ -494,6 +502,8 @@ namespace CubicTycoon
                 case BuildableKind.LaserAdvancedNode: return ResourceType.Building_LaserAdvancedNode;
                 case BuildableKind.ChickenIncubator:  return ResourceType.Building_ChickenIncubator;
                 case BuildableKind.ChickenBreeder:    return ResourceType.Building_ChickenBreeder;
+                case BuildableKind.WoodDrawer:        return ResourceType.Building_WoodDrawer;
+                case BuildableKind.FramedDrawer:      return ResourceType.Building_FramedDrawer;
                 default:                              return ResourceType.Building_Chest_Basic;
             }
         }
@@ -534,6 +544,11 @@ namespace CubicTycoon
                 case ResourceType.Building_Chest_Copper:    return "Coffre Cuivre";
                 case ResourceType.Building_Chest_Iron:      return "Coffre Fer";
                 case ResourceType.Building_Chest_Diamond:   return "Coffre Diamant";
+                case ResourceType.Building_WoodDrawer:      return "Drawer en Bois";
+                case ResourceType.Building_FramedDrawer:    return "Drawer Encadré";
+                case ResourceType.DrawerCardCopper:         return "Carte Stockage Cuivre";
+                case ResourceType.DrawerCardIron:           return "Carte Stockage Fer";
+                case ResourceType.DrawerCardDiamond:        return "Carte Stockage Diamant";
                 case ResourceType.Building_UpgradeStation:  return "Station d'Amélioration";
                 case ResourceType.Building_ElectricFurnace: return "Four à Énergie";
                 case ResourceType.Building_OreCrusher:      return "Broyeur x2";

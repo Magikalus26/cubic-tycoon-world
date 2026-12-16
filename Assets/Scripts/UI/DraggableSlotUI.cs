@@ -36,7 +36,12 @@ namespace CubicTycoon
         ChickenBreederBedding,
         ChickenBreederOutput,
         AutoSawmillOutput,
-        RoostCollectorSlot
+        RoostCollectorSlot,
+        // Storage Drawers (Single-Item Massive Storage + Capacity Card + Framed Cosmetics)
+        DrawerStorageSlot,
+        DrawerUpgradeCard,
+        DrawerCosmeticFront,
+        DrawerCosmeticSides
     }
 
     /// <summary>

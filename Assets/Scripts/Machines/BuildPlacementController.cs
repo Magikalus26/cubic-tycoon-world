@@ -36,7 +36,9 @@ namespace CubicTycoon
         LaserNode,
         LaserAdvancedNode,
         ChickenIncubator,
-        ChickenBreeder
+        ChickenBreeder,
+        WoodDrawer,
+        FramedDrawer
     }
 
     /// <summary>
@@ -84,6 +86,8 @@ namespace CubicTycoon
         public GameObject laserAdvancedNodePrefab;
         public GameObject chickenIncubatorPrefab;
         public GameObject chickenBreederPrefab;
+        public GameObject woodDrawerPrefab;
+        public GameObject framedDrawerPrefab;
 
         [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
@@ -116,6 +120,7 @@ namespace CubicTycoon
         public LaserNode LastPlacedLaserNode { get; private set; }
         public ChickenIncubator LastPlacedIncubator { get; private set; }
         public ChickenBreederBlock LastPlacedBreeder { get; private set; }
+        public StorageDrawer LastPlacedDrawer { get; private set; }
 
         private readonly Dictionary<BuildableKind, GameObject> _ghostCache = new Dictionary<BuildableKind, GameObject>();
         private GameObject _activeGhost;
@@ -370,6 +375,8 @@ namespace CubicTycoon
                 case BuildableKind.LaserAdvancedNode: return laserAdvancedNodePrefab != null ? laserAdvancedNodePrefab : laserNodePrefab;
                 case BuildableKind.ChickenIncubator:  return chickenIncubatorPrefab;
                 case BuildableKind.ChickenBreeder:    return chickenBreederPrefab;
+                case BuildableKind.WoodDrawer:        return woodDrawerPrefab;
+                case BuildableKind.FramedDrawer:      return framedDrawerPrefab;
                 default:                              return storageChestPrefab;
             }
         }
@@ -561,6 +568,14 @@ namespace CubicTycoon
                 case BuildableKind.ChickenBreeder:
                     LastPlacedBreeder = placed.GetComponent<ChickenBreederBlock>();
                     toast = "Nid de Reproduction posé ! (Croisements aléatoires génétiques)";
+                    break;
+                case BuildableKind.WoodDrawer:
+                    LastPlacedDrawer = placed.GetComponent<StorageDrawer>();
+                    toast = "Drawer en Bois posé ! (80 → 100 000 items • 1 type)";
+                    break;
+                case BuildableKind.FramedDrawer:
+                    LastPlacedDrawer = placed.GetComponent<StorageDrawer>();
+                    toast = "Drawer Encadré posé ! (Personnalisable Avant / Côtés)";
                     break;
             }
 

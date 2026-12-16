@@ -428,6 +428,17 @@ namespace CubicTycoon
                 }
             }
 
+            if (StorageDrawerUIManager.Instance != null && StorageDrawerUIManager.Instance.IsOpen)
+            {
+                var ov = StorageDrawerUIManager.Instance.OverlayRoot;
+                var card = StorageDrawerUIManager.Instance.CardRect;
+                if (ov != null && ov.activeInHierarchy && card != null)
+                {
+                    ownerPanel = ov;
+                    return card;
+                }
+            }
+
             if (machineUI != null && machineUI.IsMachineUIOpen)
             {
                 GameObject[] panels =

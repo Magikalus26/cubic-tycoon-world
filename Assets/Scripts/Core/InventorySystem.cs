@@ -70,6 +70,11 @@ namespace CubicTycoon
         public Sprite chestCopperIcon;
         public Sprite chestIronIcon;
         public Sprite chestDiamondIcon;
+        public Sprite drawerWoodIcon;
+        public Sprite drawerFramedIcon;
+        public Sprite drawerCardCopperIcon;
+        public Sprite drawerCardIronIcon;
+        public Sprite drawerCardDiamondIcon;
         public Sprite machineGenericIcon;
         public Sprite aeMachineIcon;
         [Header("24 Nano Banana Building Icons (indexed by BuildableKind)")]
@@ -876,6 +881,11 @@ namespace CubicTycoon
                 case ResourceType.Building_Chest_Copper:    return chestCopperIcon != null ? chestCopperIcon : (cardCopperIcon != null ? cardCopperIcon : chestBasicIcon);
                 case ResourceType.Building_Chest_Iron:      return chestIronIcon != null ? chestIronIcon : (cardIronIcon != null ? cardIronIcon : chestBasicIcon);
                 case ResourceType.Building_Chest_Diamond:   return chestDiamondIcon != null ? chestDiamondIcon : (cardDiamondIcon != null ? cardDiamondIcon : chestBasicIcon);
+                case ResourceType.Building_WoodDrawer:      return drawerWoodIcon != null ? drawerWoodIcon : chestBasicIcon;
+                case ResourceType.Building_FramedDrawer:    return drawerFramedIcon != null ? drawerFramedIcon : chestBasicIcon;
+                case ResourceType.DrawerCardCopper:         return drawerCardCopperIcon != null ? drawerCardCopperIcon : cardCopperIcon;
+                case ResourceType.DrawerCardIron:           return drawerCardIronIcon != null ? drawerCardIronIcon : cardIronIcon;
+                case ResourceType.DrawerCardDiamond:        return drawerCardDiamondIcon != null ? drawerCardDiamondIcon : cardDiamondIcon;
                 case ResourceType.Building_AEController:
                 case ResourceType.Building_AEDriveBay:
                 case ResourceType.Building_AETerminal:

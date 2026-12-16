@@ -50,6 +50,11 @@ namespace CubicTycoon
             public NetworkNodeSaveData networkConfig;
             public string[] mountedCellUuids;
             public AEExportFilterSlot[] exportFilters;
+            // Stage 32 StorageDrawer cosmetic front/side appearance fields
+            public int drawerHasFrontTex;
+            public int drawerFrontTexType;
+            public int drawerHasSideTex;
+            public int drawerSideTexType;
         }
 
         [Serializable]
@@ -114,6 +119,8 @@ namespace CubicTycoon
         public GameObject laserAdvancedNodePrefab;
         public GameObject chickenIncubatorPrefab;
         public GameObject chickenBreederPrefab;
+        public GameObject woodDrawerPrefab;
+        public GameObject framedDrawerPrefab;
 
         [Header("Manual Save & Reset UI")]
         public Button saveButton;
@@ -614,6 +621,30 @@ namespace CubicTycoon
                 });
             }
 
+            // Save all placed StorageDrawers (Wood_Drawer & Framed_Drawer + 100k count + card + Front/Side textures)
+            foreach (var dr in FindObjectsByType<StorageDrawer>())
+            {
+                if (dr == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = dr.isFramed ? "FramedDrawer" : "WoodDrawer",
+                    posX = dr.transform.position.x,
+                    posY = dr.transform.position.y,
+                    posZ = dr.transform.position.z,
+                    rotY = dr.transform.eulerAngles.y,
+                    tier = dr.HasLockedItem ? 1 : 0,
+                    furnaceInType = (int)dr.LockedItemType,
+                    furnaceInCount = dr.StoredCount,
+                    subMode = dr.HasUpgradeCard ? 1 : 0,
+                    furnaceOutType = (int)dr.EquippedCardType,
+                    drawerHasFrontTex = dr.HasFrontTexture ? 1 : 0,
+                    drawerFrontTexType = (int)dr.FrontTextureResource,
+                    drawerHasSideTex = dr.HasSideTexture ? 1 : 0,
+                    drawerSideTexType = (int)dr.SideTextureResource,
+                    networkConfig = dr.NetworkNode?.ExportSaveData()
+                });
+            }
+
             // Save all physical LaserIO LaserNodes (exact 3D surface rotation, mode, nodeId) + links + WifiRemote state
             foreach (var ln in FindObjectsByType<LaserNode>())
             {
@@ -896,6 +927,23 @@ namespace CubicTycoon
                             b.tier > 0, (ResourceType)b.furnaceInType,
                             b.subMode > 0, (ResourceType)b.coalStored,
                             (ResourceType)b.furnaceOutType, b.furnaceOutCount, b.furnaceProgress, b.furnaceInCount);
+                    }
+                    else if ((b.buildingType == "WoodDrawer" || b.buildingType == "FramedDrawer") &&
+                             (woodDrawerPrefab != null || framedDrawerPrefab != null))
+                    {
+                        GameObject dPrefab = (b.buildingType == "FramedDrawer" && framedDrawerPrefab != null)
+                            ? framedDrawerPrefab
+                            : woodDrawerPrefab;
+                        if (dPrefab != null)
+                        {
+                            spawned = Instantiate(dPrefab, pos, rot);
+                            spawned.name = $"{b.buildingType}_Saved";
+                            spawned.GetComponent<StorageDrawer>()?.RestoreState(
+                                b.tier > 0, (ResourceType)b.furnaceInType, b.furnaceInCount,
+                                b.subMode > 0, (ResourceType)b.furnaceOutType,
+                                b.drawerHasFrontTex > 0, (ResourceType)b.drawerFrontTexType,
+                                b.drawerHasSideTex > 0, (ResourceType)b.drawerSideTexType);
+                        }
                     }
                     else if ((b.buildingType == "LaserNode" || b.buildingType == "LaserAdvancedNode") &&
                              (laserNodePrefab != null || laserAdvancedNodePrefab != null))

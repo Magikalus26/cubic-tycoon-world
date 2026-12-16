@@ -86,6 +86,12 @@ namespace CubicTycoon
         public Sprite wifiRemoteIcon;
         public Sprite chickenIncubatorIcon;
         public Sprite chickenBreederIcon;
+        [Header("Storage Drawers & Capacity Cards")]
+        public Sprite drawerWoodIcon;
+        public Sprite drawerFramedIcon;
+        public Sprite drawerCardCopperIcon;
+        public Sprite drawerCardIronIcon;
+        public Sprite drawerCardDiamondIcon;
 
         public static ResourceIconDatabase FindOrGet()
         {
@@ -141,6 +147,11 @@ namespace CubicTycoon
             Map(ResourceType.WifiRemote,                 wifiRemoteIcon);
             Map(ResourceType.Building_ChickenIncubator,  chickenIncubatorIcon);
             Map(ResourceType.Building_ChickenBreeder,    chickenBreederIcon);
+            Map(ResourceType.Building_WoodDrawer,        drawerWoodIcon);
+            Map(ResourceType.Building_FramedDrawer,      drawerFramedIcon);
+            Map(ResourceType.DrawerCardCopper,           drawerCardCopperIcon);
+            Map(ResourceType.DrawerCardIron,             drawerCardIronIcon);
+            Map(ResourceType.DrawerCardDiamond,          drawerCardDiamondIcon);
         }
 
         public Sprite GetSprite(ResourceType type)

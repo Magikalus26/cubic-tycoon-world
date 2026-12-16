@@ -222,6 +222,7 @@ namespace CubicTycoon
             HostContainer = container;
             if (hostGo == null) { HostDisplayName = "Machine"; return; }
             if (hostGo.GetComponent<StorageChest>() != null)      HostDisplayName = "Coffre";
+            else if (hostGo.GetComponent<StorageDrawer>() is StorageDrawer dr) HostDisplayName = dr.GetMachineDisplayName();
             else if (hostGo.GetComponent<CoalFurnace>() != null)  HostDisplayName = "Four à Charbon";
             else if (hostGo.GetComponent<ElectricFurnace>() != null) HostDisplayName = "Four à Énergie";
             else if (hostGo.GetComponent<OreCrusher>() != null)   HostDisplayName = "Broyeur";

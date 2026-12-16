@@ -172,6 +172,39 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Wood, 10)
         };
 
+        public static readonly List<ResourceCost> WoodDrawerCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 12),
+            new ResourceCost(ResourceType.Stone, 2)
+        };
+
+        public static readonly List<ResourceCost> FramedDrawerCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Wood, 8),
+            new ResourceCost(ResourceType.Stone, 6),
+            new ResourceCost(ResourceType.IronIngot, 2)
+        };
+
+        public static readonly List<ResourceCost> DrawerCardCopperCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.CopperIngot, 6),
+            new ResourceCost(ResourceType.Wood, 4)
+        };
+
+        public static readonly List<ResourceCost> DrawerCardIronCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.IronIngot, 6),
+            new ResourceCost(ResourceType.CopperIngot, 2),
+            new ResourceCost(ResourceType.Glass, 2)
+        };
+
+        public static readonly List<ResourceCost> DrawerCardDiamondCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.Diamond, 4),
+            new ResourceCost(ResourceType.IronIngot, 4),
+            new ResourceCost(ResourceType.Glass, 2)
+        };
+
         // --- Énergie Tab (strictly smelted ingots!) ---
         public static readonly List<ResourceCost> CoalGenCosts = new List<ResourceCost>
         {
@@ -309,6 +342,21 @@ namespace CubicTycoon
         public Text chestCostText;
         public Button placeChestButton;
         public Text placeChestButtonLabel;
+        public Text woodDrawerCostText;
+        public Button placeWoodDrawerButton;
+        public Text placeWoodDrawerButtonLabel;
+        public Text framedDrawerCostText;
+        public Button placeFramedDrawerButton;
+        public Text placeFramedDrawerButtonLabel;
+        public Text drawerCardCopperCostText;
+        public Button craftDrawerCardCopperButton;
+        public Text craftDrawerCardCopperButtonLabel;
+        public Text drawerCardIronCostText;
+        public Button craftDrawerCardIronButton;
+        public Text craftDrawerCardIronButtonLabel;
+        public Text drawerCardDiamondCostText;
+        public Button craftDrawerCardDiamondButton;
+        public Text craftDrawerCardDiamondButtonLabel;
 
         [Header("Tab 3 — Énergie")]
         public Text coalGenCostText;
@@ -442,6 +490,11 @@ namespace CubicTycoon
 
             // Tab 2 — Stockage
             if (placeChestButton != null) placeChestButton.onClick.AddListener(() => TryStartPlace(BuildableKind.SmallChest));
+            if (placeWoodDrawerButton != null) placeWoodDrawerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WoodDrawer));
+            if (placeFramedDrawerButton != null) placeFramedDrawerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FramedDrawer));
+            if (craftDrawerCardCopperButton != null) craftDrawerCardCopperButton.onClick.AddListener(() => TryCraftDrawerCard(ResourceType.DrawerCardCopper));
+            if (craftDrawerCardIronButton != null) craftDrawerCardIronButton.onClick.AddListener(() => TryCraftDrawerCard(ResourceType.DrawerCardIron));
+            if (craftDrawerCardDiamondButton != null) craftDrawerCardDiamondButton.onClick.AddListener(() => TryCraftDrawerCard(ResourceType.DrawerCardDiamond));
 
             // Tab 3 — Énergie
             if (placeCoalGenButton != null) placeCoalGenButton.onClick.AddListener(() => TryStartPlace(BuildableKind.CoalGenerator));
@@ -907,6 +960,8 @@ namespace CubicTycoon
                 case BuildableKind.LaserAdvancedNode: return LaserNodeCosts;
                 case BuildableKind.ChickenIncubator:  return ChickenIncubatorCosts;
                 case BuildableKind.ChickenBreeder:    return ChickenBreederCosts;
+                case BuildableKind.WoodDrawer:        return WoodDrawerCosts;
+                case BuildableKind.FramedDrawer:      return FramedDrawerCosts;
                 default:                              return PetitCoffreCosts;
             }
         }
@@ -937,6 +992,32 @@ namespace CubicTycoon
             ScanInventoryAndRefresh(false);
             if (playerMining != null)
                 playerMining.ShowExternalToast("Clé Laser fabriquée ! Équipez-la pour relier vos Nœuds.", new Color(0.22f, 0.94f, 1.0f));
+            return true;
+        }
+
+        public bool TryCraftDrawerCard(ResourceType cardType)
+        {
+            ResolveReferences();
+            if (inventory == null) return false;
+            List<ResourceCost> costs = cardType == ResourceType.DrawerCardCopper ? DrawerCardCopperCosts
+                : (cardType == ResourceType.DrawerCardIron ? DrawerCardIronCosts : DrawerCardDiamondCosts);
+            if (!inventory.HasResourcesIncludingAE(costs))
+            {
+                if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
+                ScanInventoryAndRefresh(false);
+                return false;
+            }
+            if (!inventory.CanAddResource(cardType))
+            {
+                if (playerMining != null) playerMining.ShowExternalToast("Inventaire plein ! Libérez 1 slot.", new Color(1f, 0.45f, 0.25f));
+                return false;
+            }
+            if (!inventory.ConsumeResourcesIncludingAE(costs)) return false;
+            inventory.TryAddResource(cardType, 1);
+            SaveSystem.RequestImmediateSave();
+            ScanInventoryAndRefresh(false);
+            if (playerMining != null)
+                playerMining.ShowExternalToast($"+1 {ResourceNode.GetMaterialDisplayName(cardType)} fabriquée !", new Color(0.26f, 0.94f, 1.0f));
             return true;
         }
 
@@ -1097,6 +1178,11 @@ namespace CubicTycoon
 
             // Tab 2 — Stockage
             UpdateBuildableTile(PetitCoffreCosts, chestCostText, placeChestButton, placeChestButtonLabel, "CONSTRUIRE", "  •  6 cases");
+            UpdateBuildableTile(WoodDrawerCosts, woodDrawerCostText, placeWoodDrawerButton, placeWoodDrawerButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(FramedDrawerCosts, framedDrawerCostText, placeFramedDrawerButton, placeFramedDrawerButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(DrawerCardCopperCosts, drawerCardCopperCostText, craftDrawerCardCopperButton, craftDrawerCardCopperButtonLabel, "FABRIQUER");
+            UpdateBuildableTile(DrawerCardIronCosts, drawerCardIronCostText, craftDrawerCardIronButton, craftDrawerCardIronButtonLabel, "FABRIQUER");
+            UpdateBuildableTile(DrawerCardDiamondCosts, drawerCardDiamondCostText, craftDrawerCardDiamondButton, craftDrawerCardDiamondButtonLabel, "FABRIQUER");
 
             // Tab 3 — Énergie
             UpdateBuildableTile(CoalGenCosts, coalGenCostText, placeCoalGenButton, placeCoalGenButtonLabel, "CONSTRUIRE");

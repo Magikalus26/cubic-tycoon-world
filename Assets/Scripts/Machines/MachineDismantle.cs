@@ -113,6 +113,8 @@ namespace CubicTycoon
                 return ln.isAdvancedNode ? ResourceType.Building_LaserAdvancedNode : ResourceType.Building_LaserNode;
             if (GetComponent<ChickenIncubator>() != null)    return ResourceType.Building_ChickenIncubator;
             if (GetComponent<ChickenBreederBlock>() != null) return ResourceType.Building_ChickenBreeder;
+            if (GetComponent<StorageDrawer>() is StorageDrawer dr)
+                return dr.isFramed ? ResourceType.Building_FramedDrawer : ResourceType.Building_WoodDrawer;
 
             return ResourceType.Building_Chest_Basic;
         }
@@ -133,6 +135,7 @@ namespace CubicTycoon
                        t == ResourceType.Building_RoostBreeder ||
                        t == ResourceType.Building_ChickenIncubator ||
                        t == ResourceType.Building_ChickenBreeder ||
+                       t == ResourceType.Building_WoodDrawer ||
                        t == ResourceType.Building_WoodCutter;
             }
         }
@@ -145,6 +148,8 @@ namespace CubicTycoon
                 switch (t)
                 {
                     case ResourceType.Building_Chest_Basic:    return new Color(0.66f, 0.44f, 0.22f, 1f);
+                    case ResourceType.Building_WoodDrawer:     return new Color(0.66f, 0.44f, 0.22f, 1f);
+                    case ResourceType.Building_FramedDrawer:   return new Color(0.76f, 0.78f, 0.84f, 1f);
                     case ResourceType.Building_Chest_Copper:   return new Color(0.92f, 0.52f, 0.22f, 1f);
                     case ResourceType.Building_Chest_Iron:     return new Color(0.75f, 0.84f, 0.92f, 1f);
                     case ResourceType.Building_Chest_Diamond:  return new Color(0.25f, 0.94f, 1.00f, 1f);
@@ -367,6 +372,20 @@ namespace CubicTycoon
                     }
                 }
                 chest.RestoreFromSave(chest.CurrentTier, null);
+            }
+
+            // StorageDrawer (refund upgrade card, front/side cosmetic blocks & stored items cleanly!)
+            if (GetComponent<StorageDrawer>() is StorageDrawer drawer)
+            {
+                if (drawer.HasUpgradeCard)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = drawer.EquippedCardType, count = 1 });
+                if (drawer.isFramed && drawer.HasFrontTexture)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = drawer.FrontTextureResource, count = 1 });
+                if (drawer.isFramed && drawer.HasSideTexture)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = drawer.SideTextureResource, count = 1 });
+                if (drawer.HasLockedItem && drawer.StoredCount > 0)
+                    stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = drawer.LockedItemType, count = drawer.StoredCount });
+                drawer.RestoreState(false, ResourceType.Wood, 0, false, ResourceType.DrawerCardCopper, false, ResourceType.Stone, false, ResourceType.Stone);
             }
 
             // AEDriveBay (unplug all 8 physical disks cleanly with ZERO data loss!)
