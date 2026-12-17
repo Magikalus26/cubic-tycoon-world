@@ -14,7 +14,7 @@ Material:
   m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
@@ -25,28 +25,28 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _BandHigh: 0.44
-    - _BandLow: 0.08
-    - _BandSmooth: 0.045
+    - _BandHigh: 0.55
+    - _BandLow: 0.38
+    - _BandSmooth: 0.45
     - _DesertMaxZ: -70
-    - _MicroDetailFade: 34
+    - _MicroDetailFade: 36
     - _MicroDetailStrength: 0.28
     - _SandHeight: 3.1
     - _SnowHeight: 42
     - _TaigaMinZ: 540
     - _WaterLevel: 8
     m_Colors:
-    - _DirtColor: {r: 0.52, g: 0.37, b: 0.22, a: 1}
-    - _GrassBase: {r: 0.17, g: 0.49, b: 0.2, a: 1}
-    - _GrassBright: {r: 0.29, g: 0.64, b: 0.24, a: 1}
-    - _GrassMeadow: {r: 0.5, g: 0.69, b: 0.23, a: 1}
-    - _HighlightColor: {r: 1.18, g: 1.13, b: 0.96, a: 1}
-    - _MidtoneColor: {r: 0.9, g: 0.94, b: 0.96, a: 1}
-    - _RockColor: {r: 0.5, g: 0.55, b: 0.62, a: 1}
-    - _RockDark: {r: 0.33, g: 0.38, b: 0.46, a: 1}
-    - _SandColor: {r: 0.92, g: 0.8, b: 0.49, a: 1}
+    - _DirtColor: {r: 0.36, g: 0.25, b: 0.16, a: 1}
+    - _GrassBase: {r: 0.14, g: 0.34, b: 0.12, a: 1}
+    - _GrassBright: {r: 0.24, g: 0.46, b: 0.16, a: 1}
+    - _GrassMeadow: {r: 0.38, g: 0.48, b: 0.18, a: 1}
+    - _HighlightColor: {r: 1.05, g: 1, b: 0.92, a: 1}
+    - _MidtoneColor: {r: 1, g: 1, b: 1, a: 1}
+    - _RockColor: {r: 0.38, g: 0.41, b: 0.46, a: 1}
+    - _RockDark: {r: 0.2, g: 0.23, b: 0.28, a: 1}
+    - _SandColor: {r: 0.76, g: 0.65, b: 0.44, a: 1}
     - _ShadowColor: {r: 0.42, g: 0.57, b: 0.8, a: 1}
-    - _SnowColor: {r: 0.94, g: 0.97, b: 1, a: 1}
-    - _WetSandColor: {r: 0.68, g: 0.54, b: 0.32, a: 1}
+    - _SnowColor: {r: 0.88, g: 0.92, b: 0.97, a: 1}
+    - _WetSandColor: {r: 0.44, g: 0.35, b: 0.22, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

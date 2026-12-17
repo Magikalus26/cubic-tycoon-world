@@ -110,7 +110,7 @@
     <div id="loading-pct">0%</div>
     <div id="error-box"></div>
   </div>
-  <script src="Build/docs.loader.js?v=68"></script>
+  <script src="Build/docs.loader.js?v=69"></script>
   <script>
     const canvas = document.querySelector("#unity-canvas");
     const overlay = document.querySelector("#loading-overlay");
@@ -120,16 +120,18 @@
 
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
+    const isMobileSafari = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
     createUnityInstance(canvas, {
       arguments: [],
-      dataUrl: "Build/docs.data.unityweb?v=68",
-      frameworkUrl: "Build/docs.framework.js.unityweb?v=68",
-      codeUrl: "Build/docs.wasm.unityweb?v=68",
+      dataUrl: "Build/docs.data.unityweb?v=69",
+      frameworkUrl: "Build/docs.framework.js.unityweb?v=69",
+      codeUrl: "Build/docs.wasm.unityweb?v=69",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Magikalus26",
       productName: "Cubic Tycoon World",
-      productVersion: "0.68.0",
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2.0)
+      productVersion: "0.69.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, isMobileSafari ? 1.75 : 2.0)
     }, (progress) => {
       const pct = Math.round(progress * 100);
       barFill.style.width = pct + "%";

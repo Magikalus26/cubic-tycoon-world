@@ -2,16 +2,16 @@ Shader "Custom/Terrain_StylizedCel"
 {
     Properties
     {
-        [Header(Biome Colors)]
-        _GrassBase("Grass Emerald", Color) = (0.17, 0.49, 0.20, 1)
-        _GrassBright("Grass Sunlit Spring", Color) = (0.29, 0.64, 0.24, 1)
-        _GrassMeadow("Grass Golden Meadow", Color) = (0.49, 0.68, 0.23, 1)
-        _DirtColor("Dirt & Trails", Color) = (0.52, 0.37, 0.22, 1)
-        _RockColor("Cliff Rock Light", Color) = (0.48, 0.53, 0.60, 1)
-        _RockDark("Cliff Rock Strata", Color) = (0.33, 0.38, 0.45, 1)
-        _SandColor("Golden Beach Sand", Color) = (0.91, 0.79, 0.49, 1)
-        _WetSandColor("Shoreline Wet Sand", Color) = (0.68, 0.55, 0.32, 1)
-        _SnowColor("Alpine Snow", Color) = (0.94, 0.97, 1.0, 1)
+        [Header(Photorealistic Biome Albedo Palette)]
+        _GrassBase("Grass Deep Loam", Color) = (0.14, 0.34, 0.12, 1)
+        _GrassBright("Grass Sunlit Turf", Color) = (0.24, 0.46, 0.16, 1)
+        _GrassMeadow("Grass Dry Meadow", Color) = (0.38, 0.48, 0.18, 1)
+        _DirtColor("Rich Soil & Trails", Color) = (0.36, 0.25, 0.16, 1)
+        _RockColor("Cliff Rock Granite", Color) = (0.38, 0.41, 0.46, 1)
+        _RockDark("Cliff Basalt Strata", Color) = (0.20, 0.23, 0.28, 1)
+        _SandColor("Natural Warm Sand", Color) = (0.76, 0.65, 0.44, 1)
+        _WetSandColor("Shoreline Wet Sand", Color) = (0.44, 0.35, 0.22, 1)
+        _SnowColor("Alpine Snow", Color) = (0.88, 0.92, 0.97, 1)
 
         [Header(World Elevation and Biome Rules)]
         _WaterLevel("Water Level Y", Float) = 8.0
@@ -20,17 +20,15 @@ Shader "Custom/Terrain_StylizedCel"
         _DesertMaxZ("Desert Biome Max Z", Float) = -70.0
         _TaigaMinZ("Taiga Biome Min Z", Float) = 540.0
 
-        [Header(Cel Shading 3 Bands)]
-        _HighlightColor("Warm Golden Highlight", Color) = (1.18, 1.13, 0.96, 1)
-        _MidtoneColor("Clean Midtone", Color) = (0.90, 0.94, 0.96, 1)
-        _ShadowColor("Cool Sky Blue Shadow", Color) = (0.42, 0.56, 0.80, 1)
-        _BandHigh("Highlight Threshold", Range(-0.5, 1.0)) = 0.44
-        _BandLow("Shadow Threshold", Range(-0.5, 1.0)) = 0.08
-        _BandSmooth("Band Smoothness", Range(0.01, 0.20)) = 0.045
-
-        [Header(Close Range Micro Detail)]
-        _MicroDetailStrength("Micro Detail Strength", Range(0.0, 0.45)) = 0.20
-        _MicroDetailFade("Micro Detail Fade Dist", Float) = 28.0
+        [Header(PBR Micro Detail and Surface Relief)]
+        _HighlightColor("Sun Specular Tint", Color) = (1.05, 1.00, 0.92, 1)
+        _MidtoneColor("Surface Tint", Color) = (1.0, 1.0, 1.0, 1)
+        _ShadowColor("Sky Indirect Tint", Color) = (0.58, 0.72, 0.92, 1)
+        _BandHigh("Normal Relief Strength", Range(0.0, 1.0)) = 0.55
+        _BandLow("Crevice AO Strength", Range(0.0, 1.0)) = 0.38
+        _BandSmooth("PBR Specular Scale", Range(0.01, 1.0)) = 0.45
+        _MicroDetailStrength("Micro Detail Strength", Range(0.0, 0.55)) = 0.28
+        _MicroDetailFade("Micro Detail Fade Dist", Float) = 36.0
     }
 
     SubShader
@@ -43,7 +41,7 @@ Shader "Custom/Terrain_StylizedCel"
         }
 
         // =====================================================================
-        // PASS 1: High-Definition Anti-Tiling Procedural Cel-Shaded Terrain
+        // PASS 1: High-Density Mobile PBR Multi-Biome Terrain (Zero Tiling!)
         // =====================================================================
         Pass
         {
@@ -60,6 +58,7 @@ Shader "Custom/Terrain_StylizedCel"
             #pragma fragment Frag
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _SHADOWS_SOFT
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -107,7 +106,6 @@ Shader "Custom/Terrain_StylizedCel"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            // Fast mobile-friendly 2D hash & smooth value noise (zero texture fetches!)
             float hash21(float2 p)
             {
                 p = frac(p * float2(234.34, 435.345));
@@ -127,7 +125,6 @@ Shader "Custom/Terrain_StylizedCel"
                 return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
             }
 
-            // 2-octave rotated FBM -> completely eliminates visual grid tiling!
             float fbm2(float2 p)
             {
                 float n = vnoise(p) * 0.65;
@@ -158,60 +155,61 @@ Shader "Custom/Terrain_StylizedCel"
 
                 float3 wp = IN.positionWS;
                 half3 N = normalize(IN.normalWS);
+                half3 V = normalize(half3(_WorldSpaceCameraPos - wp));
+
                 float camDist = distance(wp, _WorldSpaceCameraPos);
                 float nearMask = 1.0 - saturate((camDist - 4.0) / max(_MicroDetailFade, 1.0));
 
-                // Macro anti-tiling biome/patch fields
+                // Multi-scale anti-tiling procedural height fields for dense PBR detail
                 float macroPatch = fbm2(wp.xz * 0.018);
                 float midPatch   = fbm2(wp.xz * 0.085 + 7.4);
-                float fineDetail = vnoise(wp.xz * 0.65);
+                float fineDetail = vnoise(wp.xz * 0.72);
+                float fineDx     = vnoise(wp.xz * 0.72 + float2(0.18, 0.0)) - fineDetail;
+                float fineDz     = vnoise(wp.xz * 0.72 + float2(0.0, 0.18)) - fineDetail;
 
-                // Close-range crisp micro-detail right in front of the player's feet (iPhone OLED sharpness)
-                float microGrass = 0.5;
+                float microHeight = 0.5;
+                float microDx = 0.0;
+                float microDz = 0.0;
                 if (nearMask > 0.01)
                 {
-                    float bladeA = vnoise(wp.xz * float2(4.5, 2.2) + float2(midPatch * 1.8, 0.0));
-                    float bladeB = vnoise(wp.xz * float2(2.3, 4.9) - float2(0.0, fineDetail * 1.6));
-                    float microSpeck = vnoise(wp.xz * 10.5);
-                    microGrass = bladeA * 0.40 + bladeB * 0.40 + microSpeck * 0.20;
+                    float m0 = vnoise(wp.xz * 3.8 + float2(midPatch * 1.6, 0.0));
+                    float m1 = vnoise(wp.xz * 8.6 - float2(0.0, fineDetail * 1.4));
+                    microHeight = m0 * 0.62 + m1 * 0.38;
+                    microDx = (vnoise(wp.xz * 3.8 + float2(midPatch * 1.6 + 0.14, 0.0)) - m0) * nearMask;
+                    microDz = (vnoise(wp.xz * 3.8 + float2(midPatch * 1.6, 0.14)) - m0) * nearMask;
                 }
 
-                // 1) Rich multi-tone grass (emerald -> sunlit spring -> golden meadow patches)
-                half3 grassCol = lerp(_GrassBase.rgb, _GrassBright.rgb, smoothstep(0.28, 0.74, macroPatch));
-                half meadowBand = smoothstep(0.55, 0.80, midPatch * 0.65 + macroPatch * 0.35);
-                grassCol = lerp(grassCol, _GrassMeadow.rgb, meadowBand * 0.65h);
-                // Crisp stylized painterly tufts & micro blades right under player's boots
-                half tuftHighlight = (step(0.54, fineDetail) - 0.5h) * 0.14h;
-                half microBoost = (half(microGrass) - 0.5h) * _MicroDetailStrength * 1.55h * half(nearMask);
-                grassCol *= (1.0h + tuftHighlight + microBoost);
-                grassCol += half3(0.03h, 0.05h, 0.01h) * max(0.0h, microBoost);
+                // 1) Rich natural grass & loam soil variation (zero flat plastic look)
+                half3 grassCol = lerp(_GrassBase.rgb, _GrassBright.rgb, smoothstep(0.24, 0.76, macroPatch));
+                half meadowBand = smoothstep(0.52, 0.82, midPatch * 0.65 + macroPatch * 0.35);
+                grassCol = lerp(grassCol, _GrassMeadow.rgb, meadowBand * 0.58h);
+                half grassMicro = (half(microHeight) - 0.5h) * _MicroDetailStrength * 1.35h * half(nearMask);
+                grassCol *= (0.90h + 0.20h * half(fineDetail) + grassMicro);
 
-                // 2) Natural dirt & subtle trails around rocky transitions / central paths
+                // 2) Earthy soil & worn paths
                 float dirtNoise = fbm2(wp.xz * 0.055 + 31.2);
-                half3 dirtCol = _DirtColor.rgb * (0.90h + 0.22h * half(fineDetail) + half(microGrass - 0.5) * 0.16h * half(nearMask));
-                half dirtWeight = smoothstep(0.64, 0.79, dirtNoise) * smoothstep(0.05h, 0.22h, 1.0h - N.y + 0.10h);
+                half3 dirtCol = _DirtColor.rgb * (0.84h + 0.32h * half(fineDetail) + half(microHeight - 0.5) * 0.22h * half(nearMask));
+                half dirtWeight = smoothstep(0.62, 0.80, dirtNoise) * smoothstep(0.04h, 0.22h, 1.0h - N.y + 0.10h);
 
-                // 3) Striated cubic cliff rock on steep slopes
-                float strata = sin(wp.y * 1.55 + macroPatch * 5.0) * 0.5 + 0.5;
-                float rockFacet = step(0.45, vnoise(float2(wp.x + wp.z, wp.y * 1.6) * 0.42));
-                half3 rockCol = lerp(_RockDark.rgb, _RockColor.rgb, half(strata * 0.65 + rockFacet * 0.35));
-                rockCol *= (0.93h + 0.14h * half(fineDetail));
+                // 3) Dense striated cliff basalt/granite rock on slopes & mountains
+                float strata = sin(wp.y * 1.75 + macroPatch * 5.2 + fineDetail * 0.9) * 0.5 + 0.5;
+                float rockCracks = vnoise(float2(wp.x + wp.z, wp.y * 1.8) * 0.55);
+                half3 rockCol = lerp(_RockDark.rgb, _RockColor.rgb, half(strata * 0.60 + rockCracks * 0.40));
+                rockCol *= (0.86h + 0.26h * half(microHeight));
 
-                // 4) Golden coastal & desert sand with stylized wind ripples
-                float ripple = sin((wp.x * 0.65 + wp.z * 0.45) * 2.2 + midPatch * 4.5) * 0.5 + 0.5;
-                half3 sandCol = lerp(_SandColor.rgb * 0.93h, _SandColor.rgb * 1.06h, half(step(0.52, ripple) * 0.55 + fineDetail * 0.45));
-                // Wet darker sand right along water edge
+                // 4) Natural desert & coastal sand with wind ripples + glossy wet shoreline
+                float ripple = sin((wp.x * 0.65 + wp.z * 0.45) * 2.4 + midPatch * 4.2) * 0.5 + 0.5;
+                half3 sandCol = lerp(_SandColor.rgb * 0.90h, _SandColor.rgb * 1.06h, half(ripple * 0.50 + fineDetail * 0.50));
                 float heightAboveWater = wp.y - _WaterLevel;
-                half wetMask = 1.0h - smoothstep(-0.3, 1.05, heightAboveWater);
-                sandCol = lerp(sandCol, _WetSandColor.rgb, wetMask * 0.85h);
+                half wetMask = 1.0h - smoothstep(-0.25, 1.15, heightAboveWater);
+                sandCol = lerp(sandCol, _WetSandColor.rgb, wetMask * 0.88h);
 
-                // 5) Alpine & Taiga snow with subtle icy sparkle
-                half3 snowCol = _SnowColor.rgb * (0.95h + 0.08h * half(fineDetail));
+                // 5) Alpine snow with crystalline sparkle
+                half3 snowCol = _SnowColor.rgb * (0.94h + 0.10h * half(microHeight));
 
-                // Biome & slope blending weights
+                // Biome & slope blending weights (exact same gameplay map layout!)
                 float coastSandMask = 1.0 - smoothstep(_SandHeight * 0.55, _SandHeight + macroPatch * 1.8, heightAboveWater);
                 float southDesert   = 1.0 - smoothstep(_DesertMaxZ - 75.0, _DesertMaxZ + 75.0, wp.z + (macroPatch - 0.5) * 90.0);
-                // Accessible golden desert dunes basin ~60m-120m SE of spawn (236, 248)
                 float nearDesertDist  = length(wp.xz - float2(330.0, 195.0)) + (macroPatch - 0.5) * 26.0;
                 float nearDesertBiome = 1.0 - smoothstep(42.0, 62.0, nearDesertDist);
                 float desertBiome   = max(southDesert, nearDesertBiome);
@@ -222,34 +220,61 @@ Shader "Custom/Terrain_StylizedCel"
 
                 float slope = 1.0 - saturate(N.y);
                 float rockWeight = smoothstep(0.18, 0.36, slope + (midPatch - 0.5) * 0.08);
-                // Rocky mountain flanks above 30m get extra exposed stone
                 rockWeight = saturate(max(rockWeight, smoothstep(28.0, 38.0, wp.y) * smoothstep(0.08, 0.22, slope)));
 
-                // Composite final albedo
+                // Composite final PBR Albedo & Per-Biome Smoothness!
                 half3 albedo = lerp(grassCol, dirtCol, dirtWeight * 0.55h);
+                half smoothness = lerp(0.18h, 0.14h, dirtWeight * 0.55h);
+
+                half sandSmooth = lerp(0.22h, 0.78h, wetMask); // Wet shoreline reflects sky realistically!
                 albedo = lerp(albedo, sandCol, half(sandWeight));
+                smoothness = lerp(smoothness, sandSmooth, half(sandWeight));
+
                 albedo = lerp(albedo, snowCol, half(snowWeight));
+                smoothness = lerp(smoothness, 0.52h, half(snowWeight));
+
                 albedo = lerp(albedo, rockCol, half(rockWeight));
+                smoothness = lerp(smoothness, lerp(0.18h, 0.32h, half(rockCracks)), half(rockWeight));
 
-                // Subtle macro normal perturbation for close-range crisp cel lighting
-                half3 perturbedN = normalize(N + half3((half(fineDetail) - 0.5h) * 0.14h, 0.0h, (half(midPatch) - 0.5h) * 0.14h));
+                // Micro-roughness modulation for rich tactile surface density
+                smoothness = saturate(smoothness + (half(microHeight) - 0.5h) * 0.10h * half(nearMask));
 
-                // 3-Band Cel Lighting + Main Light Real-Time Shadows
+                // Procedural micro-normal perturbation (gives strong tactile relief under oblique sun!)
+                half bumpAmp = lerp(0.32h, 0.65h, half(rockWeight)) * max(_BandHigh, 0.25h);
+                half3 perturbedN = normalize(N + half3(half(fineDx * 1.1 + microDx * 1.6) * bumpAmp, 0.0h, half(fineDz * 1.1 + microDz * 1.6) * bumpAmp));
+
+                // Subtle crevice & micro Ambient Occlusion
+                half microAO = lerp(1.0h - _BandLow * 0.35h, 1.0h, saturate(half(fineDetail * 0.55 + microHeight * 0.45)));
+                half cliffAO = lerp(1.0h, 0.78h + 0.22h * half(strata), half(rockWeight));
+                half ao = microAO * cliffAO;
+
+                // Physically-Based Direct Lighting (URP Main Sun + PCF Soft Shadows + GGX Specular)
                 float4 shadowCoord = TransformWorldToShadowCoord(wp);
                 Light mainLight = GetMainLight(shadowCoord);
-                half ndotl = dot(perturbedN, mainLight.direction);
+                half3 L = normalize(mainLight.direction);
+                half3 H = normalize(L + V);
+                half NdotL = saturate(dot(perturbedN, L));
+                half NdotH = saturate(dot(perturbedN, H));
+                half NdotV = saturate(dot(perturbedN, V));
                 half shadowAtten = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
 
-                half litTerm = ndotl * lerp(0.28h, 1.0h, shadowAtten);
-                half s = max(_BandSmooth, 0.005h);
-                half midF  = smoothstep(_BandLow - s, _BandLow + s, litTerm);
-                half highF = smoothstep(_BandHigh - s, _BandHigh + s, litTerm);
+                // Mobile GGX specular lobe (F0 = 0.04 dielectric)
+                half rough = max(0.08h, 1.0h - smoothness);
+                half rough2 = rough * rough;
+                half dDenom = NdotH * NdotH * (rough2 - 1.0h) + 1.0h;
+                half D = rough2 / max(3.14159h * dDenom * dDenom, 0.001h);
+                half fresnel = 0.04h + 0.96h * pow(1.0h - NdotV, 5.0h);
+                half3 specDirect = (D * fresnel * 0.28h * _BandSmooth) * mainLight.color * _HighlightColor.rgb * NdotL * shadowAtten;
 
-                half3 bandTint = lerp(_ShadowColor.rgb, _MidtoneColor.rgb, midF);
-                bandTint = lerp(bandTint, _HighlightColor.rgb, highF);
+                // Indirect Diffuse (Sky SH) + Subtle Sky Specular Reflection on wet sand / snow / rock
+                half3 shAmbient = SampleSH(perturbedN) * ao;
+                half3 reflDir = reflect(-V, perturbedN);
+                half3 skyRefl = lerp(half3(0.45h, 0.58h, 0.72h), half3(0.24h, 0.48h, 0.84h), saturate(reflDir.y * 0.8h + 0.2h));
+                half3 envSpec = skyRefl * fresnel * smoothness * smoothness * ao * 0.45h;
 
-                half3 ambient = SampleSH(N) * 0.24h;
-                half3 color = albedo * (bandTint * mainLight.color + ambient);
+                half3 directDiffuse = albedo * mainLight.color * (NdotL * shadowAtten);
+                half3 indirectDiffuse = albedo * shAmbient;
+                half3 color = (directDiffuse + indirectDiffuse + specDirect + envSpec) * _MidtoneColor.rgb;
 
                 color = MixFog(color, IN.fogFactor);
                 return half4(color, 1.0h);
@@ -322,7 +347,7 @@ Shader "Custom/Terrain_StylizedCel"
         }
 
         // =====================================================================
-        // PASS 3: DepthOnly (Required for Stylized Water Shoreline Foam!)
+        // PASS 3: DepthOnly (for water depth shoreline & shadows)
         // =====================================================================
         Pass
         {
@@ -364,56 +389,6 @@ Shader "Custom/Terrain_StylizedCel"
             half4 DepthFrag(Varyings IN) : SV_Target { return 0; }
             ENDHLSL
         }
-
-        // =====================================================================
-        // PASS 4: DepthNormals
-        // =====================================================================
-        Pass
-        {
-            Name "DepthNormals"
-            Tags { "LightMode" = "DepthNormals" }
-
-            ZWrite On
-            Cull Back
-
-            HLSLPROGRAM
-            #pragma target 3.0
-            #pragma vertex DepthNormVert
-            #pragma fragment DepthNormFrag
-
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                float3 normalOS   : NORMAL;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            struct Varyings
-            {
-                float4 positionCS : SV_POSITION;
-                half3 normalWS    : TEXCOORD0;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            Varyings DepthNormVert(Attributes IN)
-            {
-                Varyings OUT;
-                UNITY_SETUP_INSTANCE_ID(IN);
-                UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
-                OUT.positionCS = TransformObjectToHClip(IN.positionOS.xyz);
-                OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
-                return OUT;
-            }
-
-            half4 DepthNormFrag(Varyings IN) : SV_Target
-            {
-                return half4(NormalizeNormalPerPixel(IN.normalWS), 0.0h);
-            }
-            ENDHLSL
-        }
     }
-
-    FallBack "Universal Render Pipeline/Terrain/Lit"
+    Fallback "Universal Render Pipeline/Lit"
 }

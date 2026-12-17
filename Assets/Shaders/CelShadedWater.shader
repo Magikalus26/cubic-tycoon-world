@@ -2,21 +2,21 @@ Shader "Custom/CelShadedWater"
 {
     Properties
     {
-        _ShallowColor("Shallow Water Color", Color) = (0.14, 0.78, 0.88, 0.82)
-        _DeepColor("Deep Water Color", Color) = (0.04, 0.34, 0.66, 0.94)
-        _DepthMaxDistance("Depth Max Distance", Range(0.5, 15.0)) = 4.5
+        _ShallowColor("Shallow Crystal Water", Color) = (0.10, 0.52, 0.58, 0.72)
+        _DeepColor("Deep Marine Ocean", Color) = (0.02, 0.16, 0.34, 0.95)
+        _DepthMaxDistance("Depth Max Distance", Range(0.5, 15.0)) = 5.5
 
-        [Header(Stylized Animated Shoreline Foam)]
-        _FoamColor("Foam Color", Color) = (0.96, 0.99, 1.0, 1.0)
-        _FoamDistance("Foam Edge Width", Range(0.1, 3.0)) = 1.15
-        _FoamSpeed("Foam Wave Speed", Range(0.1, 4.0)) = 1.35
-        _FoamNoiseScale("Foam Noise Scale", Range(0.1, 2.0)) = 0.45
+        [Header(Photorealistic Shoreline Foam)]
+        _FoamColor("Foam Color", Color) = (0.94, 0.97, 0.99, 1.0)
+        _FoamDistance("Foam Edge Width", Range(0.1, 3.0)) = 1.05
+        _FoamSpeed("Foam Wave Speed", Range(0.1, 4.0)) = 1.15
+        _FoamNoiseScale("Foam Noise Scale", Range(0.1, 2.0)) = 0.55
 
-        [Header(Surface Waves)]
-        _WaveSpeed("Wave Speed", Range(0.1, 3.0)) = 0.85
-        _WaveScale("Wave Scale", Range(0.05, 1.0)) = 0.18
-        _WaveHeight("Vertex Wave Height", Range(0.0, 0.25)) = 0.06
-        _SparkleStrength("Cel Sparkle Strength", Range(0.0, 1.0)) = 0.30
+        [Header(PBR Surface Waves and Fresnel)]
+        _WaveSpeed("Wave Speed", Range(0.1, 3.0)) = 0.80
+        _WaveScale("Wave Scale", Range(0.05, 1.0)) = 0.24
+        _WaveHeight("Vertex Wave Height", Range(0.0, 0.25)) = 0.05
+        _SparkleStrength("Sun Specular Intensity", Range(0.0, 2.0)) = 1.25
     }
 
     SubShader
@@ -38,13 +38,14 @@ Shader "Custom/CelShadedWater"
             Cull Back
 
             HLSLPROGRAM
-            #pragma target 3.5
+            #pragma target 3.0
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
@@ -77,7 +78,6 @@ Shader "Custom/CelShadedWater"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            // Fast mobile-friendly 2D value noise for stylized foam & ripples
             float hash21(float2 p)
             {
                 p = frac(p * float2(123.34, 456.21));
@@ -95,6 +95,13 @@ Shader "Custom/CelShadedWater"
                 float c = hash21(i + float2(0.0, 1.0));
                 float d = hash21(i + float2(1.0, 1.0));
                 return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+            }
+
+            float waveHeightField(float2 xz, float t)
+            {
+                float2 uvA = xz * _WaveScale + float2(t * 0.16, t * 0.09) * _WaveSpeed;
+                float2 uvB = xz * (_WaveScale * 1.85) - float2(t * 0.11, t * 0.18) * _WaveSpeed;
+                return valueNoise(uvA) * 0.62 + valueNoise(uvB) * 0.38;
             }
 
             Varyings Vert(Attributes IN)
@@ -129,33 +136,49 @@ Shader "Custom/CelShadedWater"
                 float surfaceEyeDepth = LinearEyeDepth(IN.positionCS.z, _ZBufferParams);
                 float depthDiff = clamp(sceneEyeDepth - surfaceEyeDepth, 0.0, 50.0);
 
-                // Quantized 2-step cel water gradient (shallow turquoise -> mid -> deep ocean blue)
-                half depth01 = saturate(depthDiff / max(_DepthMaxDistance, 0.01));
-                half steppedDepth = smoothstep(0.18h, 0.25h, depth01) * 0.5h + smoothstep(0.55h, 0.65h, depth01) * 0.5h;
-                half4 waterCol = lerp(_ShallowColor, _DeepColor, steppedDepth);
+                // Smooth Beer-Lambert optical water depth absorption
+                half opticalDepth = 1.0h - exp(-half(depthDiff) / max(_DepthMaxDistance * 0.45h, 0.1h));
+                half4 waterCol = lerp(_ShallowColor, _DeepColor, saturate(opticalDepth));
 
-                // Animated stylized surface ripple bands (faded softly at far ocean distances to avoid aliasing)
                 float camDist = distance(IN.positionWS, _WorldSpaceCameraPos);
-                float detailFade = 1.0 - saturate((camDist - 85.0) / 180.0);
+                float detailFade = 1.0 - saturate((camDist - 90.0) / 190.0);
                 float t = _Time.y;
-                float2 uvA = IN.positionWS.xz * _WaveScale + float2(t * 0.14, t * 0.08) * _WaveSpeed;
-                float2 uvB = IN.positionWS.xz * (_WaveScale * 1.6) - float2(t * 0.09, t * 0.15) * _WaveSpeed;
-                float nA = valueNoise(uvA);
-                float nB = valueNoise(uvB);
-                float surfacePattern = (nA + nB) * 0.5;
-                half rippleBand = step(0.66, surfacePattern) * half(detailFade);
-                waterCol.rgb = lerp(waterCol.rgb, waterCol.rgb + half3(0.10h, 0.16h, 0.18h), rippleBand * _SparkleStrength);
 
-                // Animated white shoreline foam where water meets banks/coast/rocks (only near shore)
-                float foamNoise = valueNoise(IN.positionWS.xz * _FoamNoiseScale + float2(t * 0.3, -t * 0.22));
-                float wavePulse = sin(depthDiff * 7.0 - t * _FoamSpeed * 2.5) * 0.5 + 0.5;
+                // Dual scrolling wave normal for crisp PBR specular & sky Fresnel reflection
+                float hC = waveHeightField(IN.positionWS.xz, t);
+                float hX = waveHeightField(IN.positionWS.xz + float2(0.22, 0.0), t);
+                float hZ = waveHeightField(IN.positionWS.xz + float2(0.0, 0.22), t);
+                half waveSlope = half(0.42 * detailFade);
+                half3 N = normalize(half3(half(hC - hX) * waveSlope, 1.0h, half(hC - hZ) * waveSlope));
+                half3 V = normalize(half3(_WorldSpaceCameraPos - IN.positionWS));
+
+                Light mainLight = GetMainLight();
+                half3 L = normalize(mainLight.direction);
+                half3 H = normalize(L + V);
+
+                // Physical Schlick Fresnel (F0 = 0.02 for water)
+                half NdotV = saturate(dot(N, V));
+                half fresnel = 0.02h + 0.98h * pow(1.0h - NdotV, 5.0h);
+
+                // Sky reflection gradient
+                half3 R = reflect(-V, N);
+                half3 skyRefl = lerp(half3(0.62h, 0.78h, 0.92h), half3(0.14h, 0.36h, 0.76h), saturate(R.y * 1.1h));
+                half sunGlint = pow(saturate(dot(N, H)), 180.0h) * _SparkleStrength * half(0.45 + 0.55 * detailFade);
+                half broadSpec = pow(saturate(dot(N, H)), 24.0h) * 0.22h * _SparkleStrength;
+
+                half3 surfaceRGB = lerp(waterCol.rgb, skyRefl, saturate(fresnel * 0.82h));
+                surfaceRGB += mainLight.color * (sunGlint * 1.6h + broadSpec);
+
+                // Soft organic shoreline foam where water meets banks/rocks
+                float foamNoise = valueNoise(IN.positionWS.xz * _FoamNoiseScale + float2(t * 0.28, -t * 0.20));
+                float wavePulse = sin(depthDiff * 6.5 - t * _FoamSpeed * 2.4) * 0.5 + 0.5;
                 float foamZone = (1.0 - saturate(depthDiff / max(_FoamDistance, 0.05))) * detailFade;
-                float foamEdge = step(0.32, foamZone + foamNoise * 0.28 - 0.12);
-                float foamRing = step(0.68, foamZone * 0.85 + wavePulse * 0.42) * step(0.08, foamZone);
-                half foamMask = saturate(max(foamEdge, foamRing));
+                half foamMask = saturate(smoothstep(0.32, 0.68, foamZone + foamNoise * 0.30 - 0.14) * 0.85h +
+                                         smoothstep(0.68, 0.88, foamZone * 0.85 + wavePulse * 0.38) * step(0.06, foamZone) * 0.65h);
 
-                half3 finalRGB = lerp(waterCol.rgb, _FoamColor.rgb, foamMask);
-                half finalAlpha = lerp(waterCol.a, 1.0h, foamMask);
+                half3 litFoam = _FoamColor.rgb * (mainLight.color * 0.85h + SampleSH(half3(0, 1, 0)) * 0.45h);
+                half3 finalRGB = lerp(surfaceRGB, litFoam, foamMask);
+                half finalAlpha = lerp(saturate(waterCol.a + fresnel * 0.22h), 0.96h, foamMask);
 
                 finalRGB = MixFog(finalRGB, IN.fogFactor);
                 return half4(finalRGB, finalAlpha);
@@ -163,4 +186,5 @@ Shader "Custom/CelShadedWater"
             ENDHLSL
         }
     }
+    Fallback Off
 }

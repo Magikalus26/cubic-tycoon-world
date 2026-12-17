@@ -943,21 +943,20 @@ namespace CubicTycoon
 
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", baseCol);
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", baseCol);
-            if (mat.HasProperty("_ShadowColor")) mat.SetColor("_ShadowColor", shadowCol);
-            if (mat.HasProperty("_HighlightColor")) mat.SetColor("_HighlightColor", new Color(1.14f, 1.12f, 1.05f, 1f));
-            if (mat.HasProperty("_MidtoneColor")) mat.SetColor("_MidtoneColor", new Color(0.95f, 0.95f, 0.95f, 1f));
-            if (mat.HasProperty("_OutlineColor")) mat.SetColor("_OutlineColor", new Color(0.10f, 0.10f, 0.12f, 1f));
-            if (mat.HasProperty("_OutlineWidth")) mat.SetFloat("_OutlineWidth", 0.006f);
-            if (mat.HasProperty("_BandHigh")) mat.SetFloat("_BandHigh", 0.36f);
-            if (mat.HasProperty("_BandLow")) mat.SetFloat("_BandLow", 0.04f);
-            if (mat.HasProperty("_BandSmooth")) mat.SetFloat("_BandSmooth", 0.02f);
-            if (mat.HasProperty("_SpecularStrength")) mat.SetFloat("_SpecularStrength", spec);
-            if (mat.HasProperty("_SpecularThreshold")) mat.SetFloat("_SpecularThreshold", 0.84f);
-            if (mat.HasProperty("_DetailScale")) mat.SetFloat("_DetailScale", 6.0f);
-            if (mat.HasProperty("_DetailStrength")) mat.SetFloat("_DetailStrength", detail);
-            if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", new Color(1f, 0.98f, 0.90f, 0.42f));
+            // Physical URP/Lit PBR calibration per cosmetic material family!
+            bool isMetalCosmetic = type == ResourceType.IronIngot || type == ResourceType.CopperIngot ||
+                                   type == ResourceType.SteelIngot || type == ResourceType.SteelPlate ||
+                                   type == ResourceType.TungstenIngot;
+            if (mat.HasProperty("_Metallic"))
+                mat.SetFloat("_Metallic", isMetalCosmetic ? 0.86f : (type == ResourceType.Diamond ? 0.16f : 0.0f));
+            if (mat.HasProperty("_Smoothness"))
+                mat.SetFloat("_Smoothness", isMetalCosmetic ? 0.72f : (type == ResourceType.Diamond ? 0.90f : (type == ResourceType.Wood || type == ResourceType.WoodPlank ? 0.24f : 0.20f)));
+            mat.enableInstancing = true;
             if (mat.HasProperty("_EmissionColor") && type == ResourceType.Diamond)
-                mat.SetColor("_EmissionColor", new Color(0.08f, 0.42f, 0.52f, 1f));
+            {
+                mat.SetColor("_EmissionColor", new Color(0.14f, 0.75f, 0.95f, 1f) * 1.25f);
+                mat.EnableKeyword("_EMISSION");
+            }
 
             Texture2D tex = BuildProceduralMaterialTexture(type);
             if (tex != null && mat.HasProperty("_BaseMap"))

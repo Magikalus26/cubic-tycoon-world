@@ -2,13 +2,13 @@ Shader "Custom/Foliage_WindCel"
 {
     Properties
     {
-        [MainColor] _BaseColor("Tint Color", Color) = (1, 1, 1, 1)
-        _TipBoost("Sunlit Tip Tint", Color) = (1.14, 1.12, 0.92, 1)
-        _ShadowTint("Cool Shadow Tint", Color) = (0.48, 0.62, 0.80, 1)
+        [MainColor] _BaseColor("Tint Color", Color) = (0.86, 0.92, 0.82, 1)
+        _TipBoost("Sunlit Tip Translucency", Color) = (1.08, 1.06, 0.84, 1)
+        _ShadowTint("Ground Contact AO Tint", Color) = (0.34, 0.44, 0.36, 1)
 
         [Header(GPU Vertex Wind 0ms CPU)]
-        _WindSpeed("Wind Speed", Range(0.0, 5.0)) = 2.1
-        _WindStrength("Wind Strength", Range(0.0, 0.45)) = 0.14
+        _WindSpeed("Wind Speed", Range(0.0, 5.0)) = 1.9
+        _WindStrength("Wind Strength", Range(0.0, 0.45)) = 0.13
         _WindGustScale("Wind Wave Scale", Range(0.02, 0.5)) = 0.14
 
         [Header(Smooth Distance Scale Fade)]
@@ -25,10 +25,7 @@ Shader "Custom/Foliage_WindCel"
             "Queue" = "Geometry"
         }
 
-        // Ultra-fast single-pass GPU-Instanced foliage shader:
-        // - Zero shadow caster / zero depth-only / zero outline / zero discard
-        // - Pure GPU Vertex Shader wind waves + smooth distance scale-out
-        // - Uses Blender-baked vertex colors (dark root -> bright sunlit tips)
+        // Ultra-fast single-pass GPU-Instanced PBR foliage shader (0ms CPU wind + Base Contact AO + Sun Translucency)
         Pass
         {
             Name "UniversalForward"
@@ -42,6 +39,7 @@ Shader "Custom/Foliage_WindCel"
             #pragma target 3.0
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -83,17 +81,14 @@ Shader "Custom/Foliage_WindCel"
                 UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(OUT);
 
-                // Instance root world position via URP instancing-safe TransformObjectToWorld!
                 float3 rootWS = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
                 float dist = distance(rootWS, _WorldSpaceCameraPos);
-
-                // Smooth GPU distance shrink to zero between _FadeStart and _FadeEnd (no pop-in!)
                 float fadeScale = 1.0 - saturate((dist - _FadeStart) / max(_FadeEnd - _FadeStart, 0.5));
                 float3 localPos = IN.positionOS.xyz * fadeScale;
 
                 float3 posWS = TransformObjectToWorld(localPos);
 
-                // Pure GPU Wind Sway (weighted quadratically by blade height above ground -> roots locked!)
+                // GPU Wind Sway (roots locked to terrain)
                 float heightWeight = saturate(localPos.y * 1.55);
                 heightWeight *= heightWeight;
 
@@ -105,31 +100,36 @@ Shader "Custom/Foliage_WindCel"
 
                 posWS.x += sway;
                 posWS.z += sway * 0.58;
-                posWS.y -= abs(sway) * 0.22;
+                posWS.y -= abs(sway) * 0.20;
 
                 OUT.positionCS = TransformWorldToHClip(posWS);
 
-                // Per-vertex stylized cel shading + meadow world color variation (blazing fast on A18!)
+                // Photorealistic Mobile PBR Foliage Lighting: Base Contact AO + Soft Lambert + Backlit SSS Translucency
                 half3 normalWS = normalize(TransformObjectToWorldNormal(IN.normalOS));
-                // Bias normal slightly upward so thin grass blades look soft and cohesive like Breath of the Wild / Fortnite
-                half3 softN = normalize(lerp(normalWS, half3(0.0h, 1.0h, 0.0h), 0.55h));
+                half3 softN = normalize(lerp(normalWS, half3(0.0h, 1.0h, 0.0h), 0.52h));
+                half3 viewDir = normalize(half3(_WorldSpaceCameraPos - posWS));
 
-                Light mainLight = GetMainLight();
-                half ndotl = dot(softN, mainLight.direction);
-                half litStep = smoothstep(-0.10h, 0.42h, ndotl);
-                half3 lightBand = lerp(_ShadowTint.rgb, _TipBoost.rgb, litStep) * mainLight.color + half3(0.16h, 0.20h, 0.24h);
+                float4 shadowCoord = TransformWorldToShadowCoord(posWS);
+                Light mainLight = GetMainLight(shadowCoord);
+                half3 L = normalize(mainLight.direction);
+                half shadowAtten = lerp(0.35h, 1.0h, mainLight.shadowAttenuation * mainLight.distanceAttenuation);
+                half ndotl = saturate(dot(softN, L) * 0.75h + 0.25h);
 
-                // Subtle organic world-space variation so meadows feel rich and painterly
+                // Ground-to-tip Contact AO (roots grounded naturally into soil!)
+                half tipFactor = half(saturate(localPos.y * 1.45));
+                half contactAO = lerp(0.52h, 1.0h, tipFactor);
+
+                // Subsurface backlit sunlight glow through grass blades
+                half backlit = pow(saturate(dot(viewDir, -L)), 3.0h) * tipFactor * shadowAtten * 0.32h;
                 half meadowVar = half(sin(rootWS.x * 0.045 + rootWS.z * 0.038) * 0.5 + 0.5);
-                half3 varTint = lerp(half3(0.92h, 0.98h, 0.94h), half3(1.10h, 1.05h, 0.88h), meadowVar);
+                half3 varTint = lerp(half3(0.86h, 0.94h, 0.88h), half3(1.06h, 1.02h, 0.84h), meadowVar);
 
-                // Tip sunlight glow
-                half tipFactor = half(saturate(localPos.y * 1.4));
-                half3 baseCol = IN.color.rgb * _BaseColor.rgb * varTint;
-                half3 finalCol = baseCol * lightBand;
-                finalCol += half3(0.06h, 0.08h, 0.02h) * tipFactor * litStep;
+                half3 baseCol = IN.color.rgb * _BaseColor.rgb * varTint * contactAO;
+                half3 ambient = SampleSH(softN) * contactAO;
+                half3 direct = mainLight.color * (ndotl * shadowAtten);
+                half3 sss = _TipBoost.rgb * mainLight.color * backlit;
 
-                OUT.shadedCol = finalCol;
+                OUT.shadedCol = baseCol * (direct + ambient) + baseCol * sss;
                 OUT.fogFactor = ComputeFogFactor(OUT.positionCS.z);
                 return OUT;
             }
