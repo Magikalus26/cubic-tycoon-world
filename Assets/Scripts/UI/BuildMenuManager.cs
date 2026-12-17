@@ -190,6 +190,14 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Glass, 4)
         };
 
+        // --- Stage 46 Modular Architectural Construction Tool (BuildWrench) ---
+        public static readonly List<ResourceCost> BuildWrenchCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.IronIngot, 4),
+            new ResourceCost(ResourceType.Wood, 4),
+            new ResourceCost(ResourceType.Stone, 2)
+        };
+
         public static readonly List<ResourceCost> DrawerCardCopperCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.CopperIngot, 6),
@@ -297,6 +305,9 @@ namespace CubicTycoon
         public Text laserWrenchCostText;
         public Button craftLaserWrenchButton;
         public Text craftLaserWrenchButtonLabel;
+        public Text buildWrenchCostText;
+        public Button craftBuildWrenchButton;
+        public Text craftBuildWrenchButtonLabel;
         public Text sawmillCostText;
         public Button placeSawmillButton;
         public Text placeSawmillButtonLabel;
@@ -477,6 +488,7 @@ namespace CubicTycoon
             // Tab 1 — Automatisation (LaserIO Nodes & Wrench + Create + Roost + AE2)
             if (placeLaserNodeButton != null) placeLaserNodeButton.onClick.AddListener(() => TryStartPlace(BuildableKind.LaserNode));
             if (craftLaserWrenchButton != null) craftLaserWrenchButton.onClick.AddListener(() => TryCraftLaserWrench());
+            if (craftBuildWrenchButton != null) craftBuildWrenchButton.onClick.AddListener(() => TryCraftBuildWrench());
             if (placeSawmillButton != null) placeSawmillButton.onClick.AddListener(() => TryStartPlace(BuildableKind.AutoSawmill));
             if (placeRoostSingleButton != null) placeRoostSingleButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostSingle));
             if (placeRoostBreederButton != null) placeRoostBreederButton.onClick.AddListener(() => TryStartPlace(BuildableKind.RoostBreeder));
@@ -999,6 +1011,31 @@ namespace CubicTycoon
             return true;
         }
 
+        public bool TryCraftBuildWrench()
+        {
+            ResolveReferences();
+            if (inventory == null) return false;
+            if (!inventory.HasResourcesIncludingAE(BuildWrenchCosts))
+            {
+                if (playerMining != null) playerMining.ShowExternalToast("Ressources insuffisantes !", new Color(1f, 0.35f, 0.28f));
+                ScanInventoryAndRefresh(false);
+                return false;
+            }
+            if (!inventory.ConsumeResourcesIncludingAE(BuildWrenchCosts)) return false;
+            if (!inventory.TryAddResource(ResourceType.BuildWrench, 1))
+            {
+                for (int i = 0; i < BuildWrenchCosts.Count; i++)
+                    inventory.TryAddResource(BuildWrenchCosts[i].resourceType, BuildWrenchCosts[i].amount);
+                if (playerMining != null) playerMining.ShowExternalToast("Inventaire plein ! Libérez 1 slot.", new Color(1f, 0.45f, 0.25f));
+                return false;
+            }
+            SaveSystem.RequestImmediateSave();
+            ScanInventoryAndRefresh(false);
+            if (playerMining != null)
+                playerMining.ShowExternalToast("Clé de Construction fabriquée ! Équipez-la pour bâtir sols, murs, portes & fenêtres.", new Color(0.98f, 0.80f, 0.18f));
+            return true;
+        }
+
         public bool TryCraftDrawerCard(ResourceType cardType)
         {
             ResolveReferences();
@@ -1164,6 +1201,7 @@ namespace CubicTycoon
             // Tab 1 — Automatisation (LaserIO Nodes & Wrench + Create Sawmill + Chickens/Roost + AE2)
             UpdateBuildableTile(LaserNodeCosts, laserNodeCostText, placeLaserNodeButton, placeLaserNodeButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(LaserWrenchCosts, laserWrenchCostText, craftLaserWrenchButton, craftLaserWrenchButtonLabel, "FABRIQUER");
+            UpdateBuildableTile(BuildWrenchCosts, buildWrenchCostText, craftBuildWrenchButton, craftBuildWrenchButtonLabel, "FABRIQUER");
             UpdateBuildableTile(AutoSawmillCosts, sawmillCostText, placeSawmillButton, placeSawmillButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(RoostSingleCosts, roostSingleCostText, placeRoostSingleButton, placeRoostSingleButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(RoostBreederCosts, roostBreederCostText, placeRoostBreederButton, placeRoostBreederButtonLabel, "CONSTRUIRE");

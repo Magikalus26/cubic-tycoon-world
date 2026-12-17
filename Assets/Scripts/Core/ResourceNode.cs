@@ -96,7 +96,9 @@ namespace CubicTycoon
         // Stage 43 Hydraulic System (WaterPump, WaterChicken & WaterCell)
         WaterCell,
         ChickenWater,
-        Building_WaterPump
+        Building_WaterPump,
+        // Stage 46 Modular Architectural Construction Tool (BuildWrench)
+        BuildWrench
     }
 
     /// <summary>
@@ -649,6 +651,7 @@ namespace CubicTycoon
                 case ResourceType.Building_LaserNode:         return "Nœud Laser";
                 case ResourceType.Building_LaserAdvancedNode: return "Nœud Laser Avancé";
                 case ResourceType.LaserWrench:                return "Clé Laser";
+                case ResourceType.BuildWrench:                return "Clé de Construction";
                 case ResourceType.Building_ChickenIncubator:  return "Couveuse à Poules";
                 case ResourceType.Building_ChickenBreeder:    return "Nid de Reproduction";
                 default:                          return "Ressource";

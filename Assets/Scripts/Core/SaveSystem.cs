@@ -69,6 +69,17 @@ namespace CubicTycoon
         }
 
         [Serializable]
+        public class SavedModularPieceData
+        {
+            public int pieceKind;
+            public float posX;
+            public float posY;
+            public float posZ;
+            public float rotY;
+            public bool isDoorOpen;
+        }
+
+        [Serializable]
         public class WorldSaveData
         {
             public int version = 4;
@@ -84,6 +95,7 @@ namespace CubicTycoon
             public List<SealedDrawerData> sealedDrawers = new List<SealedDrawerData>();
             public List<SavedSlotData> inventorySlots = new List<SavedSlotData>();
             public List<SavedBuildingData> buildings = new List<SavedBuildingData>();
+            public List<SavedModularPieceData> modularPieces = new List<SavedModularPieceData>();
             public List<SavedDepletedOreData> depletedTungstenVeins = new List<SavedDepletedOreData>();
             public bool tungstenMountainPassMigrated;
         }
@@ -133,6 +145,9 @@ namespace CubicTycoon
         public GameObject cardAssemblerPrefab;
         public GameObject smeltingFactoryPrefab;
         public GameObject waterPumpPrefab;
+
+        [Header("Modular Architectural Prefabs (0:FloorWood, 1:FloorStone, 2:WallWood, 3:WallStone, 4:DoorFrame, 5:Door, 6:WindowFrame)")]
+        public GameObject[] modularPiecePrefabs;
 
         [Header("Manual Save & Reset UI")]
         public Button saveButton;
@@ -720,6 +735,24 @@ namespace CubicTycoon
             data.sealedDrawers = SealedDrawerRegistry.ExportAll();
             data.tungstenMountainPassMigrated = true;
 
+            // Save all placed Modular Architectural Pieces (Floors, Walls, DoorFrames, Interactive Doors + Open state, Windows)
+            var modList = ModularBuildingPiece.ActivePieces;
+            for (int i = 0; i < modList.Count; i++)
+            {
+                var mp = modList[i];
+                if (mp == null) continue;
+                Vector3 p = mp.transform.position;
+                data.modularPieces.Add(new SavedModularPieceData
+                {
+                    pieceKind = (int)mp.pieceKind,
+                    posX = p.x,
+                    posY = p.y,
+                    posZ = p.z,
+                    rotY = mp.transform.eulerAngles.y,
+                    isDoorOpen = mp.IsDoorOpen
+                });
+            }
+
             // Persist currently mined/respawning Tungsten ore veins so respawn state survives reloads!
             var allOreNodes = FindObjectsByType<ResourceNode>();
             for (int i = 0; i < allOreNodes.Length; i++)
@@ -1094,6 +1127,23 @@ namespace CubicTycoon
                 }
             }
 
+            // Restore all Modular Architectural Pieces (Floors, Walls, Doors + Open State, Windows)
+            if (data.modularPieces != null && modularPiecePrefabs != null && modularPiecePrefabs.Length > 0)
+            {
+                for (int i = 0; i < data.modularPieces.Count; i++)
+                {
+                    var mp = data.modularPieces[i];
+                    if (mp.pieceKind < 0 || mp.pieceKind >= modularPiecePrefabs.Length) continue;
+                    var pf = modularPiecePrefabs[mp.pieceKind];
+                    if (pf == null) continue;
+                    var go = Instantiate(pf, new Vector3(mp.posX, mp.posY, mp.posZ), Quaternion.Euler(0f, mp.rotY, 0f));
+                    go.name = $"Modular_{(ModularPieceKind)mp.pieceKind}_Saved";
+                    var comp = go.GetComponent<ModularBuildingPiece>();
+                    if (comp != null && comp.IsDoor)
+                        comp.SetDoorOpen(mp.isDoorOpen, playSound: false, save: false);
+                }
+            }
+
             Physics.SyncTransforms();
             // Resolve every LaserNode host container AFTER all machines/chests/Drawers are spawned & restore laser beams!
             foreach (var ln in FindObjectsByType<LaserNode>())
@@ -1271,6 +1321,13 @@ namespace CubicTycoon
                 if (mb == null) continue;
                 mb.gameObject.SetActive(false);
                 Destroy(mb.gameObject);
+            }
+
+            foreach (var mp in FindObjectsByType<ModularBuildingPiece>())
+            {
+                if (mp == null) continue;
+                mp.gameObject.SetActive(false);
+                Destroy(mp.gameObject);
             }
         }
     }

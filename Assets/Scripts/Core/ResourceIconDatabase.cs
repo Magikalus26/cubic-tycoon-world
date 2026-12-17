@@ -103,6 +103,15 @@ namespace CubicTycoon
         public Sprite waterPumpIcon;
         public Sprite waterChickenIcon;
         public Sprite waterCellIcon;
+        [Header("Modular Construction BuildWrench (Nano Banana 3)")]
+        public Sprite buildWrenchIcon;
+        public Sprite floorWoodIcon;
+        public Sprite floorStoneIcon;
+        public Sprite wallWoodIcon;
+        public Sprite wallStoneIcon;
+        public Sprite doorFrameIcon;
+        public Sprite doorIcon;
+        public Sprite windowFrameIcon;
 
         public static ResourceIconDatabase FindOrGet()
         {
@@ -171,6 +180,22 @@ namespace CubicTycoon
             Map(ResourceType.WaterCell,                  waterCellIcon);
             Map(ResourceType.ChickenWater,               waterChickenIcon);
             Map(ResourceType.Building_WaterPump,         waterPumpIcon);
+            Map(ResourceType.BuildWrench,                buildWrenchIcon);
+        }
+
+        public Sprite GetModularPieceIcon(ModularPieceKind kind)
+        {
+            switch (kind)
+            {
+                case ModularPieceKind.FloorWood:   return floorWoodIcon;
+                case ModularPieceKind.FloorStone:  return floorStoneIcon;
+                case ModularPieceKind.WallWood:    return wallWoodIcon;
+                case ModularPieceKind.WallStone:   return wallStoneIcon;
+                case ModularPieceKind.DoorFrame:   return doorFrameIcon;
+                case ModularPieceKind.Door:        return doorIcon;
+                case ModularPieceKind.WindowFrame: return windowFrameIcon;
+                default:                           return buildWrenchIcon;
+            }
         }
 
         public Sprite GetSprite(ResourceType type)

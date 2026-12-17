@@ -165,6 +165,7 @@ namespace CubicTycoon
         private CardAssembler _currentCardAssembler;
         private SmeltingFactory _currentSmeltingFactory;
         private WaterPump _currentWaterPump;
+        private ModularBuildingPiece _currentModularDoor;
         private DismantleableBuilding _currentDismantle;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
@@ -255,6 +256,12 @@ namespace CubicTycoon
                    inventory.TryGetHeldItem(out ResourceType held) && held == ResourceType.LaserWrench;
         }
 
+        public bool IsHoldingBuildWrench()
+        {
+            return inventory != null && !inventory.IsPickaxeEquipped &&
+                   inventory.TryGetHeldItem(out ResourceType held) && held == ResourceType.BuildWrench;
+        }
+
         public void RefreshHeldItemVisual()
         {
             ResourceType cardType = ResourceType.Wood;
@@ -262,8 +269,9 @@ namespace CubicTycoon
             ResourceType heldItem = ResourceType.Wood;
             bool hasHeld = inventory != null && !inventory.IsPickaxeEquipped && inventory.TryGetHeldItem(out heldItem);
             bool holdingWrench = !holdingCard && hasHeld && heldItem == ResourceType.LaserWrench;
-            bool holdingChicken = !holdingCard && !holdingWrench && hasHeld && ResourceNode.IsChicken(heldItem);
-            bool showPickaxe = !holdingCard && !holdingChicken && !holdingWrench && (inventory == null || inventory.IsPickaxeEquipped);
+            bool holdingBuildWrench = !holdingCard && hasHeld && heldItem == ResourceType.BuildWrench;
+            bool holdingChicken = !holdingCard && !holdingWrench && !holdingBuildWrench && hasHeld && ResourceNode.IsChicken(heldItem);
+            bool showPickaxe = !holdingCard && !holdingChicken && !holdingWrench && !holdingBuildWrench && (inventory == null || inventory.IsPickaxeEquipped);
 
             if (pickaxeRoot != null)
                 pickaxeRoot.gameObject.SetActive(showPickaxe);
@@ -473,6 +481,8 @@ namespace CubicTycoon
                     if (sf != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentSmeltingFactory = sf; RecordDismantleHit(sf.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     WaterPump wp = col.GetComponentInParent<WaterPump>() ?? col.GetComponentInChildren<WaterPump>();
                     if (wp != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentWaterPump = wp; RecordDismantleHit(wp.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    ModularBuildingPiece mp = col.GetComponentInParent<ModularBuildingPiece>() ?? col.GetComponentInChildren<ModularBuildingPiece>();
+                    if (mp != null && mp.IsDoor) { bestInteractDist = d; ClearInteractiveTargets(); _currentModularDoor = mp; RecordDismantleHit(mp.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     DismantleableBuilding db = col.GetComponentInParent<DismantleableBuilding>() ?? col.GetComponentInChildren<DismantleableBuilding>();
                     if (db != null && !db.IsDismantled) { bestInteractDist = d; ClearInteractiveTargets(); _currentDismantle = db; _resolvedHitPoint = d > 0.001f ? _sphereHits[i].point : col.ClosestPoint(camPos); _resolvedHitNormal = d > 0.001f ? _sphereHits[i].normal : -camFwd; _hasValidHit = true; }
                 }
@@ -730,6 +740,11 @@ namespace CubicTycoon
                         if (targetNameText != null) targetNameText.text = _currentWaterPump.GetInteractionPrompt();
                         if (targetHealthFill != null) targetHealthFill.fillAmount = _currentWaterPump.PumpProgressNormalized;
                     }
+                    else if (_currentModularDoor != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentModularDoor.GetDoorInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentModularDoor.IsDoorOpen ? 1f : 0.35f;
+                    }
                     else if (_currentWoodCutter != null)
                     {
                         if (targetNameText != null) targetNameText.text = _currentWoodCutter.GetInteractionPrompt();
@@ -820,6 +835,7 @@ namespace CubicTycoon
             if (_currentCardAssembler != null)     { shortLabel = "ASSEMBLEUR\nCARTES"; accentColor = cyan; return true; }
             if (_currentSmeltingFactory != null)   { shortLabel = "FONDERIE\n5 SLOTS"; accentColor = warm; return true; }
             if (_currentWaterPump != null)         { shortLabel = "POMPE\nÀ EAU"; accentColor = cyan; return true; }
+            if (_currentModularDoor != null)       { shortLabel = _currentModularDoor.IsDoorOpen ? "FERMER\nPORTE" : "OUVRIR\nPORTE"; accentColor = gold; return true; }
             if (_currentRoostCollector != null) { shortLabel = "COLLECTEUR"; accentColor = gold; return true; }
             if (_currentGenerator != null)      { shortLabel = "GÉNÉRATEUR"; accentColor = gold; return true; }
             if (_currentAEController != null)   { shortLabel = "CONTRÔLEUR\nAE2"; accentColor = cyan; return true; }
@@ -842,7 +858,7 @@ namespace CubicTycoon
             _currentAEExportBus != null || _currentAEImportBus != null || _currentAEInterface != null ||
             _currentCoalFurnace != null || _currentWoodCutter != null || _currentStoneCutter != null ||
             _currentChickenIncubator != null || _currentChickenBreeder != null || _currentDrawer != null ||
-            _currentCardAssembler != null || _currentSmeltingFactory != null || _currentWaterPump != null;
+            _currentCardAssembler != null || _currentSmeltingFactory != null || _currentWaterPump != null || _currentModularDoor != null;
 
         private void ClearInteractiveTargets()
         {
@@ -871,6 +887,7 @@ namespace CubicTycoon
             _currentCardAssembler = null;
             _currentSmeltingFactory = null;
             _currentWaterPump = null;
+            _currentModularDoor = null;
             _currentDismantle = null;
         }
 
@@ -909,6 +926,7 @@ namespace CubicTycoon
             if (_currentCardAssembler != null) return _currentCardAssembler.gameObject;
             if (_currentSmeltingFactory != null) return _currentSmeltingFactory.gameObject;
             if (_currentWaterPump != null) return _currentWaterPump.gameObject;
+            if (_currentModularDoor != null) return _currentModularDoor.gameObject;
             return null;
         }
 
@@ -1047,6 +1065,10 @@ namespace CubicTycoon
                 OpenCurrentInteractiveTarget();
                 return;
             }
+
+            // BuildWrench owns Left-Click drag stretching (suppress pickaxe swing while held!)
+            if (IsHoldingBuildWrench())
+                return;
 
             // 2. Keyboard F key (tap or hold -> auto-chains every 0.45s)
             if (kb != null && (kb.fKey.wasPressedThisFrame || kb.fKey.isPressed))
@@ -1382,6 +1404,12 @@ namespace CubicTycoon
             if (_currentWaterPump != null)
             {
                 FactoryMachinesUIManager.EnsureInstance().OpenWaterPump(_currentWaterPump);
+                return true;
+            }
+            if (_currentModularDoor != null)
+            {
+                _currentModularDoor.ToggleDoor(save: true);
+                _cooldownTimer = 0.25f;
                 return true;
             }
             if (_currentStation != null) return InteractWithCurrentStation();

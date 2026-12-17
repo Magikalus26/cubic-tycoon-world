@@ -274,6 +274,7 @@ namespace CubicTycoon
             var extractedCells = new List<StorageCellData>(8);
             var storageChest = GetComponent<StorageChest>();
             var sealedDrawer = GetComponent<StorageDrawer>();
+            var modularPiece = GetComponent<ModularBuildingPiece>();
             ExtractAllStoredContents(extractedStacks, extractedCells, aeBay);
 
             if (aeBay != null && AENetworkManager.Instance != null)
@@ -285,7 +286,19 @@ namespace CubicTycoon
             //    ALWAYS lands in inventory when at least 1 slot is free (or drops visibly right in front of the player if full).
             //    StorageDrawer keeps its strict sealed Option-1 recovery (zero ground item dumps!).
             bool buildingDroppedOnGround = false;
-            if (sealedDrawer != null)
+            if (modularPiece != null)
+            {
+                var refund = ModularBuildingPiece.GetPieceCosts(modularPiece.pieceKind);
+                for (int r = 0; r < refund.Count; r++)
+                {
+                    int fit = inv != null ? inv.TryAddResourcePartial(refund[r].resourceType, refund[r].amount) : 0;
+                    int rem = refund[r].amount - fit;
+                    if (rem > 0) SpawnFallbackOrMinerDrop(miner, inv, origin, refund[r].resourceType, rem, null, inFrontOfPlayer: true);
+                }
+                if (miner != null)
+                    miner.ShowExternalToast($"{ModularBuildingPiece.GetDisplayName(modularPiece.pieceKind)} démonté (matériaux récupérés)", new Color(0.95f, 0.82f, 0.28f));
+            }
+            else if (sealedDrawer != null)
             {
                 string sealedUuid = SealedDrawerRegistry.RegisterFromDrawer(sealedDrawer);
                 sealedDrawer.RestoreState(false, ResourceType.Wood, 0, false, ResourceType.DrawerCardCopper, false, ResourceType.Stone, false, ResourceType.Stone);
