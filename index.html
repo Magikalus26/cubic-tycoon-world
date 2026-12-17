@@ -110,7 +110,7 @@
     <div id="loading-pct">0%</div>
     <div id="error-box"></div>
   </div>
-  <script src="docs/Build/docs.loader.js?v=70"></script>
+  <script src="docs/Build/docs.loader.js?v=71"></script>
   <script>
     const canvas = document.querySelector("#unity-canvas");
     const overlay = document.querySelector("#loading-overlay");
@@ -118,17 +118,31 @@
     const pctLabel = document.querySelector("#loading-pct");
     const errBox = document.querySelector("#error-box");
 
+    function showError(msg) {
+      if (overlay && overlay.parentNode) {
+        overlay.classList.remove("hidden");
+      }
+      if (errBox) {
+        errBox.style.display = "block";
+        errBox.textContent = msg;
+      }
+    }
+
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      showError("Contexte graphique WebGL interrompu par le navigateur. Fermez puis rouvrez cet onglet (ou rechargez la page).");
+    }, false);
 
     createUnityInstance(canvas, {
       arguments: [],
-      dataUrl: "docs/Build/docs.data.unityweb?v=70",
-      frameworkUrl: "docs/Build/docs.framework.js.unityweb?v=70",
-      codeUrl: "docs/Build/docs.wasm.unityweb?v=70",
+      dataUrl: "docs/Build/docs.data.unityweb?v=71",
+      frameworkUrl: "docs/Build/docs.framework.js.unityweb?v=71",
+      codeUrl: "docs/Build/docs.wasm.unityweb?v=71",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Magikalus26",
       productName: "Cubic Tycoon World",
-      productVersion: "0.70.0",
+      productVersion: "0.71.0",
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2.0)
     }, (progress) => {
       const pct = Math.round(progress * 100);
@@ -136,10 +150,14 @@
       pctLabel.textContent = pct + "%";
     }).then(() => {
       overlay.classList.add("hidden");
-      setTimeout(() => overlay.remove(), 400);
+      setTimeout(() => { if (overlay && overlay.parentNode) overlay.remove(); }, 400);
     }).catch((message) => {
-      errBox.style.display = "block";
-      errBox.textContent = "Erreur chargement WebGL : " + message;
+      const msgStr = String(message || "");
+      if (msgStr.toLowerCase().includes("does not support webgl")) {
+        showError("WebGL temporairement bloqué par le navigateur sur cet onglet. Fermez cet onglet et rouvrez le lien dans un nouvel onglet (ou redémarrez Chrome).");
+      } else {
+        showError("Erreur chargement WebGL : " + msgStr);
+      }
     });
   </script>
 </body>

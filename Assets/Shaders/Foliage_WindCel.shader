@@ -39,7 +39,6 @@ Shader "Custom/Foliage_WindCel"
             #pragma target 3.0
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -109,10 +108,8 @@ Shader "Custom/Foliage_WindCel"
                 half3 softN = normalize(lerp(normalWS, half3(0.0h, 1.0h, 0.0h), 0.52h));
                 half3 viewDir = normalize(half3(_WorldSpaceCameraPos - posWS));
 
-                float4 shadowCoord = TransformWorldToShadowCoord(posWS);
-                Light mainLight = GetMainLight(shadowCoord);
+                Light mainLight = GetMainLight();
                 half3 L = normalize(mainLight.direction);
-                half shadowAtten = lerp(0.35h, 1.0h, mainLight.shadowAttenuation * mainLight.distanceAttenuation);
                 half ndotl = saturate(dot(softN, L) * 0.75h + 0.25h);
 
                 // Ground-to-tip Contact AO (roots grounded naturally into soil!)
@@ -120,13 +117,13 @@ Shader "Custom/Foliage_WindCel"
                 half contactAO = lerp(0.52h, 1.0h, tipFactor);
 
                 // Subsurface backlit sunlight glow through grass blades
-                half backlit = pow(saturate(dot(viewDir, -L)), 3.0h) * tipFactor * shadowAtten * 0.32h;
+                half backlit = pow(saturate(dot(viewDir, -L)), 3.0h) * tipFactor * 0.32h;
                 half meadowVar = half(sin(rootWS.x * 0.045 + rootWS.z * 0.038) * 0.5 + 0.5);
                 half3 varTint = lerp(half3(0.86h, 0.94h, 0.88h), half3(1.06h, 1.02h, 0.84h), meadowVar);
 
                 half3 baseCol = IN.color.rgb * _BaseColor.rgb * varTint * contactAO;
                 half3 ambient = SampleSH(softN) * contactAO;
-                half3 direct = mainLight.color * (ndotl * shadowAtten);
+                half3 direct = mainLight.color * ndotl;
                 half3 sss = _TipBoost.rgb * mainLight.color * backlit;
 
                 OUT.shadedCol = baseCol * (direct + ambient) + baseCol * sss;

@@ -35,7 +35,7 @@ RenderSettings:
   m_DefaultReflectionMode: 1
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
-  m_ReflectionIntensity: 1.25
+  m_ReflectionIntensity: 1.2
   m_CustomReflection: {fileID: 8900000, guid: 92c880b4d4187bf448b5310a54b5d337, type: 2}
   m_Sun: {fileID: 2107716687}
   m_UseRadianceAmbientProbe: 0
@@ -12198,8 +12198,8 @@ Camera:
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
   m_TargetEye: 3
-  m_HDR: 1
-  m_AllowMSAA: 1
+  m_HDR: 0
+  m_AllowMSAA: 0
   m_AllowDynamicResolution: 0
   m_ForceIntoRT: 0
   m_OcclusionCulling: 1
@@ -50959,10 +50959,10 @@ ReflectionProbe:
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 0
-  m_IntensityMultiplier: 1.25
+  m_IntensityMultiplier: 1.2
   m_ExposureValue: 0
   m_BlendDistance: 1
-  m_HDR: 1
+  m_HDR: 0
   m_BoxProjection: 0
   m_RenderDynamicObjects: 0
   m_UseOcclusionCulling: 1
