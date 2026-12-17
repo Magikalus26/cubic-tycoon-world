@@ -369,29 +369,63 @@ namespace CubicTycoon
                 if (srcNode == null || !srcNode.isActiveAndEnabled || srcNode.mode != LaserNodeMode.Extract)
                     continue;
 
-                if (srcNode.HostContainer == null)
+                if (srcNode.HostContainer == null && srcNode.HostEnergyContainer == null)
                     srcNode.ResolveHostContainer();
                 IItemContainer src = srcNode.HostContainer;
-                if (src == null) continue;
+                IEnergyContainer srcEnergy = srcNode.HostEnergyContainer;
+                if (src == null && srcEnergy == null) continue;
 
                 // Find all Insert nodes reachable via connected laser beams (supports Neutral relays!)
                 FindReachableInsertNodes(srcNode);
                 if (_reachableInserts.Count == 0) continue;
 
-                int budget = srcNode.ItemsPerTick;
-                for (int t = 0; t < _reachableInserts.Count && budget > 0; t++)
+                // 1. Transfer FE Energy along laser beams (PowerGenerator -> ElectricFurnace / OreCrusher / WaterPump)
+                if (srcEnergy != null && srcEnergy.CanExtractEnergy)
                 {
-                    LaserNode dstNode = _reachableInserts[t];
-                    if (dstNode == null || !dstNode.isActiveAndEnabled) continue;
-                    if (dstNode.HostContainer == null) dstNode.ResolveHostContainer();
-                    IItemContainer dst = dstNode.HostContainer;
-                    if (dst == null || ReferenceEquals(dst, src)) continue;
-
-                    int moved = TransferItems(src, dst, budget);
-                    if (moved > 0)
+                    float feBudget = srcNode.isAdvancedNode ? 240f : 120f;
+                    for (int t = 0; t < _reachableInserts.Count && feBudget > 0.5f && srcEnergy.CanExtractEnergy; t++)
                     {
-                        budget -= moved;
-                        SpawnPulseAlongPath(dstNode);
+                        LaserNode dstNode = _reachableInserts[t];
+                        if (dstNode == null || !dstNode.isActiveAndEnabled) continue;
+                        if (dstNode.HostContainer == null && dstNode.HostEnergyContainer == null) dstNode.ResolveHostContainer();
+                        IEnergyContainer dstEnergy = dstNode.HostEnergyContainer;
+                        if (dstEnergy == null || ReferenceEquals(dstEnergy, srcEnergy) || !dstEnergy.CanReceiveEnergy) continue;
+
+                        float room = Mathf.Max(0f, dstEnergy.EnergyCapacity - dstEnergy.EnergyStored);
+                        float want = Mathf.Min(feBudget, room);
+                        if (want <= 0.1f) continue;
+
+                        float pulled = srcEnergy.ExtractEnergy(want);
+                        if (pulled > 0f)
+                        {
+                            float accepted = dstEnergy.ReceiveEnergy(pulled);
+                            if (accepted > 0f)
+                            {
+                                feBudget -= accepted;
+                                SpawnPulseAlongPath(dstNode);
+                            }
+                        }
+                    }
+                }
+
+                // 2. Transfer Items along laser beams
+                if (src != null)
+                {
+                    int budget = srcNode.ItemsPerTick;
+                    for (int t = 0; t < _reachableInserts.Count && budget > 0; t++)
+                    {
+                        LaserNode dstNode = _reachableInserts[t];
+                        if (dstNode == null || !dstNode.isActiveAndEnabled) continue;
+                        if (dstNode.HostContainer == null && dstNode.HostEnergyContainer == null) dstNode.ResolveHostContainer();
+                        IItemContainer dst = dstNode.HostContainer;
+                        if (dst == null || ReferenceEquals(dst, src)) continue;
+
+                        int moved = TransferItems(src, dst, budget);
+                        if (moved > 0)
+                        {
+                            budget -= moved;
+                            SpawnPulseAlongPath(dstNode);
+                        }
                     }
                 }
             }

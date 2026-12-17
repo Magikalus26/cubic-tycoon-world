@@ -49,6 +49,7 @@ namespace CubicTycoon
         public GameObject selectionHaloObj;
 
         public IItemContainer HostContainer { get; private set; }
+        public IEnergyContainer HostEnergyContainer { get; private set; }
         public string HostDisplayName { get; private set; } = "Relais";
         public bool IsSelectedAsPointA { get; private set; }
         public int ItemsPerTick => isAdvancedNode ? 8 : 2;
@@ -187,21 +188,25 @@ namespace CubicTycoon
         public IItemContainer ResolveHostContainer()
         {
             HostContainer = null;
+            HostEnergyContainer = null;
             HostDisplayName = "Relais";
 
             // 1. Check parent hierarchy first
             var parentContainer = GetComponentInParent<IItemContainer>();
-            if (parentContainer != null)
+            var parentEnergy = GetComponentInParent<IEnergyContainer>();
+            if (parentContainer != null || parentEnergy != null)
             {
-                BindHost(parentContainer, (parentContainer as Component)?.gameObject);
+                GameObject hostGo = (parentContainer as Component)?.gameObject ?? (parentEnergy as Component)?.gameObject;
+                BindHost(parentContainer, parentEnergy, hostGo);
                 return HostContainer;
             }
 
-            // 2. Probe behind the mounting base (-transform.up) for any Chest or Machine
+            // 2. Probe behind the mounting base (-transform.up) for any Chest, Machine, or PowerGenerator
             Vector3 probeCenter = transform.position - transform.up * 0.24f;
             int count = Physics.OverlapSphereNonAlloc(probeCenter, 0.34f, _hostHits, ~0, QueryTriggerInteraction.Collide);
             float bestDist = float.MaxValue;
             IItemContainer bestContainer = null;
+            IEnergyContainer bestEnergy = null;
             GameObject bestGo = null;
 
             for (int i = 0; i < count; i++)
@@ -209,25 +214,28 @@ namespace CubicTycoon
                 Collider c = _hostHits[i];
                 if (c == null || c.transform.IsChildOf(transform)) continue;
                 var ic = c.GetComponentInParent<IItemContainer>() ?? c.GetComponentInChildren<IItemContainer>();
-                if (ic == null) continue;
+                var ec = c.GetComponentInParent<IEnergyContainer>() ?? c.GetComponentInChildren<IEnergyContainer>();
+                if (ic == null && ec == null) continue;
                 float d = Vector3.SqrMagnitude(c.ClosestPoint(probeCenter) - probeCenter);
                 if (d < bestDist)
                 {
                     bestDist = d;
                     bestContainer = ic;
-                    bestGo = (ic as Component)?.gameObject;
+                    bestEnergy = ec;
+                    bestGo = (ic as Component)?.gameObject ?? (ec as Component)?.gameObject;
                 }
             }
 
-            if (bestContainer != null)
-                BindHost(bestContainer, bestGo);
+            if (bestContainer != null || bestEnergy != null)
+                BindHost(bestContainer, bestEnergy, bestGo);
 
             return HostContainer;
         }
 
-        private void BindHost(IItemContainer container, GameObject hostGo)
+        private void BindHost(IItemContainer container, IEnergyContainer energy, GameObject hostGo)
         {
             HostContainer = container;
+            HostEnergyContainer = energy;
             if (hostGo == null) { HostDisplayName = "Machine"; return; }
             if (hostGo.GetComponent<StorageChest>() != null)      HostDisplayName = "Coffre";
             else if (hostGo.GetComponent<StorageDrawer>() is StorageDrawer dr) HostDisplayName = dr.GetMachineDisplayName();

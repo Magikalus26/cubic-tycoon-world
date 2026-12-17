@@ -3,17 +3,25 @@ using UnityEngine;
 
 namespace CubicTycoon
 {
+    public enum FurnacePowerSource
+    {
+        None = 0,
+        InternalCoal = 1,
+        External = 2
+    }
+
     /// <summary>
     /// Industrial Electric Furnace (cost: 20 Stone + 15 Copper + 10 Iron):
-    /// Consumes 20 FE/t for 3.0 seconds (15 ticks at 5 Hz = 300 FE) per ingot:
-    /// - 1 Copper -> 1 CopperIngot
-    /// - 1 Iron -> 1 IronIngot
-    /// - 1 IronIngot + 1 Coal (secondary slot) -> 1 SteelIngot
-    /// Integrates seamlessly with Pipe_Energy (FE input) & Pipe_Item (ore/coal input, ingot output).
+    /// Consumes 20 FE/t while smelting (RawCopper, RawIron, RawTungsten, Sand, Dusts, IronIngot+Coal->SteelIngot).
+    /// Dual power priority (ZERO conflict):
+    /// 1) External energy (Laser_Node linked to a Generator, adjacent PowerGenerator, or active factory PowerGenerator grid) recharges FE first.
+    /// 2) Internal Coal slot (SecondaryCoalCount) automatically burns 1 Coal -> +500 FE whenever FE needs recharging and no external feed is active!
     /// </summary>
     public class ElectricFurnace : MonoBehaviour, IFactoryTickable, IEnergyContainer, IItemContainer
     {
         public const float FE_PER_TICK = 20f;
+        public const float INTERNAL_COAL_FE = 500f; // 1 Coal = 500 FE (exact charge for 1 full 5.0s TungstenIngot smelt!)
+        public const float EXTERNAL_PULL_PER_TICK = 60f;
         public const float SMELT_DURATION = 3.0f; // 15 ticks at 5 Hz
         public const float SAND_SMELT_DURATION = 1.5f; // Fast glass smelting (1.5s)
         public const float TUNGSTEN_SMELT_DURATION = 5.0f; // High-temperature tungsten smelting (5.0s = 25 ticks)
@@ -25,6 +33,10 @@ namespace CubicTycoon
         public float EnergyCapacity => energyCapacity;
         public bool CanReceiveEnergy => EnergyStored < energyCapacity - 0.01f;
         public bool CanExtractEnergy => false;
+
+        public FurnacePowerSource ActivePowerSource { get; private set; } = FurnacePowerSource.None;
+        private float _externalFeedTimer;
+        private float _internalCoalTimer;
 
         public bool HasInput => InputCount > 0;
         public ResourceType InputType { get; private set; } = ResourceType.RawCopper;
@@ -65,11 +77,33 @@ namespace CubicTycoon
             FactoryTickManager.Unregister(this);
         }
 
+        public string GetPowerStatusLabel(out bool isPowered)
+        {
+            if (_externalFeedTimer > 0.01f)
+            {
+                isPowered = true;
+                return "ALIMENTÉ EXTERNE";
+            }
+            if (_internalCoalTimer > 0.01f || (SecondaryCoalCount > 0 && EnergyStored >= FE_PER_TICK))
+            {
+                isPowered = true;
+                return "CHARBON ACTIF";
+            }
+            if (EnergyStored >= FE_PER_TICK)
+            {
+                isPowered = true;
+                return ActivePowerSource == FurnacePowerSource.InternalCoal ? "CHARBON ACTIF" : "ALIMENTÉ EXTERNE";
+            }
+            isPowered = false;
+            return "ÉNERGIE MANQUANTE";
+        }
+
         public string GetInteractionPrompt()
         {
             int fe = Mathf.RoundToInt(EnergyStored);
             int pct = Mathf.RoundToInt(SmeltProgressNormalized * 100f);
-            return $"Four à Énergie ({fe}/{energyCapacity:0} FE • {pct}%) [F / Clic]";
+            string pwr = GetPowerStatusLabel(out _);
+            return $"Four à Énergie ({fe}/{energyCapacity:0} FE • {pwr} • {pct}%) [F / Clic]";
         }
 
         public static bool CanAcceptPrimaryInput(ResourceType type)
@@ -120,38 +154,101 @@ namespace CubicTycoon
 
         public void OnFactoryTick(float tickDelta)
         {
+            bool changed = false;
+
+            if (_externalFeedTimer > 0f) _externalFeedTimer = Mathf.Max(0f, _externalFeedTimer - tickDelta);
+            if (_internalCoalTimer > 0f) _internalCoalTimer = Mathf.Max(0f, _internalCoalTimer - tickDelta);
+
+            // 1. PRIORITY 1 — External Energy (Laser_Node push + adjacent PowerGenerator push + active PowerGenerator pool)
+            bool receivedExternal = _externalFeedTimer > 0.01f;
+            if (EnergyStored < energyCapacity - 0.5f)
+            {
+                float need = Mathf.Min(energyCapacity - EnergyStored, EXTERNAL_PULL_PER_TICK);
+                var gens = PowerGenerator.ActiveGenerators;
+                for (int i = 0; i < gens.Count && need > 0.01f; i++)
+                {
+                    var g = gens[i];
+                    if (g == null || !g.CanExtractEnergy) continue;
+                    float pulled = g.ExtractEnergy(need);
+                    if (pulled > 0f)
+                    {
+                        EnergyStored = Mathf.Min(energyCapacity, EnergyStored + pulled);
+                        need -= pulled;
+                        receivedExternal = true;
+                        _externalFeedTimer = 0.85f;
+                        ActivePowerSource = FurnacePowerSource.External;
+                        changed = true;
+                    }
+                }
+            }
+
+            // 2. PRIORITY 2 — Internal Coal Fuel (takes over seamlessly whenever external power is absent/insufficient!)
+            if (SecondaryCoalCount > 0 && EnergyStored < energyCapacity - 0.5f)
+            {
+                bool shouldBurnCoal = EnergyStored < FE_PER_TICK ||
+                                      (!receivedExternal && EnergyStored <= energyCapacity - INTERNAL_COAL_FE + 0.5f);
+                // If smelting IronIngot -> SteelIngot with only 1 Coal left and enough FE already, keep that Coal for the alloy!
+                bool reserveLastCoalForSteel = HasInput && InputType == ResourceType.IronIngot && SecondaryCoalCount == 1 && EnergyStored >= FE_PER_TICK;
+                if (shouldBurnCoal && !reserveLastCoalForSteel)
+                {
+                    SecondaryCoalCount--;
+                    EnergyStored = Mathf.Min(energyCapacity, EnergyStored + INTERNAL_COAL_FE);
+                    _internalCoalTimer = 2.5f;
+                    ActivePowerSource = FurnacePowerSource.InternalCoal;
+                    SaveSystem.RequestImmediateSave();
+                    changed = true;
+                }
+            }
+
+            // Update active power source status accurately
+            if (_externalFeedTimer > 0.01f)
+                ActivePowerSource = FurnacePowerSource.External;
+            else if (_internalCoalTimer > 0.01f)
+                ActivePowerSource = FurnacePowerSource.InternalCoal;
+            else if (EnergyStored < FE_PER_TICK)
+                ActivePowerSource = FurnacePowerSource.None;
+
+            // 3. Smelting Recipe Resolution & Progress
             if (!TryResolveCurrentRecipe(out ResourceType outType, out bool needsCoal))
             {
                 if (SmeltProgress > 0f)
                 {
                     SmeltProgress = 0f;
-                    OnFurnaceChanged?.Invoke();
+                    changed = true;
                 }
+                if (changed) OnFurnaceChanged?.Invoke();
                 return;
             }
 
             // Check output slot capacity & type compatibility
             if (OutputCount >= MAX_SLOT_STACK || (OutputCount > 0 && OutputType != outType))
+            {
+                if (changed) OnFurnaceChanged?.Invoke();
                 return;
+            }
 
             // Consume 20 FE per tick while smelting
             if (EnergyStored < FE_PER_TICK)
+            {
+                if (changed) OnFurnaceChanged?.Invoke();
                 return;
+            }
 
             EnergyStored -= FE_PER_TICK;
             SmeltProgress += tickDelta;
+            changed = true;
 
             if (SmeltProgress >= CurrentSmeltDuration - 0.001f)
             {
                 SmeltProgress = 0f;
                 InputCount--;
-                if (needsCoal) SecondaryCoalCount--;
+                if (needsCoal && SecondaryCoalCount > 0) SecondaryCoalCount--;
                 OutputType = outType;
                 OutputCount++;
                 SaveSystem.RequestImmediateSave();
             }
 
-            OnFurnaceChanged?.Invoke();
+            if (changed) OnFurnaceChanged?.Invoke();
         }
 
         public float ReceiveEnergy(float amount)
@@ -159,6 +256,8 @@ namespace CubicTycoon
             if (amount <= 0f || EnergyStored >= energyCapacity) return 0f;
             float add = Mathf.Min(amount, energyCapacity - EnergyStored);
             EnergyStored += add;
+            _externalFeedTimer = 0.85f;
+            ActivePowerSource = FurnacePowerSource.External;
             OnFurnaceChanged?.Invoke();
             return add;
         }
@@ -188,6 +287,14 @@ namespace CubicTycoon
             if (add > 0)
             {
                 SecondaryCoalCount += add;
+                // Ignite 1 Coal immediately if buffer is below threshold and no external power is feeding!
+                if (_externalFeedTimer <= 0.05f && EnergyStored < FE_PER_TICK && SecondaryCoalCount > 0)
+                {
+                    SecondaryCoalCount--;
+                    EnergyStored = Mathf.Min(energyCapacity, EnergyStored + INTERNAL_COAL_FE);
+                    _internalCoalTimer = 2.5f;
+                    ActivePowerSource = FurnacePowerSource.InternalCoal;
+                }
                 OnFurnaceChanged?.Invoke();
                 SaveSystem.RequestImmediateSave();
             }

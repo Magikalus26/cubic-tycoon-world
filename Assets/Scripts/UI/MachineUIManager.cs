@@ -724,9 +724,12 @@ namespace CubicTycoon
             if (furnaceArrowGaugeFill != null) furnaceArrowGaugeFill.fillAmount = ActiveFurnace.SmeltProgressNormalized;
             if (furnaceProgressText != null) furnaceProgressText.text = $"FONTE : {Mathf.RoundToInt(ActiveFurnace.SmeltProgressNormalized * 100f)}%";
 
-            bool working = ActiveFurnace.SmeltProgress > 0.001f || (ActiveFurnace.HasInput && ActiveFurnace.EnergyStored >= ElectricFurnace.FE_PER_TICK);
-            string st = working ? "En cours (Fonte)" : (ActiveFurnace.EnergyStored < ElectricFurnace.FE_PER_TICK ? "Manque d'énergie" : (!ActiveFurnace.HasInput ? "Entrée vide" : "Sortie pleine"));
-            MachineHUDController.FindOrGet()?.UpdateStatusBadge(furnaceStatusLed, furnaceStatusText, working, st);
+            string powerState = ActiveFurnace.GetPowerStatusLabel(out bool hasPower);
+            bool working = ActiveFurnace.SmeltProgress > 0.001f || (ActiveFurnace.HasInput && hasPower);
+            string st = working
+                ? $"{powerState} • Fonte {Mathf.RoundToInt(ActiveFurnace.SmeltProgressNormalized * 100f)}%"
+                : powerState;
+            MachineHUDController.FindOrGet()?.UpdateStatusBadge(furnaceStatusLed, furnaceStatusText, hasPower, st);
 
             SetSlot(furnaceInputIcon, furnaceInputCount, ActiveFurnace.HasInput, ActiveFurnace.InputType, ActiveFurnace.InputCount);
             SetSlot(furnaceCoalIcon, furnaceCoalCount, ActiveFurnace.SecondaryCoalCount > 0, ResourceType.Coal, ActiveFurnace.SecondaryCoalCount);
