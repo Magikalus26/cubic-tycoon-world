@@ -20,7 +20,7 @@ namespace CubicTycoon
         public bool HasChicken { get; private set; }
         public ResourceType ChickenType { get; private set; } = ResourceType.ChickenWood;
 
-        [Header("8 Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond, 6:Gravel, 7:Sand)")]
+        [Header("9 Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond, 6:Gravel, 7:Sand, 8:Water)")]
         public GameObject[] chickenModelPrefabs;
         public Transform chickenAnchor1;
         public Vector3 chickenLocalOffset = new Vector3(0f, 0.15f, 0f);
@@ -213,6 +213,7 @@ namespace CubicTycoon
                 case ResourceType.ChickenDiamond: return 5;
                 case ResourceType.ChickenGravel:  return 6;
                 case ResourceType.ChickenSand:    return 7;
+                case ResourceType.ChickenWater:   return 8;
                 default:                          return 0;
             }
         }

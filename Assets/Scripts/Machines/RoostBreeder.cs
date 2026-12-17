@@ -30,7 +30,7 @@ namespace CubicTycoon
         public bool HasParentB { get; private set; }
         public ResourceType ParentB { get; private set; } = ResourceType.ChickenStone;
 
-        [Header("8 Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond, 6:Gravel, 7:Sand)")]
+        [Header("9 Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond, 6:Gravel, 7:Sand, 8:Water)")]
         public GameObject[] chickenModelPrefabs;
         public Transform chickenAnchor1;
         public Transform chickenAnchor2;

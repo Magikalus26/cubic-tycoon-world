@@ -108,6 +108,7 @@ namespace CubicTycoon
                 return dr.isFramed ? ResourceType.Building_FramedDrawer : ResourceType.Building_WoodDrawer;
             if (GetComponent<CardAssembler>() != null)   return ResourceType.Building_CardAssembler;
             if (GetComponent<SmeltingFactory>() != null) return ResourceType.Building_SmeltingFactory;
+            if (GetComponent<WaterPump>() != null)       return ResourceType.Building_WaterPump;
 
             return ResourceType.Building_Chest_Basic;
         }
@@ -582,6 +583,10 @@ namespace CubicTycoon
                         stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = col.outputType, count = col.outputCount });
                 }
             }
+
+            // WaterPump (stored WaterCells)
+            if (GetComponent<WaterPump>() is WaterPump wp && wp.WaterCellCount > 0)
+                stacksOut.Add(new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.WaterCell, count = wp.WaterCellCount });
         }
 
         private void TriggerHitFlash()

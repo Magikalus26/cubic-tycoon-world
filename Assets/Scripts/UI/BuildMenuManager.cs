@@ -182,6 +182,14 @@ namespace CubicTycoon
             new ResourceCost(ResourceType.Glass, 4)
         };
 
+        // --- Stage 43 Hydraulic System (WaterPump) ---
+        public static readonly List<ResourceCost> WaterPumpCosts = new List<ResourceCost>
+        {
+            new ResourceCost(ResourceType.CopperIngot, 10),
+            new ResourceCost(ResourceType.IronIngot, 6),
+            new ResourceCost(ResourceType.Glass, 4)
+        };
+
         public static readonly List<ResourceCost> DrawerCardCopperCosts = new List<ResourceCost>
         {
             new ResourceCost(ResourceType.CopperIngot, 6),
@@ -342,6 +350,9 @@ namespace CubicTycoon
         public Text smeltingFactoryCostText;
         public Button placeSmeltingFactoryButton;
         public Text placeSmeltingFactoryButtonLabel;
+        public Text waterPumpCostText;
+        public Button placeWaterPumpButton;
+        public Text placeWaterPumpButtonLabel;
         public Text drawerCardCopperCostText;
         public Button craftDrawerCardCopperButton;
         public Text craftDrawerCardCopperButtonLabel;
@@ -485,6 +496,7 @@ namespace CubicTycoon
             if (placeFramedDrawerButton != null) placeFramedDrawerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.FramedDrawer));
             if (placeCardAssemblerButton != null) placeCardAssemblerButton.onClick.AddListener(() => TryStartPlace(BuildableKind.CardAssembler));
             if (placeSmeltingFactoryButton != null) placeSmeltingFactoryButton.onClick.AddListener(() => TryStartPlace(BuildableKind.SmeltingFactory));
+            if (placeWaterPumpButton != null) placeWaterPumpButton.onClick.AddListener(() => TryStartPlace(BuildableKind.WaterPump));
             if (craftDrawerCardCopperButton != null) craftDrawerCardCopperButton.onClick.AddListener(() => TryCraftDrawerCard(ResourceType.DrawerCardCopper));
             if (craftDrawerCardIronButton != null) craftDrawerCardIronButton.onClick.AddListener(() => TryCraftDrawerCard(ResourceType.DrawerCardIron));
             if (craftDrawerCardDiamondButton != null) craftDrawerCardDiamondButton.onClick.AddListener(() => TryCraftDrawerCard(ResourceType.DrawerCardDiamond));
@@ -954,6 +966,7 @@ namespace CubicTycoon
                 case BuildableKind.FramedDrawer:      return FramedDrawerCosts;
                 case BuildableKind.CardAssembler:     return CardAssemblerCosts;
                 case BuildableKind.SmeltingFactory:   return SmeltingFactoryCosts;
+                case BuildableKind.WaterPump:         return WaterPumpCosts;
                 default:                              return PetitCoffreCosts;
             }
         }
@@ -1170,6 +1183,7 @@ namespace CubicTycoon
             UpdateBuildableTile(FramedDrawerCosts, framedDrawerCostText, placeFramedDrawerButton, placeFramedDrawerButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(CardAssemblerCosts, cardAssemblerCostText, placeCardAssemblerButton, placeCardAssemblerButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(SmeltingFactoryCosts, smeltingFactoryCostText, placeSmeltingFactoryButton, placeSmeltingFactoryButtonLabel, "CONSTRUIRE");
+            UpdateBuildableTile(WaterPumpCosts, waterPumpCostText, placeWaterPumpButton, placeWaterPumpButtonLabel, "CONSTRUIRE");
             UpdateBuildableTile(DrawerCardCopperCosts, drawerCardCopperCostText, craftDrawerCardCopperButton, craftDrawerCardCopperButtonLabel, "FABRIQUER");
             UpdateBuildableTile(DrawerCardIronCosts, drawerCardIronCostText, craftDrawerCardIronButton, craftDrawerCardIronButtonLabel, "FABRIQUER");
             UpdateBuildableTile(DrawerCardDiamondCosts, drawerCardDiamondCostText, craftDrawerCardDiamondButton, craftDrawerCardDiamondButtonLabel, "FABRIQUER");

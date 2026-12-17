@@ -590,6 +590,13 @@ namespace CubicTycoon
                         if (c.outputCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = c.outputType, count = c.outputCount };
                         return true;
                     }
+                case DragSlotKind.WaterPumpOutput:
+                    {
+                        var wp = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveWaterPump : null;
+                        if (wp == null) return false;
+                        if (wp.WaterCellCount > 0) stack = new InventorySystem.ResourceStack { hasItem = true, resourceType = ResourceType.WaterCell, count = wp.WaterCellCount };
+                        return true;
+                    }
             }
             return false;
         }
@@ -654,7 +661,8 @@ namespace CubicTycoon
             k == DragSlotKind.DrawerCosmeticFront || k == DragSlotKind.DrawerCosmeticSides ||
             k == DragSlotKind.CardAssemblerInput || k == DragSlotKind.CardAssemblerOutput ||
             k == DragSlotKind.SmeltingFactorySlotCard || k == DragSlotKind.SmeltingFactorySpeedCard ||
-            k == DragSlotKind.SmeltingFactoryInput || k == DragSlotKind.SmeltingFactoryOutput;
+            k == DragSlotKind.SmeltingFactoryInput || k == DragSlotKind.SmeltingFactoryOutput ||
+            k == DragSlotKind.WaterPumpOutput;
 
         private bool TransferBetweenGeneralSlots(DraggableSlotUI src, DraggableSlotUI dst)
         {
@@ -1503,6 +1511,17 @@ namespace CubicTycoon
                         int sp = CalcSpace(c.outputType);
                         if (sp <= 0) return false;
                         int taken = sf.CollectOutputFromColumn(srcSlotIndex, sp, out ResourceType t);
+                        if (taken > 0) { DepositIntoTargetSlot(t, taken); return true; }
+                        return false;
+                    }
+
+                case DragSlotKind.WaterPumpOutput:
+                    {
+                        var wp = FactoryMachinesUIManager.Instance != null ? FactoryMachinesUIManager.Instance.ActiveWaterPump : null;
+                        if (wp == null || wp.WaterCellCount <= 0) return false;
+                        int sp = CalcSpace(ResourceType.WaterCell);
+                        if (sp <= 0) return false;
+                        int taken = wp.CollectOutput(sp, out ResourceType t);
                         if (taken > 0) { DepositIntoTargetSlot(t, taken); return true; }
                         return false;
                     }

@@ -119,6 +119,7 @@ namespace CubicTycoon
                 case DragSlotKind.RoostCollectorSlot:
                 case DragSlotKind.CardAssemblerOutput:
                 case DragSlotKind.SmeltingFactoryOutput:
+                case DragSlotKind.WaterPumpOutput:
                     return false;
             }
 

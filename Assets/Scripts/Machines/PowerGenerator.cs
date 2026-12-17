@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CubicTycoon
@@ -19,6 +20,8 @@ namespace CubicTycoon
     /// </summary>
     public class PowerGenerator : MonoBehaviour, IFactoryTickable, IEnergyContainer, IItemContainer
     {
+        public static readonly List<PowerGenerator> ActiveGenerators = new List<PowerGenerator>(32);
+
         public GeneratorKind generatorKind = GeneratorKind.Coal;
         public float energyCapacity = 2000f;
         public float coalBurnDurationSeconds = 15f;
@@ -58,11 +61,13 @@ namespace CubicTycoon
 
         private void OnEnable()
         {
+            if (!ActiveGenerators.Contains(this)) ActiveGenerators.Add(this);
             FactoryTickManager.Register(this);
         }
 
         private void OnDisable()
         {
+            ActiveGenerators.Remove(this);
             FactoryTickManager.Unregister(this);
         }
 

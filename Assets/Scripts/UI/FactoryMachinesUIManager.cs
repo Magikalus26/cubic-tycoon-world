@@ -25,9 +25,11 @@ namespace CubicTycoon
         [Header("Nano Banana 3 9-Slice HUD Backgrounds")]
         public Sprite cardAssemblerBgSprite;
         public Sprite smeltingFactoryBgSprite;
+        public Sprite waterPumpBgSprite;
 
         public CardAssembler ActiveCardAssembler { get; private set; }
         public SmeltingFactory ActiveSmeltingFactory { get; private set; }
+        public WaterPump ActiveWaterPump { get; private set; }
         public bool IsOpen => _overlayRoot != null && _overlayRoot.activeSelf;
         public RectTransform CardRect => _cardRt;
         public GameObject OverlayRoot => _overlayRoot;
@@ -73,6 +75,20 @@ namespace CubicTycoon
         private readonly Text[] _colOutCounts = new Text[SmeltingFactory.MAX_COLUMNS];
         private readonly Image[] _colOutFrames = new Image[SmeltingFactory.MAX_COLUMNS];
         private readonly Text[] _colLockOverlays = new Text[SmeltingFactory.MAX_COLUMNS];
+
+        // WaterPump HUD sub-root & widgets
+        private GameObject _pumpBody;
+        private Image _pumpIconImg;
+        private Text _pumpTitleText;
+        private Text _pumpSubtitleText;
+        private Image _pumpStatusBadgeImg;
+        private Text _pumpStatusText;
+        private Image _pumpWaterGaugeFill;
+        private Text _pumpWaterPctText;
+        private Image _pumpEnergyFill;
+        private Text _pumpEnergyText;
+        private Image _pumpOutIcon;
+        private Text _pumpOutCount;
 
         public static FactoryMachinesUIManager EnsureInstance()
         {
@@ -120,6 +136,11 @@ namespace CubicTycoon
                 ActiveSmeltingFactory.OnFactoryChanged -= RefreshUI;
                 ActiveSmeltingFactory = null;
             }
+            if (ActiveWaterPump != null)
+            {
+                ActiveWaterPump.OnPumpChanged -= RefreshUI;
+                ActiveWaterPump = null;
+            }
         }
 
         public void OpenCardAssembler(CardAssembler assembler)
@@ -135,6 +156,7 @@ namespace CubicTycoon
             ApplyChassisSprite(cardAssemblerBgSprite);
             _assemblerBody.SetActive(true);
             _smelterBody.SetActive(false);
+            _pumpBody.SetActive(false);
 
             _overlayRoot.SetActive(true);
             _overlayRoot.transform.SetAsLastSibling();
@@ -156,6 +178,29 @@ namespace CubicTycoon
             ApplyChassisSprite(smeltingFactoryBgSprite);
             _assemblerBody.SetActive(false);
             _smelterBody.SetActive(true);
+            _pumpBody.SetActive(false);
+
+            _overlayRoot.SetActive(true);
+            _overlayRoot.transform.SetAsLastSibling();
+            InventoryUI.EnsureInstance();
+            RefreshUI();
+            SkillTreeManager.RefreshGlobalMenuState();
+        }
+
+        public void OpenWaterPump(WaterPump pump)
+        {
+            if (pump == null) return;
+            EnsureBuiltUI();
+            SkillTreeManager.CloseAllMenusExcept(this);
+            UnsubscribeActive();
+
+            ActiveWaterPump = pump;
+            ActiveWaterPump.OnPumpChanged += RefreshUI;
+
+            ApplyChassisSprite(waterPumpBgSprite);
+            _assemblerBody.SetActive(false);
+            _smelterBody.SetActive(false);
+            _pumpBody.SetActive(true);
 
             _overlayRoot.SetActive(true);
             _overlayRoot.transform.SetAsLastSibling();
@@ -250,6 +295,7 @@ namespace CubicTycoon
 
             BuildCardAssemblerBody(cardGo.transform, rm, curPortrait);
             BuildSmeltingFactoryBody(cardGo.transform, rm, curPortrait);
+            BuildWaterPumpBody(cardGo.transform, rm, curPortrait);
 
             PortraitLayoutManager.PolishWindowRetina(_cardRt, rm);
             _overlayRoot.SetActive(false);
@@ -404,6 +450,91 @@ namespace CubicTycoon
             }
         }
 
+        private void BuildWaterPumpBody(Transform parent, RetinaLayoutMetrics rm, bool isPortrait)
+        {
+            float u = rm.uiUnit;
+            _pumpBody = MakeVBox(parent, "WaterPumpBody", Mathf.Round(8f * u));
+
+            // 1. Header
+            var header = MakeHBox(_pumpBody.transform, "Header", rm.spacing, rm.headerHeight);
+            _pumpIconImg = MakeIconBadge(header.transform, rm.iconBadgeSize);
+            var tCol = MakeVBox(header.transform, "TitleCol", Mathf.Round(2f * u));
+            tCol.GetComponent<LayoutElement>().flexibleWidth = 1f;
+            _pumpTitleText = MakeText(tCol.transform, "POMPE À EAU", rm.titleFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, Mathf.Round(24f * u));
+            _pumpSubtitleText = MakeText(tCol.transform, "15 FE/t • 1 Cellule d'Eau / 4.0s • LaserIO", rm.subtitleFontPx, FontStyle.Bold, new Color(0.36f, 0.88f, 1.0f), TextAnchor.MiddleLeft, Mathf.Round(18f * u));
+            var closeBtn = MakeButton(header.transform, "X", new Color(0.86f, 0.20f, 0.22f), rm.closeBtnSize, rm.closeBtnSize, CloseAll);
+            closeBtn.name = "CloseBtn";
+
+            // 2. Live Status Pill (ACTIVE / ÉNERGIE MANQUANTE / STOCK PLEIN)
+            var statusGo = new GameObject("StatusBanner", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            statusGo.transform.SetParent(_pumpBody.transform, false);
+            _pumpStatusBadgeImg = statusGo.GetComponent<Image>();
+            _pumpStatusBadgeImg.color = new Color(0.10f, 0.56f, 0.42f, 0.96f);
+            var stLe = statusGo.GetComponent<LayoutElement>();
+            stLe.minHeight = Mathf.Round(26f * u); stLe.preferredHeight = Mathf.Round(26f * u);
+            _pumpStatusText = MakeText(statusGo.transform, "ACTIVE • POMPAGE EN COURS", rm.labelFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, Mathf.Round(26f * u));
+            StretchFull(_pumpStatusText.rectTransform);
+
+            // 3. Hydraulic Core Row: Vertical Blue Water Gauge | FE & Controls | Square 56x56 Output Slot
+            float rowH = Mathf.Round(96f * u);
+            var coreBox = MakeSectionBox(_pumpBody.transform, "HydraulicCoreBox", new Color(0.05f, 0.09f, 0.14f, 0.88f));
+            var coreRow = MakeHBox(coreBox.transform, "HydraulicRow", Mathf.Round(12f * u), rowH);
+            coreRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+
+            // Vertical blue water tank gauge
+            var tankBg = new GameObject("WaterGaugeBg", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            tankBg.transform.SetParent(coreRow.transform, false);
+            tankBg.GetComponent<Image>().color = new Color(0.04f, 0.08f, 0.14f, 0.98f);
+            var tankLe = tankBg.GetComponent<LayoutElement>();
+            tankLe.minWidth = Mathf.Round(36f * u); tankLe.preferredWidth = Mathf.Round(36f * u);
+            tankLe.minHeight = rowH; tankLe.preferredHeight = rowH;
+
+            var waterFill = new GameObject("WaterFill", typeof(RectTransform), typeof(Image));
+            waterFill.transform.SetParent(tankBg.transform, false);
+            StretchFull(waterFill.GetComponent<RectTransform>(), 3f);
+            _pumpWaterGaugeFill = waterFill.GetComponent<Image>();
+            _pumpWaterGaugeFill.color = new Color(0.16f, 0.78f, 1.00f, 1f);
+            _pumpWaterGaugeFill.type = Image.Type.Filled;
+            _pumpWaterGaugeFill.fillMethod = Image.FillMethod.Vertical;
+            _pumpWaterGaugeFill.fillOrigin = (int)Image.OriginVertical.Bottom;
+            _pumpWaterGaugeFill.fillAmount = 0f;
+
+            _pumpWaterPctText = MakeText(tankBg.transform, "0%", Mathf.RoundToInt(11f * u), FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, rowH);
+            StretchFull(_pumpWaterPctText.rectTransform);
+
+            // Center FE bar + Collect All button
+            var midCol = MakeVBox(coreRow.transform, "MidCol", Mathf.Round(8f * u));
+            midCol.GetComponent<LayoutElement>().flexibleWidth = 1f;
+
+            var feBg = new GameObject("EnergyBarBg", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            feBg.transform.SetParent(midCol.transform, false);
+            feBg.GetComponent<Image>().color = new Color(0.06f, 0.09f, 0.15f, 0.96f);
+            var feLe = feBg.GetComponent<LayoutElement>();
+            feLe.minHeight = Mathf.Round(26f * u); feLe.preferredHeight = Mathf.Round(26f * u);
+
+            var feFillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            feFillGo.transform.SetParent(feBg.transform, false);
+            StretchFull(feFillGo.GetComponent<RectTransform>(), 2f);
+            _pumpEnergyFill = feFillGo.GetComponent<Image>();
+            _pumpEnergyFill.color = new Color(0.20f, 0.68f, 1.00f, 1f);
+            _pumpEnergyFill.type = Image.Type.Filled;
+            _pumpEnergyFill.fillMethod = Image.FillMethod.Horizontal;
+
+            _pumpEnergyText = MakeText(feBg.transform, "0 / 1500 FE (-15 FE/t)", rm.labelFontPx, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, Mathf.Round(26f * u));
+            StretchFull(_pumpEnergyText.rectTransform);
+
+            MakeButton(midCol.transform, "RÉCUPÉRER CELLULES", new Color(0.14f, 0.60f, 0.86f), 0f, Mathf.Round(34f * u), OnWaterPumpOutputClicked, flexW: 1f);
+
+            // Exact 1:1 Square Output Slot (56x56 pt!) with full Drag & Drop
+            float slotSz = rm.slotSize; // 56x56 pt strict 1:1 square
+            var outCol = MakeVBox(coreRow.transform, "OutCol", Mathf.Round(4f * u));
+            var outColLe = outCol.GetComponent<LayoutElement>();
+            outColLe.minWidth = slotSz + 6f; outColLe.preferredWidth = slotSz + 6f;
+            MakeText(outCol.transform, "SORTIE", Mathf.RoundToInt(10.5f * u), FontStyle.Bold, new Color(0.50f, 0.92f, 1.0f), TextAnchor.MiddleCenter, Mathf.Round(14f * u));
+            MakeSlotWidget(outCol.transform, "WaterPumpOutSlot", slotSz, DragSlotKind.WaterPumpOutput, 0,
+                out _pumpOutIcon, out _pumpOutCount, out _, OnWaterPumpOutputClicked);
+        }
+
         public void RefreshUI()
         {
             if (_overlayRoot == null) return;
@@ -412,9 +543,59 @@ namespace CubicTycoon
 
             if (ActiveCardAssembler != null) RefreshAssemblerUI(ActiveCardAssembler);
             if (ActiveSmeltingFactory != null) RefreshSmelterUI(ActiveSmeltingFactory);
+            if (ActiveWaterPump != null) RefreshWaterPumpUI(ActiveWaterPump);
 
             if (_cardRt != null)
                 LayoutRebuilder.ForceRebuildLayoutImmediate(_cardRt);
+        }
+
+        private void RefreshWaterPumpUI(WaterPump p)
+        {
+            if (_pumpIconImg != null && inventory != null)
+                _pumpIconImg.sprite = inventory.GetIcon(ResourceType.Building_WaterPump);
+
+            if (p.IsOutputFull)
+            {
+                _pumpStatusBadgeImg.color = new Color(0.84f, 0.56f, 0.12f, 0.96f);
+                _pumpStatusText.text = $"STOCK PLEIN ({p.WaterCellCount}/{WaterPump.MAX_OUTPUT_STACK})";
+            }
+            else if (p.IsPumpingNow)
+            {
+                _pumpStatusBadgeImg.color = new Color(0.10f, 0.62f, 0.46f, 0.96f);
+                _pumpStatusText.text = "ACTIVE • POMPAGE EN COURS";
+            }
+            else
+            {
+                _pumpStatusBadgeImg.color = new Color(0.78f, 0.18f, 0.20f, 0.96f);
+                _pumpStatusText.text = "ÉNERGIE MANQUANTE (15 FE/t REQUIS)";
+            }
+
+            float pct = p.PumpProgressNormalized;
+            _pumpWaterGaugeFill.fillAmount = pct;
+            _pumpWaterPctText.text = $"{Mathf.RoundToInt(pct * 100f)}%";
+
+            float feNorm = Mathf.Clamp01(p.EnergyStored / Mathf.Max(1f, p.EnergyCapacity));
+            _pumpEnergyFill.fillAmount = feNorm;
+            _pumpEnergyText.text = $"{Mathf.RoundToInt(p.EnergyStored)} / {Mathf.RoundToInt(p.EnergyCapacity)} FE (-15 FE/t)";
+
+            Sprite cellSp = inventory != null ? inventory.GetIcon(ResourceType.WaterCell) : null;
+            _pumpOutIcon.sprite = cellSp;
+            _pumpOutIcon.enabled = cellSp != null;
+            _pumpOutIcon.color = p.WaterCellCount > 0 ? Color.white : new Color(1f, 1f, 1f, 0.28f);
+            _pumpOutCount.text = p.WaterCellCount > 0 ? $"x{p.WaterCellCount}" : "0";
+        }
+
+        private void OnWaterPumpOutputClicked()
+        {
+            if (ActiveWaterPump == null || inventory == null || ActiveWaterPump.WaterCellCount <= 0) return;
+            int fit = inventory.TryAddResourcePartial(ResourceType.WaterCell, ActiveWaterPump.WaterCellCount);
+            if (fit > 0)
+            {
+                ActiveWaterPump.CollectOutput(fit, out _);
+                playerMining?.ShowExternalToast($"+{fit} Cellule(s) d'Eau", new Color(0.28f, 0.88f, 1.0f));
+            }
+            else playerMining?.NotifyInventoryFull();
+            RefreshUI();
         }
 
         private void RefreshAssemblerUI(CardAssembler a)

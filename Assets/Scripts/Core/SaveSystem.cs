@@ -132,6 +132,7 @@ namespace CubicTycoon
         public GameObject framedDrawerPrefab;
         public GameObject cardAssemblerPrefab;
         public GameObject smeltingFactoryPrefab;
+        public GameObject waterPumpPrefab;
 
         [Header("Manual Save & Reset UI")]
         public Button saveButton;
@@ -677,6 +678,23 @@ namespace CubicTycoon
                 data.buildings.Add(b);
             }
 
+            // Save all Hydraulic WaterPumps (energy, WaterCell stock, cycle progress)
+            foreach (var wp in FindObjectsByType<WaterPump>())
+            {
+                if (wp == null) continue;
+                data.buildings.Add(new SavedBuildingData
+                {
+                    buildingType = "WaterPump",
+                    posX = wp.transform.position.x,
+                    posY = wp.transform.position.y,
+                    posZ = wp.transform.position.z,
+                    rotY = wp.transform.eulerAngles.y,
+                    energyStored = wp.EnergyStored,
+                    furnaceOutCount = wp.WaterCellCount,
+                    furnaceProgress = wp.PumpProgress
+                });
+            }
+
             // Save all physical LaserIO LaserNodes (exact 3D surface rotation, mode, nodeId) + laser beam links
             foreach (var ln in FindObjectsByType<LaserNode>())
             {
@@ -1048,6 +1066,12 @@ namespace CubicTycoon
                             }
                         }
                         spawned.GetComponent<SmeltingFactory>()?.RestoreState(b.tier, b.subMode, cols);
+                    }
+                    else if (b.buildingType == "WaterPump" && waterPumpPrefab != null)
+                    {
+                        spawned = Instantiate(waterPumpPrefab, pos, rot);
+                        spawned.name = "WaterPump_Saved";
+                        spawned.GetComponent<WaterPump>()?.RestoreState(b.energyStored, b.furnaceOutCount, b.furnaceProgress);
                     }
                     else if ((b.buildingType == "LaserNode" || b.buildingType == "LaserAdvancedNode") &&
                              (laserNodePrefab != null || laserAdvancedNodePrefab != null))

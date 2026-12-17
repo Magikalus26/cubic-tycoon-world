@@ -92,7 +92,11 @@ namespace CubicTycoon
         SlotUpgradeCard,
         SpeedUpgradeCard,
         Building_CardAssembler,
-        Building_SmeltingFactory
+        Building_SmeltingFactory,
+        // Stage 43 Hydraulic System (WaterPump, WaterChicken & WaterCell)
+        WaterCell,
+        ChickenWater,
+        Building_WaterPump
     }
 
     /// <summary>
@@ -412,6 +416,7 @@ namespace CubicTycoon
                    type == ResourceType.ChickenStone ||
                    type == ResourceType.ChickenGravel ||
                    type == ResourceType.ChickenSand ||
+                   type == ResourceType.ChickenWater ||
                    type == ResourceType.ChickenCoal ||
                    type == ResourceType.ChickenCopper ||
                    type == ResourceType.ChickenIron ||
@@ -426,6 +431,7 @@ namespace CubicTycoon
                 case ResourceType.ChickenStone:   return ResourceType.Stone;
                 case ResourceType.ChickenGravel:  return ResourceType.Gravel;
                 case ResourceType.ChickenSand:    return ResourceType.Sand;
+                case ResourceType.ChickenWater:   return ResourceType.WaterCell;
                 case ResourceType.ChickenCoal:    return ResourceType.Coal;
                 case ResourceType.ChickenCopper:  return ResourceType.RawCopper;
                 case ResourceType.ChickenIron:    return ResourceType.RawIron;
@@ -507,6 +513,7 @@ namespace CubicTycoon
                 case ResourceType.Building_FramedDrawer:      kind = BuildableKind.FramedDrawer;      return true;
                 case ResourceType.Building_CardAssembler:     kind = BuildableKind.CardAssembler;     return true;
                 case ResourceType.Building_SmeltingFactory:   kind = BuildableKind.SmeltingFactory;   return true;
+                case ResourceType.Building_WaterPump:         kind = BuildableKind.WaterPump;         return true;
                 default:
                     kind = BuildableKind.SmallChest;
                     return false;
@@ -553,6 +560,7 @@ namespace CubicTycoon
                 case BuildableKind.FramedDrawer:      return ResourceType.Building_FramedDrawer;
                 case BuildableKind.CardAssembler:     return ResourceType.Building_CardAssembler;
                 case BuildableKind.SmeltingFactory:   return ResourceType.Building_SmeltingFactory;
+                case BuildableKind.WaterPump:         return ResourceType.Building_WaterPump;
                 default:                              return ResourceType.Building_Chest_Basic;
             }
         }
@@ -585,6 +593,7 @@ namespace CubicTycoon
                 case ResourceType.ChickenStone:   return "Poule Pierre";
                 case ResourceType.ChickenGravel:  return "Poule Gravier";
                 case ResourceType.ChickenSand:    return "Poule de Sable";
+                case ResourceType.ChickenWater:   return "Poule à Eau";
                 case ResourceType.ChickenCoal:    return "Poule Charbon";
                 case ResourceType.ChickenCopper:  return "Poule Cuivre";
                 case ResourceType.ChickenIron:    return "Poule Fer";
@@ -635,6 +644,8 @@ namespace CubicTycoon
                 case ResourceType.SpeedUpgradeCard:           return "Carte de Vitesse";
                 case ResourceType.Building_CardAssembler:     return "Assembleur de Cartes";
                 case ResourceType.Building_SmeltingFactory:   return "Fonderie Multi-Slots";
+                case ResourceType.WaterCell:                  return "Cellule d'Eau";
+                case ResourceType.Building_WaterPump:         return "Pompe à Eau";
                 case ResourceType.Building_LaserNode:         return "Nœud Laser";
                 case ResourceType.Building_LaserAdvancedNode: return "Nœud Laser Avancé";
                 case ResourceType.LaserWrench:                return "Clé Laser";

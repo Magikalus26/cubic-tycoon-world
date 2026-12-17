@@ -48,7 +48,9 @@ namespace CubicTycoon
         SmeltingFactorySlotCard, // 0..3 SlotUpgradeCard upgrade slots
         SmeltingFactorySpeedCard,// 0..1 SpeedUpgradeCard upgrade slots
         SmeltingFactoryInput,    // 0..4 parallel column input slots
-        SmeltingFactoryOutput    // 0..4 parallel column output slots
+        SmeltingFactoryOutput,   // 0..4 parallel column output slots
+        // Hydraulic System (WaterPump)
+        WaterPumpOutput          // Output-only WaterCell slot (drag out or click to collect)
     }
 
     /// <summary>

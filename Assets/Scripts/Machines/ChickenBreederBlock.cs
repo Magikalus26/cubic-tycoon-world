@@ -21,7 +21,7 @@ namespace CubicTycoon
         public const int MAX_OFFSPRING_STACK = 16;
         public const int MAX_BEDDING_STACK = 40;
 
-        [Header("8 Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond, 6:Gravel, 7:Sand)")]
+        [Header("9 Cel-Shaded 3D Chicken Models (0:Wood, 1:Stone, 2:Coal, 3:Copper, 4:Iron, 5:Diamond, 6:Gravel, 7:Sand, 8:Water)")]
         public GameObject[] chickenModelPrefabs;
         public Transform anchorParentA;
         public Transform anchorParentB;
@@ -163,11 +163,19 @@ namespace CubicTycoon
                 return ResourceType.ChickenIron;
             }
 
-            // Croisement Sable : Sand + Stone ou Sand + Gravel -> 20% Copper | 40% ParentA | 40% ParentB (50/50 entre parents)
-            bool isSandStoneOrGravel =
-                (a == ResourceType.ChickenSand && (b == ResourceType.ChickenStone || b == ResourceType.ChickenGravel)) ||
-                (b == ResourceType.ChickenSand && (a == ResourceType.ChickenStone || a == ResourceType.ChickenGravel));
-            if (isSandStoneOrGravel)
+            // Croisement Eau : Sand + Gravel -> 40% Poule à Eau | 30% ParentA | 30% ParentB (60% un des 2 parents)
+            bool isSandGravel = (a == ResourceType.ChickenSand && b == ResourceType.ChickenGravel) ||
+                                (a == ResourceType.ChickenGravel && b == ResourceType.ChickenSand);
+            if (isSandGravel)
+            {
+                if (roll01 < 0.40f) return ResourceType.ChickenWater;
+                return roll01 < 0.70f ? a : b;
+            }
+
+            // Croisement Sable : Sand + Stone -> 20% Copper | 40% ParentA | 40% ParentB
+            bool isSandStone = (a == ResourceType.ChickenSand && b == ResourceType.ChickenStone) ||
+                               (a == ResourceType.ChickenStone && b == ResourceType.ChickenSand);
+            if (isSandStone)
             {
                 if (roll01 < 0.20f) return ResourceType.ChickenCopper;
                 return roll01 < 0.60f ? a : b;
@@ -195,10 +203,14 @@ namespace CubicTycoon
             if (isStoneGravel)
                 return "35 % Charbon  •  35 % Cuivre  •  30 % Fer";
 
-            bool isSandStoneOrGravel =
-                (a == ResourceType.ChickenSand && (b == ResourceType.ChickenStone || b == ResourceType.ChickenGravel)) ||
-                (b == ResourceType.ChickenSand && (a == ResourceType.ChickenStone || a == ResourceType.ChickenGravel));
-            if (isSandStoneOrGravel)
+            bool isSandGravel = (a == ResourceType.ChickenSand && b == ResourceType.ChickenGravel) ||
+                                (a == ResourceType.ChickenGravel && b == ResourceType.ChickenSand);
+            if (isSandGravel)
+                return $"40 % Poule à Eau  •  30 % {ResourceNode.GetMaterialDisplayName(a)}  •  30 % {ResourceNode.GetMaterialDisplayName(b)}";
+
+            bool isSandStone = (a == ResourceType.ChickenSand && b == ResourceType.ChickenStone) ||
+                               (a == ResourceType.ChickenStone && b == ResourceType.ChickenSand);
+            if (isSandStone)
                 return $"20 % Poule Cuivre  •  40 % {ResourceNode.GetMaterialDisplayName(a)}  •  40 % {ResourceNode.GetMaterialDisplayName(b)}";
 
             if (IsMineralTier(a) && IsMineralTier(b))

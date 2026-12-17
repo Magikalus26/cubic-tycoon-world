@@ -164,6 +164,7 @@ namespace CubicTycoon
         private StorageDrawer _currentDrawer;
         private CardAssembler _currentCardAssembler;
         private SmeltingFactory _currentSmeltingFactory;
+        private WaterPump _currentWaterPump;
         private DismantleableBuilding _currentDismantle;
         private RaycastHit _currentHit;
         private bool _hasValidHit;
@@ -470,6 +471,8 @@ namespace CubicTycoon
                     if (ca != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentCardAssembler = ca; RecordDismantleHit(ca.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     SmeltingFactory sf = col.GetComponentInParent<SmeltingFactory>() ?? col.GetComponentInChildren<SmeltingFactory>();
                     if (sf != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentSmeltingFactory = sf; RecordDismantleHit(sf.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
+                    WaterPump wp = col.GetComponentInParent<WaterPump>() ?? col.GetComponentInChildren<WaterPump>();
+                    if (wp != null) { bestInteractDist = d; ClearInteractiveTargets(); _currentWaterPump = wp; RecordDismantleHit(wp.gameObject, _sphereHits[i], col, camPos, camFwd); continue; }
                     DismantleableBuilding db = col.GetComponentInParent<DismantleableBuilding>() ?? col.GetComponentInChildren<DismantleableBuilding>();
                     if (db != null && !db.IsDismantled) { bestInteractDist = d; ClearInteractiveTargets(); _currentDismantle = db; _resolvedHitPoint = d > 0.001f ? _sphereHits[i].point : col.ClosestPoint(camPos); _resolvedHitNormal = d > 0.001f ? _sphereHits[i].normal : -camFwd; _hasValidHit = true; }
                 }
@@ -722,6 +725,11 @@ namespace CubicTycoon
                         if (targetNameText != null) targetNameText.text = _currentSmeltingFactory.GetInteractionPrompt();
                         if (targetHealthFill != null) targetHealthFill.fillAmount = (float)_currentSmeltingFactory.ActiveSlotCount / SmeltingFactory.MAX_COLUMNS;
                     }
+                    else if (_currentWaterPump != null)
+                    {
+                        if (targetNameText != null) targetNameText.text = _currentWaterPump.GetInteractionPrompt();
+                        if (targetHealthFill != null) targetHealthFill.fillAmount = _currentWaterPump.PumpProgressNormalized;
+                    }
                     else if (_currentWoodCutter != null)
                     {
                         if (targetNameText != null) targetNameText.text = _currentWoodCutter.GetInteractionPrompt();
@@ -811,6 +819,7 @@ namespace CubicTycoon
             }
             if (_currentCardAssembler != null)     { shortLabel = "ASSEMBLEUR\nCARTES"; accentColor = cyan; return true; }
             if (_currentSmeltingFactory != null)   { shortLabel = "FONDERIE\n5 SLOTS"; accentColor = warm; return true; }
+            if (_currentWaterPump != null)         { shortLabel = "POMPE\nÀ EAU"; accentColor = cyan; return true; }
             if (_currentRoostCollector != null) { shortLabel = "COLLECTEUR"; accentColor = gold; return true; }
             if (_currentGenerator != null)      { shortLabel = "GÉNÉRATEUR"; accentColor = gold; return true; }
             if (_currentAEController != null)   { shortLabel = "CONTRÔLEUR\nAE2"; accentColor = cyan; return true; }
@@ -833,7 +842,7 @@ namespace CubicTycoon
             _currentAEExportBus != null || _currentAEImportBus != null || _currentAEInterface != null ||
             _currentCoalFurnace != null || _currentWoodCutter != null || _currentStoneCutter != null ||
             _currentChickenIncubator != null || _currentChickenBreeder != null || _currentDrawer != null ||
-            _currentCardAssembler != null || _currentSmeltingFactory != null;
+            _currentCardAssembler != null || _currentSmeltingFactory != null || _currentWaterPump != null;
 
         private void ClearInteractiveTargets()
         {
@@ -861,6 +870,7 @@ namespace CubicTycoon
             _currentDrawer = null;
             _currentCardAssembler = null;
             _currentSmeltingFactory = null;
+            _currentWaterPump = null;
             _currentDismantle = null;
         }
 
@@ -898,6 +908,7 @@ namespace CubicTycoon
             if (_currentDrawer != null) return _currentDrawer.gameObject;
             if (_currentCardAssembler != null) return _currentCardAssembler.gameObject;
             if (_currentSmeltingFactory != null) return _currentSmeltingFactory.gameObject;
+            if (_currentWaterPump != null) return _currentWaterPump.gameObject;
             return null;
         }
 
@@ -1366,6 +1377,11 @@ namespace CubicTycoon
             if (_currentSmeltingFactory != null)
             {
                 FactoryMachinesUIManager.EnsureInstance().OpenSmeltingFactory(_currentSmeltingFactory);
+                return true;
+            }
+            if (_currentWaterPump != null)
+            {
+                FactoryMachinesUIManager.EnsureInstance().OpenWaterPump(_currentWaterPump);
                 return true;
             }
             if (_currentStation != null) return InteractWithCurrentStation();

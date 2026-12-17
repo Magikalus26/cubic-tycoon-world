@@ -37,7 +37,8 @@ namespace CubicTycoon
         WoodDrawer,
         FramedDrawer,
         CardAssembler,
-        SmeltingFactory
+        SmeltingFactory,
+        WaterPump
     }
 
     /// <summary>
@@ -86,6 +87,7 @@ namespace CubicTycoon
         public GameObject framedDrawerPrefab;
         public GameObject cardAssemblerPrefab;
         public GameObject smeltingFactoryPrefab;
+        public GameObject waterPumpPrefab;
 
         [Header("Placement Tuning")]
         [SerializeField] private float placementDistance = 3.8f;
@@ -118,6 +120,7 @@ namespace CubicTycoon
         public ChickenIncubator LastPlacedIncubator { get; private set; }
         public ChickenBreederBlock LastPlacedBreeder { get; private set; }
         public StorageDrawer LastPlacedDrawer { get; private set; }
+        public WaterPump LastPlacedWaterPump { get; private set; }
         public CardAssembler LastPlacedCardAssembler { get; private set; }
         public SmeltingFactory LastPlacedSmeltingFactory { get; private set; }
 
@@ -344,6 +347,7 @@ namespace CubicTycoon
                 case BuildableKind.FramedDrawer:      return framedDrawerPrefab;
                 case BuildableKind.CardAssembler:     return cardAssemblerPrefab;
                 case BuildableKind.SmeltingFactory:   return smeltingFactoryPrefab;
+                case BuildableKind.WaterPump:         return waterPumpPrefab;
                 default:                              return ghostVisualPrefab;
             }
         }
@@ -381,6 +385,7 @@ namespace CubicTycoon
                 case BuildableKind.FramedDrawer:      return framedDrawerPrefab;
                 case BuildableKind.CardAssembler:     return cardAssemblerPrefab;
                 case BuildableKind.SmeltingFactory:   return smeltingFactoryPrefab;
+                case BuildableKind.WaterPump:         return waterPumpPrefab;
                 default:                              return storageChestPrefab;
             }
         }
@@ -595,6 +600,10 @@ namespace CubicTycoon
                 case BuildableKind.SmeltingFactory:
                     LastPlacedSmeltingFactory = placed.GetComponent<SmeltingFactory>();
                     toast = "Fonderie Multi-Slots posée ! (1 → 5 slots parallèles)";
+                    break;
+                case BuildableKind.WaterPump:
+                    LastPlacedWaterPump = placed.GetComponent<WaterPump>();
+                    toast = "Pompe à Eau posée ! (15 FE/t → 1 Cellule d'Eau / 4s)";
                     break;
             }
 

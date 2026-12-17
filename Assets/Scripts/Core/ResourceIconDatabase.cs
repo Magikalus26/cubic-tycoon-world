@@ -99,6 +99,10 @@ namespace CubicTycoon
         public Sprite smeltingFactoryIcon;
         public Sprite slotUpgradeCardIcon;
         public Sprite speedUpgradeCardIcon;
+        [Header("Hydraulic System (Nano Banana 3)")]
+        public Sprite waterPumpIcon;
+        public Sprite waterChickenIcon;
+        public Sprite waterCellIcon;
 
         public static ResourceIconDatabase FindOrGet()
         {
@@ -164,6 +168,9 @@ namespace CubicTycoon
             Map(ResourceType.SpeedUpgradeCard,           speedUpgradeCardIcon);
             Map(ResourceType.Building_CardAssembler,     cardAssemblerIcon);
             Map(ResourceType.Building_SmeltingFactory,   smeltingFactoryIcon);
+            Map(ResourceType.WaterCell,                  waterCellIcon);
+            Map(ResourceType.ChickenWater,               waterChickenIcon);
+            Map(ResourceType.Building_WaterPump,         waterPumpIcon);
         }
 
         public Sprite GetSprite(ResourceType type)
